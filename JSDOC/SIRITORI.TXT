@@ -1,0 +1,192 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■マクロ名（しりとり）			  ■
+!!■見出し（しりとり遊び）                        ■
+!!■ファイル名（SIRITORI.TXT）			  ■
+!!■	しりとり遊びをするマクロ	　　      ■
+!!■		                                  ■
+!!■		93/2/18		by ぴろ		  ■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■
+
+
+$file = "siritori.dat"
+ErrorBreakMode 0,0,0
+
+
+!!■初期設定部分						■
+	Message "＊＊＊　しりとりあそび　＊＊＊"
+
+!!■ファイルを読み込む						■
+	Message("  ファイルを読みにいきます　",0)
+call　ファイル読み込み
+
+!!■言葉を入力する						■
+call　言葉入力
+
+do
+!! ESCでダイアログを抜けてきたときは終わり
+	if $返値文字列 = NIL then
+		exit do
+	end if
+!!■文字列が入力されないとマクロを中止する			■
+	if Exact($返値文字列("cont1"),"")=TRUE	then
+		exit do
+	end if
+	RTrim($返値文字列("cont1"))
+	$尻文字 = Right($返値文字列("cont1"),1)
+	if($尻文字 = "ん") then
+		Message (" 「ん」で終わる単語でした　私の勝ちです! ")
+		exit do
+	else		!!尻文字で始まる単語を探す
+		if(($尻文字="ー")or($尻文字="っ"))then
+			%LEN = Len($返値文字列("cont1"))-1
+			$尻文字 = Mid($返値文字列("cont1"),%LEN,1)
+		end if
+		if($尻文字="ゃ")then
+			$尻文字 = "や"
+		end if
+		if($尻文字="ゅ")then
+			$尻文字 = "ゆ"
+		end if
+		if($尻文字="ょ")then
+			$尻文字 = "よ"
+		end if
+		%flg = TRUE
+		call　言葉検索
+		if $hit = TRUE then
+			%乱数=int(Rand()*10)+1
+			if Right($gyo($K,%乱数),1) = "ん"	then
+				Message $gyo($K,%乱数)
+				Message (" 「ん」で終わる単語でした　私の負けです ")
+				exit do
+			else
+				Message $gyo($K,%乱数)
+				$次頭文字=Right($gyo($K,%乱数),1)
+				if(($次頭文字="ー")or($次頭文字="っ"))then
+					%LEN = Len($gyo($K,%乱数))-1
+					$次頭文字 = Mid($gyo($K,%乱数),%LEN,1)
+				end if
+				if($次頭文字="ゃ")then
+					$次頭文字 = "や"
+				end if
+				if($次頭文字="ゅ")then
+					$次頭文字 = "ゆ"
+				end if
+				if($次頭文字="ょ")then
+					$次頭文字 = "よ"
+				end if
+		end if
+		else
+			Message (" わかりません!　降参!! ")
+			%flg = NIL
+		end if
+		do 
+			call　言葉入力
+			if Exact($返値文字列("cont1"),"")=TRUE	then
+				exit do
+			end if
+			$頭文字=Left($返値文字列("cont1"),1)
+			if %flg = TRUE	then
+				if Exact($次頭文字,$頭文字)=NIL	then
+					Message $次頭文字 & " で始まる単語をいれてください"
+				else
+					exit do
+				end if
+			end if
+		loop
+	end if
+loop
+	Message ("＊＊＊　終了しました　＊＊＊")
+	stop
+
+!!■言葉入力ダイアログ					■
+
+sub 言葉入力
+	CreateDialog $言葉
+	LocationDialog $言葉,15,4,50,3
+	CreateTextField $言葉,"cont1",12,3,35,,,1
+	CreateStaticString $言葉,"stat1",1,1,"ひらがなで言葉を入力してください"
+	CreateStaticString $言葉,"stat2",1,2,"何もいれなければ終了します"
+	$返値文字列=DeleteAfterShowDialog ($言葉)
+end sub
+
+
+!!********************************************************
+!!		検索
+!!********************************************************
+sub 言葉検索
+	$hit = FALSE
+	for $K=1 to 69
+		$頭文字=Left($gyo($K,1),1)
+		if Exact($尻文字,$頭文字)=TRUE then
+			$hit = TRUE
+			exit sub
+		end if
+	next
+end sub
+!!********************************************************
+!!		ファイル読み込み
+!!********************************************************
+sub ファイル読み込み
+
+	if ExistFile($file) then
+		%path=$file
+	else 
+!!システムマクロが存在する場所を探す
+		%GOF = GetOptionFile()
+		%macro_path = BreakDownPath(%GOF("ﾏｸﾛ"))
+		%macro_drive = %macro_path("drive")
+		%macro_dir = %macro_path("directory")
+		%path = %macro_drive & %macro_dir & $file
+		if ExistFile(%path) <> TRUE then
+			Guidance($file & "が見つかりません、ファイルを指定してください")
+			%path=InputFile("",$file)
+		end if
+	end if
+
+	Open 1,%path ,"INPUT"
+	if(Missing(1)=TRUE) then
+		Message %path & " をオープン出来ませんでした"
+		exit sub
+	end if
+
+	Guidance "しばらくお待ち下さい"
+	for %i=1 to 69
+		MatInput 1, $gyo(%i)
+		if Missing(1)=TRUE then
+			exit sub
+		end if
+	next
+	Guidance ""
+	close 1
+end sub
+
+

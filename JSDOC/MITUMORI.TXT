@@ -1,0 +1,465 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!マクロ名（見積書等作成）
+!!見出し（見積書･発注書･納品書･請求書作成）
+!!ファイル名（MITUMORI.TXT）
+!! ■■■■■■■■■■■■■■■
+!! ■　発注書作成              ■
+!! ■　　　　　　　Y.N         ■
+!! ■　　　　　　　M.H         ■
+!! ■　　　　　　　M.K 1993/11 ■
+!! ■■■■■■■■■■■■■■■
+
+ErrorBreakmode 0,0,0
+%title= { "見　積　書","発　注　書","納　品　書","請　求　書" }
+%str  = { \\
+	"下記のとおり御見積りいたします。", \\
+	"下記のとおり発注いたします。",\\
+	"下記のとおり納品いたします。",\\
+	"下記のとおり請求いたします。"  }
+
+!!****************************
+!!　メインメニュー
+!!****************************
+%INSERT_MODE = GetInsertMode()
+deleteall(2)
+if ErrorCode()<>0 then
+	NewDocument()
+	$NewDoc = 1
+end if
+if file_read("MITUMORI.JAW") = FALSE then
+	ExitProcess(1)
+end if
+
+%sel = Menu()
+if %sel = NIL or %sel > 4 then 
+	ExitProcess(1)
+end if
+
+日付入力
+タイトル入力( %title(%sel) )
+
+if 自社名入力() = FALSE then
+	ExitProcess(1)
+end if
+if 相手先入力() = FALSE then
+	ExitProcess(1)
+end if
+
+文章入力( %str(%sel) )
+
+%count = 製品リスト() 
+if %count = -1
+	ExitProcess(1)
+end if
+
+!!****************************
+!!　ﾃﾞｰﾀのない部分に斜線を引く
+!!****************************
+if %count <> 8 and %count <> 0 then
+	斜線モード
+	行 37
+	列 1
+	斜線始点
+	行 19 + %count*2
+	列 57
+	斜線終点
+	斜線
+	キャンセル
+end if
+
+!!****************************
+!!　合計金額を出す
+!!****************************
+jump 1,38,3
+右ｾﾙ 1
+数値挿入 $goukei
+DownCell
+%shohizei = int($goukei*3/100)
+数値挿入 %shohizei
+DownCell
+%soukei = $goukei + %shohizei
+数値挿入 %soukei
+範囲モード 5
+行 38
+列 3
+右ｾﾙ 1
+範囲始点
+右ｾﾙ
+左 2
+下 4
+範囲終点
+右寄せ
+
+!!*******************************
+!!　合計を表の上のﾛｯｸ枠に書き込む
+!!*******************************
+行 13
+列 18
+ATOKMODE 1,2
+Insert %soukei
+ATOKMODE 1,1
+
+!!****************************
+!!****************************
+jumpstart
+ExitProcess(0)
+
+end
+!!***************************以下サブルーチン***************************
+
+!!****************************
+!!　メインメニュー
+!!****************************
+function Menu()
+	CreateMenu %作成書類
+	LocationMenu %作成書類,1,3,14,5
+	AddMenuItem %作成書類,"見積書作成","M/ﾐ",1
+	AddMenuItem %作成書類,"発注書作成","H/ﾊ",2
+	AddMenuItem %作成書類,"納品書作成","N/ﾉ",3
+	AddMenuItem %作成書類,"請求書作成","S/ｾ",4
+	AddMenuItem %作成書類,"終了","Q/ﾘ",5
+	Menu=DeleteAfterShowMenu(%作成書類)
+end function
+
+!!****************************
+!!　ファイルの読み込み
+!!****************************
+function file_read(%m_file)
+%file = %m_file
+if existfile (%file) then
+	LoadDocument %file
+	%err = ErrorCode
+else
+	%gof=getoptionfile()
+	%path=breakdownpath(%gof("ﾏｸﾛ"))
+        %drive=%path("drive")
+	%dir=%path("directory")
+	%file=%drive & %dir & %m_file
+        if existfile(%file) then
+		LoadDocument(%file)
+		%err = ErrorCode
+	else
+		guidance %m_file & "が見つかりません、ファイルを指定してください"
+		LoadDocument?("",%m_file)
+		%err=Errorcode
+		guidance ""	
+	end if
+end if
+if %err <> 0 then
+	Message %m_file & "をロードできませんでした"
+	file_read = FALSE
+	exit function
+end if
+file_read = TRUE
+end function
+
+!!****************************
+!!　今日の日付をいれる
+!!****************************
+sub 日付入力
+	挿入モード 1
+	jumpstart
+
+	%date ＝ thisdate
+	%year ＝ left(  %date, 4    ) - 1988
+	%mon  ＝ mid(   %date, 6, 2 ) + 0
+	%day  ＝ right( %date, 2    ) + 0
+	挿入 "平成"&Zen(%year)&"年"&Zen(%mon)&"月"&Zen(%day)&"日"
+	範囲モード 2
+	範囲始点
+	範囲終点
+	右寄せ
+end sub
+
+
+!!****************************
+!!　タイトルを入力する
+!!****************************
+sub タイトル入力(%title)
+	次行
+	改行
+
+	挿入 %title
+	改行
+	上 1
+
+	範囲モード 2
+	範囲始点
+	範囲終点
+	文字サイズ 3
+
+	範囲モード 2
+	範囲始点
+	範囲終点
+	アンダーライン 1
+
+	範囲モード 2
+	範囲始点
+	範囲終点
+	ﾌｫﾝﾄ 16			!!ゴシック
+
+	範囲モード 2
+	範囲始点
+	範囲終点
+	センタリング 1
+
+	次行
+	挿入 "No.        "
+	改行
+	上 1
+	範囲モード 2
+	範囲始点
+	範囲終点
+	アンダーライン
+	範囲モード 2
+	範囲始点
+	範囲終点
+	右寄せ 1
+	次行
+end sub
+
+
+!!****************************
+!!　自社名を入力する
+!!****************************
+function 自社名入力
+	CreateDialog %相手先
+	LocationDialog %相手先,1,3,50,5
+	CreateTextField %相手先,"会社名",14,2,30,,,1
+	CreateTextField %相手先,"名前",14,3,30,,,1
+	CreateTextField %相手先,"電話番号",14,4,24,,,2
+	CreateTextField %相手先,"FAX番号",14,5,24,,,2
+	SetControlTitle %相手先,"会社名",1,2,"会社名"
+	SetControlTitle %相手先,"名前",1,3,"部署／名前"
+	SetControlTitle %相手先,"電話番号",1,4,"電話番号"
+	SetControlTitle %相手先,"FAX番号",1,5,"FAX番号"
+	CreateStaticString %相手先,"表題",1,1,"自社名を入力してください"
+	%saki=DeleteAfterShowDialog(%相手先)
+
+	if %saki = NIL then
+		自社名入力=FALSE
+		exit function
+	end if
+
+	%tel    = %saki("電話番号")
+	%fax    = %saki("FAX番号")
+	InsertMode 1
+	改行　4
+	上 1
+	%str = %saki("会社名")
+	if %str="" then
+		%str = " "
+	end if
+	挿入 %str
+	改行
+
+	%str = %saki("名前")
+	if %str = "" then
+		%str = " "
+	end if
+	挿入 %str
+	改行
+	if %tel <>"" then
+		挿入 "TEL:" & %tel
+	else
+		挿入 " "
+	end if
+	改行
+	if %fax <> "" then
+		挿入 "FAX:" & %fax
+	else
+		挿入 " "
+	end if
+
+	改行
+	上 4
+	範囲モード 2
+	範囲始点
+	下 3
+	範囲終点
+	右寄せ
+	行頭
+
+	自社名入力 = TRUE
+end function
+
+!!****************************
+!!　相手先を入力する
+!!****************************
+function 相手先入力()
+	CreateDialog %相手先
+	LocationDialog %相手先,1,3,50,5
+	CreateTextField %相手先,"会社名",14,2,30,,,1
+	CreateTextField %相手先,"名前",14,3,30,,,1
+	CreateTextField %相手先,"電話番号",14,4,24,,,2
+	CreateTextField %相手先,"FAX番号",14,5,24,,,2
+	SetControlTitle %相手先,"会社名",1,2,"会社名"
+	SetControlTitle %相手先,"名前",1,3,"部署／名前"
+	SetControlTitle %相手先,"電話番号",1,4,"電話番号"
+	SetControlTitle %相手先,"FAX番号",1,5,"FAX番号"
+	CreateStaticString %相手先,"表題",1,1,"相手先を入力してください"
+	%saki=DeleteAfterShowDialog(%相手先)
+
+	if %saki = NIL then
+		相手先入力=FALSE
+		exit function
+	end if
+
+	%tel    = %saki("電話番号")
+	%fax    = %saki("FAX番号")
+	InsertMode 2
+!!	上 2
+	jump 1,8,1
+	挿入 %saki("会社名")
+	次行
+	挿入 %saki("名前") & "　様"
+	次行
+	if %tel <>"" then
+		挿入 "TEL:" & %tel
+	end if
+	次行
+	if %fax <> "" then
+		挿入 "FAX:" & %fax
+	end if
+	次行
+	挿入モード 1
+
+	相手先入力 = TRUE
+end function
+
+
+!!****************************
+!!　文章を入力する
+!!****************************
+sub 文章入力(%str)
+	下 2
+	改行
+	挿入 %str
+	改行
+end sub
+
+!!***********************************
+!!　数値（ｶﾝﾏ付き）を表示するｻﾌﾞﾙｰﾁﾝ
+!!***********************************
+sub 数値挿入( %a )
+	%str = using(">###,###,###,###",%a)
+	%str=" " & %str
+	%str=ltrim(%str)
+	挿入 %str
+end sub
+
+!!****************************
+!!　製品ﾘｽﾄの入力
+!!****************************
+function 製品リスト()
+	CreateDialog %lst
+	LocationDialog %lst,1,3,78,12
+
+	for %i = 1 to 8 
+		CreateTextField %lst,"name"&%i,4,3+%i,18,,,1	!!製品名
+		CreateNumericField %lst,"num"&%i,25,3+%i,6,,,,0
+		CreateNumericField %lst,"tanka"&%i,34,3+%i,9,,,,0
+		CreateTextField %lst,"str"&%i,46,3+%i,14,,,1
+	next
+	CreateStaticString %lst,"title",1,1,"製品を入力してください"
+	CreateStaticString %lst,"msg",5,3,"製品名　　　　　　　 数量　　 単価　　　  備考"
+	%list=DeleteAfterShowDialog(%lst)
+	if %list = NIL then
+		製品リスト = -1
+		exit function
+	end if
+	!!*********************************
+	!!　製品ﾘｽﾄから選択して表に入れる
+	!!*********************************
+	$goukei = 0	
+	%p = 0
+	for %i = 1 to 8 
+		%name = %list("name"&%i)
+		if trim(%name) = "" then
+			continue for 
+		end if
+		%p = %p + 1
+		%num   = %list("num"&%i)
+		%tanka = %list("tanka"&%i)
+		%gaku  = %num * %tanka
+		%bikou = %list("str"&%i)
+
+		行 (18 + %p * 2)
+		列 3
+
+		挿入 %name
+		右ｾﾙ
+
+		挿入 %num
+		右ｾﾙ
+		数値挿入 %tanka
+
+		右ｾﾙ
+		数値挿入 %gaku
+		$goukei = $goukei + %gaku
+
+		右ｾﾙ
+		挿入 %bikou
+
+		範囲モード 5
+		行 (18+%p*2)
+		列 3
+		右ｾﾙ
+		範囲始点
+		右ｾﾙ 3
+		左 2
+		範囲終点
+		右寄せ
+	next
+
+	製品リスト=%p
+end function
+
+!!****************************
+!!　終了処理
+!!****************************
+sub ExitProcess(%flag)
+	if %flag=1 then
+		WarningMode 0
+		if $NewDoc=1 then
+			Quit
+		else
+			DeleteAll(2)
+		end if
+		WarningMode 1
+		Message "中止します",0
+	else
+		Message "終了しました",0
+	end if
+	InsertMode $INSERT_MODE
+	stop
+end sub
+

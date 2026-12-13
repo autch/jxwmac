@@ -1,0 +1,379 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!マクロ名（複数保存）						!!
+!!見出し（複数ディレクトリ保存）                                !!
+!!ファイル名（MULTISAV.TXT）					!!
+!!	複数ドライブ、ディレクトリに文書を保存する		!!
+!!		1993/02/03  by  M				!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+ErrorBreakMode 0,0,0
+
+!!■全体の流れ
+	CALL INITDATA()			!!文字列などの定義
+	CALL FILENAME()			!!編集中のファイル名取得
+	CALL DATLOAD()			!!前回データ確認
+	CALL LOADLIST()			!!データがあった場合
+
+	if $adf=1 then
+		CALL DIRSEL()		!!ディレクトリ追加
+	end if
+	if $adf>0 then
+		CALL LISTALL()		!!変更後の一覧
+	end if
+
+	if $num = 0 then
+		message "ディレクトリが０個です"
+	end if
+	CALL KEEPDAT()			!!ﾃﾞｨﾚｸﾄﾘﾃﾞｰﾀの保存
+	CALL FILESAVE()			!!ファイルを保存する
+
+	Guidance("< 文書の複数保存 > を終わります  何かキーを押してください")
+	Pause
+	Guidance("")
+	end
+
+
+!!■■初期化、文字列の定義など■■
+sub INITDATA
+	Guidance("< 文書の複数保存 > を実行します")
+	$mes2 = "既に同じディレクトリが登録されています"
+	$mes3 = "他のディレクトリにも保存しますか？"
+	$mes4 = "編集中の文書は、新規文書です"
+	$mes5 = "一度保存してから、ディレクトリの選択をします"
+	$mes6 = "ディレクトリ名を入力しませんでした"
+	$mes7 = "つ目のディレクトリを選択してください  中止：ＥＳＣキー"
+	$mes8 = "ディレクトリの登録は９つまでです"
+	$mes9 = "前回、複数保存したディレクトリの一覧"
+	$mes10 = "指定ディレクトリに保存しますか？"
+	$CB = {"dir1","dir2","dir3","dir4","dir5","dir6","dir7","dir8","dir9"}
+	$SS = {"ss1","ss2","ss3","ss4","ss5","ss6","ss7","ss8","ss9"}
+	$sel1 = {{"する","Y/ﾊ"},{"しない","N/ｲ"}}
+	$sel2 = {{"実行する","Y/ﾊ"},{"中止する","S/ﾁ"}}
+	$sel3 = {{"変更しないで保存開始","S/ﾎ"},{"変更する（追加・削除）","H/ﾍ"},{"変更する（削除のみ）","D/ｻ"}}
+	$svf=1				!!保存のフラグ
+	$adf=1				!!ディレクトリ追加のフラグ
+end sub
+
+!!!!!!!!!!!!■■■サブルーチン■■■
+!!■■指定されたディレクトリに保存する■■
+sub FILESAVE
+	if $num=0 then				!!データが０個
+		exit sub
+	end if
+
+	if $svf=0 then
+		message "ファイルの保存を中止します",0
+		exit sub
+	end if
+
+	Guidance($Fna&" を複数保存しています　しばらくお待ちください")
+	for %i=1 to $num
+		文書保存 .ファイル名=$DirNam(%i)&$Fna
+	next
+	Guidance("")
+	Guidance("現在編集中の文書も保存します")
+
+	文書保存 .ファイル名=$Cna
+	Guidance("")
+end sub
+
+!!■■登録されたパスを一覧する■■
+sub LISTALL
+	if $num=0 then				!!データが０個
+		exit sub
+	end if
+
+	Guidance(" 不要なディレクトリはスペースキーで解除してください")
+	%imin = 50				!!ﾀﾞｲｱﾛｸﾞの幅（最小値）
+	for %i = 1 to $num
+		%imin = max( %imin, len($DirNam(%i))+10 )
+	next
+
+
+	CreateDialog $確認Ｐ
+	LocationDialog $確認Ｐ,3,3,%imin,$num+4
+	CreateStaticString $確認Ｐ,"S1",4,1,"指定されたディレクトリ"
+	CreateStaticLine   $確認Ｐ,"SL",3,2,%imin-3,2
+	for %i = 1 to $num
+		CreateStaticString $確認Ｐ,$SS(%i),6,%i+2,%i
+		CreateCheckBox $確認Ｐ,$CB(%i),8,%i+2," "&$DirNam(%i),1
+	next
+	CreateRadioButton $確認Ｐ,"chk",18,$num+4,$sel2,1,1
+	SetControlTitle $確認Ｐ,"chk",4,$num+4,"複数保存を"
+
+	$確認 = DeleteAfterShowDialog($確認Ｐ)
+	Guidance("")
+	if $確認 = NIL then
+		stop
+	end if
+
+	NARASORT				!!並びの整理
+	!!
+	if $確認("chk")=1 then			!!保存フラグの設定
+		$svf=1
+	else
+		$svf=0
+	end if
+end sub
+
+!!■■同じパス名の登録を排除する■■
+sub SAMEPATH
+	if $num < 1 then		!!２つ未満はパスする
+		exit sub		!!次回用に＋１されているので
+	end if				!!この判定式となる
+
+	%sameN = 0
+	%flg = 0
+	for %i = 1 to $num-1
+		for %j = %i+1 to $num
+			%flg = exact( $DirNam(%i), $DirNam(%j) )
+			if %flg = TRUE then
+				%sameN = 1	!!同じ名前
+			end if
+		next
+	next
+
+	if %sameN = 1 then		!!同じ名前がある・・・
+		Message $mes2,0
+		$num = $num - 1
+	end if
+end sub
+
+!!■■データの保存■■
+sub KEEPDAT
+	if $num=0 then			!!データが０個
+		exit sub
+	end if
+	if $Fna=NIL then		!!ファイル名なし
+		exit sub
+	end if
+
+	!!■登録するディレクトリにFDDがあるか確認
+	%rmchk=0
+	for %i = 1 to $num
+		%d = left($DirNam(%i),1)
+		%dd= code(%d)-code("A")+1
+		if DriveType(%dd)=1 then
+			%rmchk=1
+			exit for
+		end if
+	next
+	if %rmchk=1 then
+		message "フロッピーディスクのディレクトリも登録します"
+	end if
+
+	!!■選択されていたディレクトリ名をデポジットする■
+	for %i = 1 to $num
+		Deposit("DDS_F"&%i,$DirNam(%i))
+	next
+
+	!!■
+	deposit "DDS_N",$num		!!ディレクトリの数
+end sub
+
+!!■■複数のディレクトリ名を選択、登録する■■
+sub DIRSEL
+	$num = $num+1			!!次の登録用に＋１
+	if $num=10 then			!!MAX=9???
+		$num = $num-1
+		message $mes8		!!
+		exit sub
+	end if
+
+	do
+		Guidance (" "&zen($num)&$mes7)	!! Ｎつ目の・・・
+		$DirNam($num) = ディレクトリ名入力
+		%err = ErrorCode()
+		if %err <> 0 then
+			guidance ""
+			stop
+		end if
+
+		!!■入力されたか？■
+		if $DirNam($num) = NIL
+			Guidance("")
+			Message $mes6,0		!!入力されませんでした
+			$num = $num - 1
+		end if
+
+		!!■同じパスがないか？■
+		call SAMEPATH
+
+		$num = $num + 1
+		Guidance("")
+
+		!!■入力を継続するか？■
+		if $num = 10 then
+			message $mes8		!!ﾃﾞｨﾚｸﾄﾘは９個まで・・
+			$num = $num - 1
+			exit do
+		else
+			%inpsel = alert($mes3,1,$sel1)
+			%err = ErrorCode()
+			if %err <> 0 then
+				stop
+			end if
+		end if
+
+		if %inpsel <> 1 then
+			$num = $num - 1
+			exit do
+		end if
+	loop until $num = 10
+end sub
+
+!!■■前回データＰ ＆ 分岐■■
+sub LOADLIST
+	if $num<1 then		!!データがなければ中止する
+		exit sub
+	end if
+	if $Fna=NIL then		!!ファイル名なし
+		exit sub
+	end if
+	%imax = 42		!!パネルの幅の最小値
+	for %i = 1 to $num
+		%imax = max( %imax, len($DirNam(%i))+10 )
+	next
+
+	CreateDialog   $読込Ｐ
+	LocationDialog $読込Ｐ,3,3,%imax,$num+6
+	CreateStaticString $読込Ｐ,"S1",4,1,$mes9	!!前回、複数保存
+	for %i = 1 to $num
+		CreateStaticString $読込Ｐ,$SS(%i),6,%i+1,%i
+		CreateStaticString $読込Ｐ,$CB(%i),9,%i+1,$DirNam(%i)
+	next
+	CreateStaticString $読込Ｐ,"S3", 4,$num+3,$mes10  !!下の見出し
+	CreateRadioButton  $読込Ｐ,"RB", 6,$num+4,$sel3,2,1
+	$確認 = DeleteAfterShowDialog($読込Ｐ)
+	if $確認=NIL then
+		guidance ""
+		stop
+	end if
+
+	select case $確認("RB")=$確認("RB")
+		case $確認("RB")=1		!!追加しない（保存）
+			$adf = 0
+			$svf = 1
+		case $確認("RB")=2		!!追加する
+			$adf = 1
+		case $確認("RB")=3		!!削除のみ
+			$adf = 2
+		case else
+	end select
+
+	Guidance("")
+end sub
+
+!!■■前回データの確認・読込■■
+sub DATLOAD
+	if $Fna=NIL then	!!ファイル名なし
+		exit sub
+	end if
+
+	!!■データの個数■
+	if CheckDeposit("DDS_N")=TRUE then
+		$num = WithDraw("DDS_N")
+	else
+		$num = 0
+		$DirNam = 0
+		exit sub
+	end if
+
+	!!■ディレクトリ名■
+	for %i = 1 to $num
+		if CheckDeposit("DDS_F"&%i)=TRUE then
+			$DirNam(%i)=WithDraw("DDS_F"&%i)
+		else
+			Message "保存したデータが壊れています"
+			$DirNam(%i) = 0
+		end if
+	next
+end sub
+
+!!■■ファイル名を決定する■■
+sub FILENAME
+	!!■ファイル名の確認■
+	$Fna = GetDocumentName
+	$Cna = $Fna			!!現在の文書名キープ
+	if $Fna = NIL then		!!新規文書だった場合
+		Message $mes4,0
+		Message $mes5,0
+		Guidance($mes5)
+		SaveDocument?
+		%err = ErrorCode()
+		Guidance("")
+		if %err <> 0 then
+			stop
+		end if
+		$Fna = GetDocumentName
+		$Cna = $Fna
+	end if
+
+	!!■再確認
+	if $Fna = NIL			!!それでも新規文書・・・
+		$adf=0
+		$svf=0
+		Message "ファイル名がありません"
+		exit sub
+	end if
+
+	!!■ディレクトリ名を削る
+	%dFna = $Fna
+	do
+		%pos = find("\",%dFna)
+		if %pos=0 then
+			$Fna = %dFna
+		else
+			%n = len(%dFna)
+			%dFna = mid(%dFna,%pos+1,%n-%pos)
+		end if
+	loop until %pos=0
+end sub
+
+!!■ディレクトリ名の空きをなくす
+sub NARASORT
+	%n = $num
+	for %i=1 to $num
+		%dn(%i)=$DirNam(%i)
+	next
+  	%j = 0
+  	for %i = 1 to $num
+  		if $確認($CB(%i))=1 then
+  			%j=%j+1
+  			$DirNam(%j)=%dn(%i)
+  		end if
+  	next
+  	$num = %j
+	for %i=$num+1 to %n
+		$DirNam(%i)=0
+	next
+end sub
+

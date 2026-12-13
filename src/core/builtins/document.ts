@@ -1,0 +1,257 @@
+// 文書 (文字画面) を操作する組込関数。行・桁は 1 始まり、桁は半角単位。
+
+import { PRError } from "../errors.ts";
+import type { Interp } from "../interp.ts";
+import { def, defNoop, int, str, type Registry } from "./util.ts";
+
+function doc(ip: Interp) {
+  return ip.session.doc;
+}
+
+/** 文書を書き換える命令のあと、実行が速すぎて画面が追いつかないことがないように描画の機会を作る。 */
+function touched(ip: Interp): null {
+  doc(ip).dirty = true;
+  return null;
+}
+
+export function registerDocument(reg: Registry): void {
+  // 入力・削除
+  def(reg, ["Insert", "挿入"], (ip, a) => {
+    const d = doc(ip);
+    d.insert(str(a, 0, ""));
+    const after = int(a, 1, 0);
+    if (after === 1 || after === 2) d.insertReturn(1);
+    return touched(ip);
+  });
+  def(reg, ["InsertReturn", "改行"], (ip, a) => {
+    doc(ip).insertReturn(int(a, 0, 1));
+    return touched(ip);
+  });
+  def(reg, ["InsertMode", "挿入ﾓｰﾄﾞ"], (ip, a) => {
+    doc(ip).insertMode = int(a, 0, 1) !== 2;
+    return null;
+  });
+  def(reg, ["Delete", "削除"], (ip, a) => {
+    doc(ip).delete(int(a, 0, 1));
+    return touched(ip);
+  });
+  def(reg, ["DeleteLine", "行削除"], (ip, a) => {
+    doc(ip).deleteLine(int(a, 0, 1));
+    return touched(ip);
+  });
+  def(reg, ["DeleteAll", "全削除"], (ip) => {
+    doc(ip).deleteAll();
+    return touched(ip);
+  });
+  def(reg, ["NewDocument", "新規文書"], (ip) => {
+    doc(ip).deleteAll();
+    return touched(ip);
+  });
+
+  // カーソル
+  def(reg, ["Jump", "ｼﾞｬﾝﾌﾟ"], (ip, a) => {
+    const d = doc(ip);
+    d.jump(a[1] === undefined ? undefined : int(a, 1) - 1, a[2] === undefined ? undefined : int(a, 2) - 1);
+    return touched(ip);
+  });
+  def(reg, ["JumpStart", "文書頭"], (ip) => {
+    doc(ip).jump(0, 0);
+    return touched(ip);
+  });
+  def(reg, ["Page", "ﾍﾟｰｼﾞ"], (ip) => {
+    doc(ip).jump(0, 0);
+    return touched(ip);
+  });
+  def(reg, ["Row", "行"], (ip, a) => {
+    doc(ip).jump(int(a, 0) - 1, undefined);
+    return touched(ip);
+  });
+  def(reg, ["Column", "列"], (ip, a) => {
+    doc(ip).jump(undefined, int(a, 0) - 1);
+    return touched(ip);
+  });
+  def(reg, ["CursorUp", "上"], (ip, a) => {
+    doc(ip).moveUp(int(a, 0, 1));
+    return touched(ip);
+  });
+  def(reg, ["CursorDown", "下"], (ip, a) => {
+    doc(ip).moveDown(int(a, 0, 1));
+    return touched(ip);
+  });
+  def(reg, ["CursorLeft", "左"], (ip, a) => {
+    doc(ip).moveLeft(int(a, 0, 1));
+    return touched(ip);
+  });
+  def(reg, ["CursorRight", "右"], (ip, a) => {
+    doc(ip).moveRight(int(a, 0, 1));
+    return touched(ip);
+  });
+  def(reg, "GetRow", (ip) => doc(ip).row + 1);
+  def(reg, "GetColumn", (ip) => doc(ip).col + 1);
+  def(reg, "GetCharacterType", (ip) => {
+    const d = doc(ip);
+    const c = d.cellAt(d.row, d.col);
+    if (!c || d.col >= d.lineLength(d.row)) return c?.keisen ? (c.wide ? 30 : 31) : 0;
+    if (c.keisen) return c.wide ? 30 : 31;
+    if (c.ch === " " || c.ch === "　") return 20;
+    return 21;
+  });
+  defNoop(reg, ["Mark", "ﾏｰｸ", "JumpLockField", "ﾛｯｸ枠ｼﾞｬﾝﾌﾟ"]);
+  def(reg, "MoveCursor?", async (ip) => {
+    const d = doc(ip);
+    ip.session.refresh();
+    const ok = await ip.host.moveCursor(
+      () => ip.session.view(),
+      (k) => {
+        if (k.key === "{UP}") d.moveUp();
+        else if (k.key === "{DOWN}") d.moveDown();
+        else if (k.key === "{LEFT}") d.moveLeft();
+        else if (k.key === "{RIGHT}") d.moveRight();
+      },
+    );
+    if (!ok) throw new PRError(201);
+    return null;
+  });
+
+  // 範囲指定と飾り
+  def(reg, ["RangeMode", "範囲ﾓｰﾄﾞ"], (ip, a) => {
+    const d = doc(ip);
+    d.rangeMode = int(a, 0, 1);
+    d.rangeStart = null;
+    return null;
+  });
+  def(reg, ["RangeStart", "範囲始点"], (ip) => {
+    const d = doc(ip);
+    if (!d.rangeMode) d.rangeMode = 1;
+    d.rangeStart = { row: d.row, col: d.col };
+    return null;
+  });
+  def(reg, ["RangeEnd", "範囲終点"], (ip, a) => {
+    const d = doc(ip);
+    if (int(a, 1, 1) === 0 || !d.rangeStart) {
+      d.range = null;
+    } else {
+      const s = d.rangeStart;
+      d.range = { r1: s.row, c1: s.col, r2: d.row, c2: d.col, mode: d.rangeMode || 1 };
+    }
+    d.rangeMode = 0;
+    d.rangeStart = null;
+    return null;
+  });
+  const decorate = (ip: Interp, f: (c: import("../host.ts").Cell) => void) => {
+    const d = doc(ip);
+    const r = d.range;
+    if (!r) return null;
+    if (r.mode === 2 || r.mode === 3 || r.mode === 4) {
+      const r1 = Math.min(r.r1, r.r2);
+      const r2 = Math.max(r.r1, r.r2);
+      d.applyAttr(r1, 0, r2, Math.max(0, ...rowsLen(d, r1, r2)) , false, f);
+    } else if (r.mode === 5) {
+      d.applyAttr(r.r1, r.c1, r.r2, r.c2, true, f);
+    } else {
+      // 文字単位: 終点の文字を含む
+      d.applyAttr(r.r1, r.c1, r.r2, r.c2, false, f);
+    }
+    return touched(ip);
+  };
+  def(reg, ["Reverse", "反転"], (ip, a) => {
+    const color = int(a, 0, 1);
+    return decorate(ip, (c) => {
+      c.reverse = color !== 0;
+      if (color > 1) c.color = color;
+    });
+  });
+  def(reg, ["Color", "文字色"], (ip, a) => {
+    const color = int(a, 0, 1);
+    return decorate(ip, (c) => {
+      c.color = color === 0 ? undefined : color;
+    });
+  });
+  def(reg, ["ClearStyle", "飾り消去"], (ip) =>
+    decorate(ip, (c) => {
+      c.color = undefined;
+      c.reverse = undefined;
+      c.underline = undefined;
+      c.bold = undefined;
+    }),
+  );
+  def(reg, ["Clear", "ｸﾘｱ"], (ip, a) => {
+    const what = int(a, 0, 2);
+    return decorate(ip, (c) => {
+      if ((what === 1 || what === 2) && !c.keisen) {
+        c.ch = c.cont ? "" : " ";
+        if (c.wide) {
+          c.wide = false;
+        }
+      }
+      if ((what === 1 || what === 3) && c.keisen) {
+        c.keisen = undefined;
+        c.ch = c.cont ? " " : " ";
+        c.cont = undefined;
+        c.wide = false;
+      }
+    });
+  });
+
+  // 罫線 (矩形の枠だけ)
+  def(reg, ["KeisenMode", "罫線ﾓｰﾄﾞ"], (ip, a) => {
+    const d = doc(ip);
+    if (a[0] !== undefined) d.keisenHalf = int(a, 0) === 2;
+    d.keisenStart = null;
+    d.keisenEnd = null;
+    return null;
+  });
+  def(reg, ["KeisenStart", "罫線始点"], (ip) => {
+    const d = doc(ip);
+    d.keisenStart = { row: d.row, col: d.col };
+    return null;
+  });
+  def(reg, ["KeisenEnd", "罫線終点"], (ip) => {
+    const d = doc(ip);
+    d.keisenEnd = { row: d.row, col: d.col };
+    return null;
+  });
+  def(reg, ["Keisen", "罫線"], (ip, a) => {
+    const d = doc(ip);
+    const s = d.keisenStart;
+    const e = d.keisenEnd ?? { row: d.row, col: d.col };
+    if (!s) return null;
+    const mode = int(a, 0, 1);
+    const color = a[2] === undefined ? undefined : int(a, 2);
+    if (mode === 0) d.eraseBox(s.row, s.col, e.row, e.col);
+    else d.drawBox(s.row, s.col, e.row, e.col, color);
+    d.keisenStart = null;
+    d.keisenEnd = null;
+    return touched(ip);
+  });
+  // 斜線は文字画面では描けないので、何もしない
+  defNoop(reg, ["DiagonalMode", "斜線ﾓｰﾄﾞ", "DiagonalStart", "斜線始点", "DiagonalEnd", "斜線終点", "Diagonal", "斜線"]);
+
+  // 検索
+  def(reg, ["SearchString", "文字検索"], (ip, a) => {
+    const d = doc(ip);
+    const needle = str(a, 0);
+    const back = int(a, 1, 1) === 2;
+    const fromCursor = int(a, 4, 0) === 1;
+    d.lastSearch = { needle, back };
+    if (!d.search(needle, back, fromCursor)) throw new PRError(1001, needle);
+    return touched(ip);
+  });
+  def(reg, ["ContinueSearch", "検索継続"], (ip, a) => {
+    const d = doc(ip);
+    if (!d.lastSearch) throw new PRError(1001);
+    const back = a[0] === undefined ? d.lastSearch.back : int(a, 0) === 2;
+    if (!d.search(d.lastSearch.needle, back, false)) throw new PRError(1001, d.lastSearch.needle);
+    return touched(ip);
+  });
+
+  def(reg, ["LoadDocument", "文書読込"], (_ip, a) => {
+    throw new PRError(303, `文書の読み込みには対応していません: ${str(a, 0)}`);
+  });
+}
+
+function rowsLen(d: import("../document.ts").TextDocument, r1: number, r2: number): number[] {
+  const out: number[] = [];
+  for (let r = r1; r <= r2; r++) out.push(d.lineLength(r) - 1);
+  return out;
+}

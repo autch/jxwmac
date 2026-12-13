@@ -1,0 +1,320 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!マクロ名（世界主要都市時刻表示）
+!!見出し　（主要都市の時刻を時差から換算）
+!!ファイル名（TIME2.TXT）
+!!*********************************************************************
+!!
+!!		世界主要都市標準時差変換
+!!			 ｰｰｰ２ｰｰｰ
+!!						1993/02/16  TF
+!!						1993/03/17  TF
+!!
+!!　指定都市の指定時刻を主な都市の時刻に変換して表示する
+!!  初期状態は現在の時刻
+!!
+!!*********************************************************************
+
+!!*****************************************************
+!!グローバル変数
+!!$city()	:都市名
+!!$time()	:東京を基準とした時差
+!!$変換元	:変換元都市
+!!$変換元時刻	:変換元時刻
+!!$cvt_time()	:変換後時刻
+!!$file		:各都市の標準時刻を設定する定型ファイル
+!!*****************************************************
+
+if IsMacroEdit()
+	Message "マクロ編集では実行できません"
+	stop
+end if
+
+!!********************************
+!!初期値入力
+!!********************************
+$file = "MAP.JAW"
+
+$city = {"ロンドン","ベルリン","パリ","ローマ","ウィーン","カイロ","モスクワ","バグダッド","バンコク","ペキン","ホンコン","東京","シドニー","ホノルル","サンフランシスコ","ロサンゼルス","シカゴ","ニューヨーク","モントリオール","リオデジャネイロ"}
+
+$time("ロンドン")	  = -9
+$time("ベルリン")	  = -8
+$time("パリ")		  = -8
+$time("ローマ")		  = -8
+$time("ウィーン")	  = -8
+$time("カイロ")		  = -7
+$time("モスクワ")	  = -6
+$time("バグダッド")	  = -6
+$time("バンコク")	  = -2
+$time("ペキン")		  = -1
+$time("ホンコン")	  = -1
+$time("東京")		  = 0
+$time("シドニー")	  = 1
+$time("ホノルル")	  = 5
+$time("サンフランシスコ") = 7
+$time("ロサンゼルス")	  = 7
+$time("シカゴ")		  = 9
+$time("ニューヨーク")	  = 10
+$time("モントリオール")	  = 10
+$time("リオデジャネイロ") = 12
+
+
+!!********************************
+!!メイン
+!!********************************
+ErrorBreakMode 0, 0, 0
+if 初期画面() = FALSE then
+	終了処理()
+	Stop
+end if
+
+do
+	Guidance "ESC:メニュー表示"
+	%key = GetKey(2)
+	Guidance
+	if %key = "{ESC}" then
+		%menu = SelectItem({{"指定時刻","D/ｷ"},{"現在時刻","N/ｹ"},{"終了","Q/ｼ"}}, )
+		if %menu = 1 then		!!指定時刻
+			if 変換情報入力() = FALSE then
+			end if
+			CALL 変換
+			CALL 表示
+		elseif %menu = 2 then		!!現在時刻
+        		$変換元 = "東京"
+			$変換元時刻 = Left(ThisTime, 2) + 0
+			CALL 変換
+			CALL 表示
+		elseif %menu = 3 then		!!終了
+			exit do
+		else
+		end if
+	end if
+loop
+
+終了処理()
+stop
+
+
+!!********************************
+!!初期画面
+!!********************************
+function 初期画面
+	初期画面 = TRUE
+	$JW_Env = GetJWEnvironment()
+	JWEnvironment(1,,,,)
+
+	DeleteAll(2)
+	if ErrorCode() <> 0 then
+		NewDocument()
+		$NewDoc = 1
+	end if
+	if ExistFile( $file ) = TRUE then
+		LoadDocument $file
+		%err = ErrorCode
+	else
+		%GOF = GetOptionFile()
+		%path = BreakDownPath(%GOF("ﾏｸﾛ"))
+		%drive = %path("drive")
+		%dir = %path("directory")
+		%file_name = %drive & %dir & $file
+		if ExistFile(%file_name) = TRUE then
+			LoadDocument( %file_name)
+			%err = ErrorCode
+		else
+			Guidance $file & "が見つかりません、ファイルを指定してください"
+			%file_name =LoadDocument?("",$file)
+			%err = ErrorCode
+			Guidance ""
+		end if
+		Guidance ""
+	end if
+
+	if (%err <> 0) then 
+		初期画面 = FALSE
+	else
+		初期画面 = TRUE
+        	$変換元 = "東京"
+		$変換元時刻 = Left(ThisTime, 2) + 0
+		CALL 変換
+		CALL 表示
+	end if
+end function
+
+!!********************************
+!!終了処理
+!!********************************
+sub 終了処理
+	if $NewDoc = 1 then
+		Quit
+	else
+		WarningMode 0
+		DeleteAll(2)
+		WarningMode 1
+	end if
+	JWEnvironment($JW_Env)
+end sub
+
+!!********************************
+!!入力
+!!********************************
+function 変換情報入力
+	変換情報入力 = TRUE
+
+	!!*******************
+	!!変換元都市
+	!!*******************
+	Guidance "基準となる都市を指定して下さい"
+	%city_no = SelectListBox( $city, "変換元都市", 1, 1 )
+	Guidance
+	if %city_no = NIL then
+		%err = ErrorCode()
+		変換情報入力 = FALSE
+		exit function
+	end if
+        $変換元 = $city(%city_no)
+	if (Exist($time($変換元)) = FALSE) then
+		message "指定の都市（" & $変換元 & "）はサポートしていません"
+		変換情報入力 = FALSE
+		exit function
+	end if
+
+	!!*******************
+	!!変換元都市の時刻
+	!!*******************
+	Guidance "基準となる都市の時刻を指定して下さい"
+	CreateDialog %INPUT_INF
+	LocationDialog %INPUT_INF, 25, 4, 26, 1
+	CreateNumericField %INPUT_INF, "time", 20, 1, 3, 0, 23, 0, TRUE
+	SetControlTitle %INPUT_INF, "time", 1, 1, "基準都市時刻"
+	%INF = DeleteAfterShowDialog(%INPUT_INF)
+	Guidance
+	if IsBlank(%INF) = TRUE then
+		変換情報入力 = FALSE
+		exit function
+	end if
+!!	if %INF("__SYS_DIALOG") = FALSE then
+!!		変換情報入力 = FALSE
+!!		exit function
+!!	end if
+	$変換元時刻 = %INF("time")
+
+	if $変換元時刻 < 0 or $変換元時刻 >= 24 then
+		message "指定の時刻（" & $変換元時刻 & "時）はサポートしていません"
+		変換情報入力 = FALSE
+		exit function
+	end if
+
+end function
+
+
+!!********************************
+!!変換
+!!********************************
+sub 変換
+	%i = 1
+	do
+		if Exist( $city(%i) ) = FALSE then
+			exit do
+		end if
+		%変換先 = $city(%i)
+		%時差 = $time(%変換先) - $time($変換元)
+		%変換後時刻 = $変換元時刻 + %時差
+		if %変換後時刻 < 0 then
+			%変換後時刻 = %変換後時刻 + 24
+		elseif %変換後時刻 >= 24 then
+			%変換後時刻 = %変換後時刻 - 24
+		end if 
+		$cvt_time(%変換先) = %変換後時刻
+		%i = %i + 1
+	loop
+
+end sub
+
+!!********************************
+!!表示
+!!********************************
+sub 表示
+        JumpStart           
+        InsertMode 1        
+                            
+        !!ロンドン          
+        ﾛｯｸ枠ｼﾞｬﾝﾌﾟ  右    
+        Insert $cvt_time("ロンドン")
+                            
+        !!モスクワ・バグダッド
+        ﾛｯｸ枠ｼﾞｬﾝﾌﾟ  右    
+        Insert $cvt_time("モスクワ")
+                            
+        !!モントリオール・ニュヨーク
+        ﾛｯｸ枠ｼﾞｬﾝﾌﾟ  右    
+        Insert $cvt_time("モントリオール")
+                            
+        !!シカゴ            
+        ﾛｯｸ枠ｼﾞｬﾝﾌﾟ  右    
+        Insert $cvt_time("シカゴ")
+                            
+        !!北京・香港        
+        ﾛｯｸ枠ｼﾞｬﾝﾌﾟ  右    
+        Insert $cvt_time("ペキン")
+                            
+        !!ベルリン・パリ・ローマ・ウィーン
+        ﾛｯｸ枠ｼﾞｬﾝﾌﾟ  右    
+        Insert $cvt_time("ベルリン")
+                            
+        !!サンフランシスコ・ロサンゼルス
+        ﾛｯｸ枠ｼﾞｬﾝﾌﾟ  右    
+        Insert $cvt_time("サンフランシスコ")
+                            
+        !!東京              
+        ﾛｯｸ枠ｼﾞｬﾝﾌﾟ  右    
+        Insert $cvt_time("東京")
+                            
+        !!バンコク          
+        ﾛｯｸ枠ｼﾞｬﾝﾌﾟ  右    
+        Insert $cvt_time("バンコク")
+                            
+        !!カイロ            
+        ﾛｯｸ枠ｼﾞｬﾝﾌﾟ  右    
+        Insert $cvt_time("カイロ")
+                            
+        !!ホノルル          
+        ﾛｯｸ枠ｼﾞｬﾝﾌﾟ  右    
+        Insert $cvt_time("ホノルル")
+                            
+        !!シドニー          
+        ﾛｯｸ枠ｼﾞｬﾝﾌﾟ  右    
+        Insert $cvt_time("シドニー")
+                            
+        !!リオデジャネイロ  
+        ﾛｯｸ枠ｼﾞｬﾝﾌﾟ  右    
+        Insert $cvt_time("リオデジャネイロ")
+
+end sub
+

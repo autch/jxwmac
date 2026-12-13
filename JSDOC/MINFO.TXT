@@ -1,0 +1,245 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!マクロ名（ディスク情報表示）
+!!見出し（ディスク情報表示ツール）
+!!ファイル名（MINFO.TXT）
+!!*****************************************************************************
+!!　一太郎簡易ビューアー
+!!
+!!	機能：	認識可能な全ドライブについて、任意のファイルまたはディレクトリ
+!!		の情報を提供します。
+!!		同時に実行したドライブの情報についても表示します
+!!	制限：　1)ネットワークドライブには完全対応していません。
+!!		2)認識可能最大ドライブは１２個までです。
+!!	入力：	ドライブ選択およびファイル・ディレクトリ選択
+!!	出力：	ディスク情報およびファイル情報を表示
+!!	補足：	作成	Buch 93/03/04　
+!!*****************************************************************************
+
+$drivename   = {{"A","A/ｱ"},{"B","B/ｲ"},{"C","C/ｳ"},{"D","D/ｴ"},{"E","E/ｵ"},\\
+		{"F","F/ｶ"},{"G","G/ｷ"},{"H","H/ｸ"},{"I","I/ｹ"},{"J","J/ｺ"},\\
+		{"K","K/ｻ"},{"L","L/ｼ"},{"M","M/ｽ"},{"N","N/ｾ"},{"O","O/ｿ"},\\
+		{"P","P/ﾀ"},{"Q","Q/ﾁ"},{"R","R/ﾂ"},{"S","S/ﾃ"},{"T","T/ﾄ"},\\
+		{"U","U/ﾅ"},{"V","V/ﾆ"},{"W","W/ﾇ"},{"X","X/ﾈ"},{"Y","Y/ﾉ"},\\
+		{"Z","Z/ﾊ"}}
+$errflg      = 0
+
+	errorbreakmode 0,0,0			!! ESC,ERRORは無視
+	main()
+end
+
+!!===== main ===== メイン =====================================================
+
+sub main
+	%maxs=get_effect_drive()		!! 有効ドライブ取得
+	do
+		display_drive()				!! ドライブ数表示
+		if $errflg=0 then
+			get_file_list()			!! ファイル選択
+			if $errflg=1 then
+				exit do
+			elseif $errflg=2
+				message "ファイルがありません"
+			else
+				inform_select_disk()
+			end if
+		else
+			exit do
+		end if
+	loop
+end sub
+
+
+!!===== display_drive ===== 実行パネル表示 ====================================
+
+sub display_drive
+	createdialog %drv
+	locationdialog %drv,1,1,,1
+	createradiobutton %drv,"but1",18,1,$effectdrive,1,1
+	setcontroltitle %drv,"but1",3,1,"実行ドライブ"
+	%ret=deleteaftershowdialog(%drv)
+	if errorcode()=201 then				!! ESC
+		message "処理を中止しました",0
+		$errflg=1
+		exit sub
+	end if
+	$seldrive=%ret("but1")
+end sub
+
+
+!!===== get_file_list ***** ファイル一覧表示 **********************************
+
+sub get_file_list
+	$drva=$drivename($seldrive,1)
+	%dirlst=getfilelist($drva&":\","*.*",3,1,1)
+	if %dirlst = NIL then
+		$errflg = 2
+		exit sub
+	end if
+	createdialog %dir
+	locationdialog %dir,1,1,,12
+	createstaticstring %dir,"mes1",3,1,"対象選択"
+	createlistbox %dir,"lst1",3,3,70,10,%dirlst,1,1
+	%ret=deleteaftershowdialog(%dir)
+	if errorcode()=201 then				!! ESC
+		message "処理を中止しました",0
+		$errflg=1
+		exit sub
+	end if
+	%num=%ret("lst1")
+	$fname=%dirlst(%num)
+end sub
+
+
+!!===== get_effect_drive ===== 有効ドライブの取得 =============================
+
+function get_effect_drive
+	%j=1
+	for %i=1 to 26
+		%d1=drivetype(%i)
+		if %d1<>0 then
+			%d2=iseffectivedrive(%i)
+			if %d2=TRUE then
+				$effectdrive(%j)=$drivename(%i)
+				%j=%j+1
+				if %j>12 then
+					message "ドライブ数が多" & \\
+						"すぎますので" & \\
+						"１３番目以上は" & \\
+						"表示できません",0
+					exit for
+				end if
+			end if
+		end if
+	next
+	get_effect_drive=%j-1
+end function
+
+
+!! ===== inform_select_disl ===== ディスク情報表示 ============================
+
+sub inform_select_disk
+	%cfile=$drva&":\"&$fname
+	%sdrv = $drva&":\"
+	%sfile = $fname
+	%volname = getvolumelabel($seldrive)
+	if RightB(%cfile,1) = "\" then
+		%cfile = LeftB(%cfile,LenB(%cfile)-1)
+	end if
+	%state=getfilestate(%cfile)
+	select case %state("TYPE")
+		case	1
+			%ftp="ファイル"
+		case	2
+			%ftp="ディレクトリ"
+	end select
+
+	if %state("TYPE")=1 then		!! タイプがファイル
+		open 1,%cfile,"OUTIN"
+		read 1,72,%fstr
+		%fac1=ask(1,"ACCESS")
+		%fac2=ask(1,"ERASABLE")
+		close 1
+
+		if %fac1="OUTIN" then
+			%fmes1="読み書き可能ファイル"
+		elseif %fac1="INPUT" then
+			%fmes1="読み込み専用ファイル"
+		else
+			%fmes1="認識不可能"
+		end if
+
+		if %fac2=TRUE then
+			%fmes2="消去可能ファイル"
+		elseif %fac2=FALSE then
+			%fmes2="消去不可能ファイル"
+		else
+			%fmes2="認識不可能"
+		end if
+	end if
+
+	%tsel    = drivetype($seldrive)
+	select case %tsel
+		case	1
+			%type = "フロッピー"
+		case	2
+			%type = "ハードディスク"
+		case	3
+			%type = "ＲＡＭディスク"
+		case	4
+			%type = "ネットワーク"
+		case	5
+			%type = "その他"
+	end select
+	%diskspc = getdiskspace($seldrive)
+	%freespc = getdiskfreespace($seldrive)
+
+	createdialog %dsp
+	locationdialog %dsp,1,1,,17
+	createstaticstring %dsp,"mes1",1,1,"■ドライブ "&%sdrv&" の情報"
+	createstaticline %dsp,"line1",1,2,78,2
+	createtextfield %dsp,"str1",23,3,36,36,%type,1
+	createstaticstring %dsp,"mes2",1,3,"ディスク種別"
+	createtextfield %dsp,"str2",23,4,36,36,%volname,1
+	createstaticstring %dsp,"mes3",1,4,"ボリュームラベル"
+	createtextfield %dsp,"num1",23,5,30,30,%diskspc,1
+	createstaticstring %dsp,"mes4",1,5,"全ディスク空間"
+	createstaticstring %dsp,"mes4_1",55,5,"バイト"
+	createtextfield %dsp,"num2",23,6,30,30,%freespc,1
+	createstaticstring %dsp,"mes5",1,6,"空ディスク空間"
+	createstaticstring %dsp,"mes5_1",55,6,"バイト"
+	%usespc=%diskspc-%freespc
+	createtextfield %dsp,"num3",23,7,30,30,%usespc,1
+	createstaticstring %dsp,"mes6",1,7,"使用中ディスク空間"
+	createstaticstring %dsp,"mes6_1",55,7,"バイト"
+
+	createstaticstring %dsp,"mes7",1,10,"■"&%ftp
+	createstaticstring %dsp,"mes7_1",16,10,%sfile
+	createstaticstring %dsp,"mes7_2",30,10,"の情報"
+	createstaticline %dsp,"line2",1,11,78,11
+	%dt=%state("DATE")&"  "&%state("TIME")
+	createtextfield %dsp,"str5",23,12,36,36,%dt,1
+	createstaticstring %dsp,"mes8",1,12,"作成日時"
+	createtextfield %dsp,"str6",23,13,30,30,%state("SIZE"),1
+	createstaticstring %dsp,"mes9",1,13,"作成サイズ"
+	createstaticstring %dsp,"mes9_1",55,13,"バイト"
+	createtextfield %dsp,"str7",23,14,36,36,%fmes1,1
+	createstaticstring %dsp,"mes10",1,14,"読み込み属性"
+	createtextfield %dsp,"str8",23,15,36,36,%fmes2,1
+	createstaticstring %dsp,"mes11",1,15,"消去属性"
+	%str_1=midb(%fstr,1,36)
+	%str_2=midb(%fstr,37,36)
+	createtextfield %dsp,"str9",23,16,36,36,%str_1,1
+	createstaticstring %dsp,"mes12",1,16,"ファイル内容"
+	createtextfield %dsp,"str10",23,17,36,36,%str_2,1
+	%ret=deleteaftershowdialog(%dsp)
+end sub
+
+

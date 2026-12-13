@@ -1,0 +1,331 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!*******************************************************************
+!!マクロ名（記憶テスト）
+!!見出し　（短期記憶再生課題）
+!!ファイル名（MEMORY.TXT）
+!!
+!!			短期記憶再生課題
+!!
+!!					初版	1993.01.21　TF
+!!					第２版　1993.02.15  TF
+!!					第３版　1993.03.03　TF
+!!
+!!　ユーザーが指定した条件で無意味綴りを作成・表示する。
+!!　指定時間経過後、自由再生テストを行い結果を表示する。
+!!********************************************************************
+
+!!********************************
+!! グローバル変数
+!!********************************
+$hiragana={"あ","い","う","え","お","か","き","く","け","こ","さ","し","す","せ","そ","た","ち","つ","て","と","な","に","ぬ","ね","の","は","ひ","ふ","へ","ほ","ま","み","む","め","も","や","ゆ","よ","ら","り","る","れ","ろ","わ","を","ん"}
+$dsp_x = 0		!!無意味綴り表示開始位置（列）
+$dsp_y = 0		!!無意味綴り表示開始位置（行）
+$ex_cnt = 0		!!ユーザが指定した課題数
+$spell_len = 0		!!ユーザが指定した無意味綴り長
+$dsp_time = 0		!!ユーザが指定した表示時間
+$interval = 0		!!ユーザが指定した記憶保持時間
+$spell = NIL		!!無意味綴り
+$test = NIL		!!ユーザの回答
+$hit = 0		!!正回答数
+$o_sys_sv = NIL		!!システムの設定内容保存
+
+!!***************************
+!!メイン
+!!***************************
+
+!!ErrorBreakMode 0,0,0
+if 画面準備() = FALSE then
+	CALL 終了処理
+end if
+do
+	if 情報入力() = FALSE then
+		exit do
+	end if
+	CALL 無意味綴り表示位置
+	CALL 無意味綴り作成
+	Message "画面中央に無意味綴りが" & $ex_cnt & \\
+				"回表示されるので記憶して下さい"
+	CALL 無意味綴り表示
+	Guidance "リラックスしてそのままお待ち下さい（" & \\
+						$interval & "秒）"
+	Wait $interval
+	Guidance
+	if 再生() = FALSE then
+		exit do
+	end if
+	CALL 採点
+	CALL 結果表示
+	if Alert("もう一度行いますか？", 1) = 1 then
+		CALL 再初期化
+	else
+		exit do
+	end if
+loop
+CALL 終了処理
+
+!!***************************
+!!画面準備
+!!***************************
+function 画面準備
+	画面準備 = TRUE
+
+	!!-------------------
+	!!新規
+	!!-------------------
+	NewDocument
+	!!-------------------
+	!!オプションシステム
+	!!-------------------
+	$a = GetJWEnvironment()
+	if CRTTextHeight() > 20 then
+		JWEnvironment(1)
+	end if
+	
+	%o_sys = GetOptionSystem
+	$o_sys_sv = %o_sys
+	%o_sys("カーソル移動") = 1
+	OptionSystem %o_sys
+	ViewReturnMark 0
+	!!-------------------
+	!!タイトル表示
+	!!-------------------
+	Row 2
+	Column 30
+	Insert "記憶再生課題"
+
+	罫線モード 1,1
+	右 
+	上 
+	罫線始点
+	左 8
+	下 2
+	罫線終点
+	罫線 1,1,1
+	キャンセル
+
+end function
+
+!!***************************
+!!必要情報の入力
+!!***************************
+function 情報入力
+	情報入力 = TRUE
+	CreateDialog %INPUT_INF
+	LocationDialog %INPUT_INF, 23, 4, 31, 5
+	CreateNumericField %INPUT_INF, "ex", 25, 2, 3, 1, 10, 3, TRUE
+	SetControlTitle %INPUT_INF, "ex", 1, 2,  "課題数         (1-10)"
+	CreateNumericField %INPUT_INF, "len", 25, 3, 3, 1, 10, 3, TRUE
+	SetControlTitle %INPUT_INF, "len", 1, 3, "無意味綴り長   (1-10)"
+	CreateNumericField %INPUT_INF, "dsp", 25, 4, 3, 1, 10, , TRUE
+	SetControlTitle %INPUT_INF, "dsp", 1, 4, "表示時間     (1-10秒)"
+	CreateNumericField %INPUT_INF, "int", 25, 5, 3, 1, 600, 10, TRUE
+	SetControlTitle %INPUT_INF, "int", 1, 5, "記憶保持時間(1-600秒)"
+	CreateStaticString %INPUT_INF, "msg", 3,1, "テスト条件設定"
+	%INF = DeleteAfterShowDialog(%INPUT_INF)
+	if IsBlank(%INF) = TRUE then
+		情報入力 = FALSE
+		exit function
+	end if
+!!	if %INF("DIALOG") = FALSE then
+!!		情報入力 = FALSE
+!!		exit function
+!!	end if
+	$ex_cnt = %INF("ex")
+	$spell_len = %INF("len")
+	$dsp_time = %INF("dsp")
+	$interval = %INF("int")
+end function
+!!***************************
+!!無意味綴り表示位置
+!!***************************
+sub 無意味綴り表示位置
+	%height = CRTTextHeight
+	if %height = 20 then
+		$dsp_y = 8
+	else
+		$dsp_y = 10
+	end if
+	$dsp_x = int( (74 - ($spell_len * 2)) / 2 )
+end sub
+
+!!***************************
+!!無意味綴りを作成する
+!!***************************
+sub 無意味綴り作成
+	for %i = 0 to $ex_cnt - 1
+		$spell(%i) = NIL
+		for %j = 1 to $spell_len
+			%randam = int( rand*46 ) + 1
+			$spell(%i) = $spell(%i)&$hiragana(%randam)
+		next
+	next
+end sub
+
+!!***************************
+!!無意味綴りを表示する
+!!***************************
+sub 無意味綴り表示
+	Jump 1, 1, 1
+	Row $dsp_y
+	Column $dsp_x
+	for %i = 0 to $ex_cnt - 1
+		if %i = 0 then
+			InsertMode 1
+		elseif %i = 1 then
+			InsertMode 2
+		end if
+		Insert $spell(%i)
+		Wait $dsp_time
+		CursorLeft $spell_len
+	next
+	DeleteLine
+!!	CursorMode TRUE
+!!	DisplayReturn 1
+end sub
+!!***************************
+!!結果画面表示
+!!***************************
+sub 結果表示
+	jump 1,1,1
+	insertmode
+	Row 4
+	Column 13
+	insert "＜課題＞　　　　　    ＜あなたの回答＞      ＜結果＞"
+	for %i=0 to $ex_cnt-1
+	Row 5+%i
+	Column 13
+	wait 0.5
+	beep
+	insert $spell(%i)
+	next
+	for %i=0 to $ex_cnt-1
+	Row 5+%i
+	Column 35
+	wait 0.5
+	beep
+	insert $test(%i)
+	next
+	for %i=0 to $ex_cnt-1
+	Row 5+%i
+	Column 60
+	wait 0.5
+	beep
+	insert $kekka(%i)
+	next
+	Row 5+$ex_cnt
+	Column 16
+	wait 1
+	insert "表示語数=" &zen($ex_cnt) & ",  再生語数=" &zen($hit) & ",　再生率=" & zen(int(($hit/$ex_cnt)*100)) & "％"
+	beep
+	Guidance "何かキーを押して下さい"    
+	do
+		if IsKeyPressed=TRUE then
+			exit do
+		end if
+	loop
+	Row 4
+	for %i=0 to $ex_cnt+1
+		deleteline
+	next
+        Guidance ""
+end sub
+
+
+!!***************************
+!!再生
+!!***************************
+function 再生
+	再生 = TRUE
+	CreateDialog %再生
+	LocationDialog %再生, 25, 4, 30, $ex_cnt + 1
+	for %i = 0 to $ex_cnt - 1
+		CreateTextField %再生, "str"&%i, 8, %i+2, 20, , , 1
+		SetControlTitle %再生, "str"&%i, 1, %i+2, "再生"
+	next
+	CreateStaticString %再生, "msg", 1,1, "再生テスト"
+	Guidance "呈示された順番に関係無く、思い出したものを全て記入して下さい"
+	%INF = DeleteAfterShowDialog(%再生)
+	Guidance
+	if IsBlank(%INF) = TRUE then
+		再生 = FALSE
+		exit function
+	end if
+	for %i = 0 to $ex_cnt - 1
+		$test(%i) = %INF("str"&%i)
+	next
+end function
+
+!!***************************
+!!採点
+!!***************************
+sub 採点
+	$hit = 0
+	%spell=$spell
+	for %i = 0 to $ex_cnt - 1
+		for %j = 0 to $ex_cnt - 1
+		$kekka(%i)="×"
+	if Exact( $test(%i), %spell(%j) ) = TRUE then
+			%spell(%j) = 0
+			$hit = $hit + 1
+			$kekka(%i)="○"
+			exit for
+		end if
+	
+	next
+	next
+end sub
+
+!!***************************
+!!再初期化
+!!***************************
+sub 再初期化
+	$ex_cnt = 0		!!ユーザが指定した課題数
+	$spell_len = 0		!!ユーザが指定した無意味綴り長
+	$dsp_time = 0		!!ユーザが指定した表示時間
+	$interval = 0		!!ユーザが指定した記憶保持時間
+	$spell = NIL		!!無意味綴り
+	$test = NIL		!!ユーザの回答
+	$hit = 0		!!正回答数
+end sub
+
+!!***************************
+!!終了処理
+!!***************************
+sub 終了処理
+	Quit
+	JWEnvironment($a)
+	if IsBlank($o_sys_sv) = FALSE then
+		OptionSystem $o_sys_sv
+	end if
+	Message "記憶テストを終わります",0
+  	Stop
+end sub
+

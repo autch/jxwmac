@@ -1,0 +1,290 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■マクロ名（指定ポイントフォント設定）                        ■
+!!■見出し（自由サイズ文字一括フォント設定）			■
+!!■ファイル名（chg_font.txt）                                  ■
+!!■								■
+!!■	自由サイズ文字　ポイント数指定　フォント変更		■
+!!■		          				Y.T     ■
+!!■								■
+!!■	概要：	書体変更の対象となるポイント数の範囲を入力し、　■
+!!■		範囲に該当する自由サイズの文字を検索、書体変更 	■
+!!■		を行う。					■
+!!■								■
+!!■		★設定フォントの種類が増えた場合は、追加する	■
+!!■		　必要がある。					■
+!!■								■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!
+!!■全体の流れ
+!!start
+!!画面を２５行以上にする
+	ErrorBreakMode(0,0,0)
+	%a = GetJWEnvironment()
+	if CRTTextHeight() < 25
+		JWEnvironment(2)
+	end if
+	前処理			!! 初期値設定
+	do
+		設定１		!! ポイント数範囲設定
+		%sett2=設定２()	!! 書体設定
+		if %sett2<>0 then
+			exit do
+		end if
+	loop
+	変換			!! 書体番号への変換
+	検索と実行		!! 検索して書体変更を行う
+!!元に戻す
+	JWEnvironment(%a)
+end
+
+!!!!!!!!!!!!!!!!■■■■■サブルーチン■■■■■!!!!!!!!!!!!!!!!!!
+!!
+!!■■定数など■■
+sub 前処理
+	%fontlist = GetFontList			!!使用可能なﾌｫﾝﾄの取得
+	$wa_num = 4
+	$o_num = 6
+	$list1 = {"不変","標準","ｼｽﾃﾑ明朝","ｼｽﾃﾑｺﾞｼｯｸ"}
+	$list2 = {"不変","標準","和文ﾌｫﾝﾄ"}
+	$list3 = {"不変","標準","和文ﾌｫﾝﾄ","ｼｽﾃﾑ欧文","ｼｽﾃﾑ欧文Italic", 		  "ｼｽﾃﾑ欧文Bold"}
+	$list4 = {"不変","標準","和文ﾌｫﾝﾄ","欧文ﾌｫﾝﾄ"}
+	$wabun = {2,0,8,16}
+	$obun  = {2,0,3,1160,1161,1162}
+	$kana  = {2,0,3,4}
+	%i = 1
+     do 
+	if Exist(%fontlist(%i)) = 0 then
+ 		exit do
+	end if
+	if %fontlist(%i) >=100 and %fontlist(%i)<200 
+		$wa_num = $wa_num+1
+		$wabun($wa_num) = %fontlist(%i)
+		if %fontlist(%i)=168		!!ＪＳ明朝
+			$list1($wa_num) = "JS明朝"
+		elseif %fontlist(%i)=176	!!ＪＳｺﾞｼｯｸ
+			$list1($wa_num) = "JSｺﾞｼｯｸ"
+		end if
+	elseif %fontlist(%i) >=800 and %fontlist(%i)<900 
+		$o_num = $o_num+1
+		$obun($o_num) = %fontlist(%i)
+		select case %fontlist(%i)
+			case 840
+				$list3($o_num) = "Helvetica-R"
+			case 841
+				$list3($o_num) = "Helvetica-B"
+			case 842
+				$list3($o_num) = "Helvetica-H"
+			case 856
+				$list3($o_num) = "Times-R"
+			case 857
+				$list3($o_num) = "Times-I"
+			case 858
+				$list3($o_num) = "Times-SB"
+		end select
+	end if
+	%i = %i+1
+     loop 
+
+end sub
+
+!!■■変更するポイント数の範囲設定パネル■■
+sub 設定１
+do
+	do
+		CreateDialog $input
+		LocationDialog $input, 1, 3,, 1
+
+		CreateFloatingField $input, "cont1", 18, 1,5.0
+		CreateFloatingField $input, "cont4", 41, 1,250.0
+
+		SetControlTitle $input, "cont1", 1, 1, "変更 ﾎﾟｲﾝﾄ数"
+		CreateStaticString $input,"cont2",38,1,"～"
+		CreateStaticString $input,"cont3",61,1,"( 5.0 ～ 250.0 )"
+
+		%dia1 = DeleteAfterShowDialog($input)
+		if %dia1 <> NIL then
+			exit do
+		end if
+		if Alert("中止しますか？")=1 then
+			stop
+		end if
+
+	loop
+	$set_p1  = %dia1("cont1")
+	$set_p2  = %dia1("cont4")
+
+	if $set_p1 < 5.0  OR $set_p1 > 250.0  OR		          	   $set_p2 < 5.0  OR $set_p2 > 250.0	then
+		Message "ポイント数を範囲内で正しく設定してください",1
+	else
+		if $set_p1 > $set_p2	
+			$tmp = $set_p1
+			$set_p1 = $set_p2
+			$set_p2 = $tmp
+		end if
+		exit do
+        end if
+loop
+
+end sub
+
+!!■■書体の設定パネル■■
+function 設定２
+  do
+	do
+	 	CreateDialog $input1
+		LocationDialog $input1, 1,1
+		CreateListBox $input1,"box1",2,3,16,12,$list1
+		CreateTextField $input1,"cont1",2,19,14,14,$list1(1),1
+		SetControlTitle $input1,"cont1",1,18,"和文ﾌｫﾝﾄ"
+		LinkListBox $input1,"box1","cont1"
+
+		CreateListBox $input1,"box2",21,3,16,12,$list2
+		CreateTextField $input1,"cont2",21,19,14,14,$list2(1),1
+		SetControlTitle $input1,"cont2",20,18,"かなﾌｫﾝﾄ"
+		LinkListBox $input1,"box2","cont2"
+
+		CreateListBox $input1,"box3",40,3,16,12,$list3
+		CreateTextField $input1,"cont3",40,19,14,14,$list3(1),1
+		SetControlTitle $input1,"cont3",39,18,"欧文ﾌｫﾝﾄ"
+		LinkListBox $input1,"box3","cont3"
+
+		CreateListBox $input1,"box4",59,3,16,12,$list4
+		CreateTextField $input1,"cont4",59,19,14,14,$list4(1),1
+		SetControlTitle $input1,"cont4",58,18,"数字ﾌｫﾝﾄ"
+		LinkListBox $input1,"box4","cont4"
+
+		%dia1 = DeleteAfterShowDialog($input1)
+		if %dia1 <> NIL then
+			exit do
+		end if
+		設定２=0
+		exit function
+	loop
+	$num(1)   = echeck1(%dia1("cont1"),1,$wa_num )
+	$num(2)   = echeck1(%dia1("cont2"),2,3 )
+	$num(3)   = echeck1(%dia1("cont3"),3,$o_num)
+	$num(4)   = echeck1(%dia1("cont4"),4,4 )
+	if $num(1) = -1 OR $num(2) = -1 OR $num(3)= -1 OR $num(4)=-1
+	    message "正しくフォントを設定してください"
+	else
+		exit do
+	end if
+　　loop
+    設定２=1
+end function
+
+!!■■設定モードチェック■■
+function echeck1 %str,%no,%num
+	if %no = 1 then
+		$listname = $list1
+	elseif %no = 2 then
+		$listname = $list2
+	elseif %no = 3 then
+		$listname = $list3
+	else	
+		$listname = $list4
+	end if
+    for %i = 1 to %num
+	if $listname(%i) = %str then
+	    echeck1 = %i
+	    exit function
+	end if
+    next
+    echeck1 = -1
+end function	  
+
+
+!!■■書体番号への変換■■
+sub 変換
+
+	$fno(1) = $wabun($num(1))
+	if $num(2) = 3 then
+		$fno(2) = $num(2)
+	else 
+		$fno(2) = $kana($num(2))
+	end if
+	if $num(3) = 3 then
+		$fno(3) = $num(3)
+	else 
+		$fno(3) = $obun($num(3))
+	end if
+	if $num(4)=3 or $num(4)=4 then
+		$fno(4) = $num(4)
+	else 
+		$fno(4) = $kana($num(4))
+	end if
+end sub
+
+!!■■検索＆フォント変更実行■■
+sub 検索と実行
+	%COUNT=0
+	Guidance "検索開始位置を指定してください"
+	MoveCursor?		!!リターンキーでのみ確定（マウスは不可）
+	Guidance ""             !!"実行位置を指定"というｶﾞｲﾀﾞﾝｽで良ければ
+	PointingMode            !!　Point? を使用すると左クリックで確定
+	Pointing
+	if GetCharacterType <> 21 then
+		NextCharacter
+	end if
+	do
+		%type =  GetCharacterType 
+		if %type = 0 
+			exit do
+		end if
+		if %type = 21  AND GetCharacterSize = 6 then
+			$point = GetCharacterPoint
+			if $point >= $set_p1 AND $point <= $set_p2 then
+				%COUNT=%COUNT+1
+				RangeMode
+				RangeStart
+				CursorRight
+				do while ( GetCharacterSize = 6 AND GetCharacterPoint >= $set_p1 AND GetCharacterPoint<= $set_p2)
+					CursorRight
+					%COUNT=%COUNT+1
+				loop
+				CursorLeft
+				RangeEnd
+				Font $fno(1),$fno(2),$fno(3),$fno(4)
+			end if
+			CursorRight
+		else
+			NextCharacter
+		end if
+	loop
+	if %COUNT=0 then
+		Message("適合する自由サイズの文字はありませんでした。",0)
+	else
+		Message(%COUNT&"個の自由サイズの文字のフォントを変更しました。",0)
+	end if
+end sub
+
+

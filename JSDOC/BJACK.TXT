@@ -1,0 +1,578 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!! 【マクロ名】（ブラックジャック）
+!! 【見出し】（トランプ遊びのブラックジャック）
+!! 【ファイル名】（BJACK.TXT）
+!! 【機能概要】トランプ遊びのブラックジャック
+!! 【入力情報】ガイダンスに従う。
+!! 【障害状況】特になし
+!! 【記　　事】・持ち金は１００００円とし、掛け金は１０００円固定とする。
+!!             ・どちらかの持ち金がなくなった時点で勝負は終わる。
+!!             ・ドボンでない同点の場合は、親の勝ちとする。
+!! 【作 成 者】ゴン
+!! 【作成日付】１９９３年３月９日（火）
+
+!! ＜メイン処理＞
+!! ２５行モード以外の時、一時的に２５行モードにする
+
+	%a = GetJWEnvironment()
+	if CRTTextHeight() > 30 then
+		JWEnvironment(1)
+	end if
+	if CRTTextHeight() < 25 then
+		JWEnvironment(2)
+	end if
+	
+	%x = decimal(left(thistime, 2))
+	%y = decimal(mid(thistime, 4, 2))
+	%z = decimal(right(thistime, 2))
+	randomize %x * %y / 2 + %z
+	$score1 = 10000
+	$score2 = 10000
+	%oya = 0
+ErrorBreakMode 0,0,0
+WarningMode(1)
+deleteall(2)
+if errorcode<>0 then
+	newdocument
+	$newdocflag=1
+end if
+WarningMode(0)
+
+	call initdisp
+	call scoredisp
+	Message("『ＢＬＡＣＫ ＪＡＣＫ』で楽しんでください", 0)
+	Guidance "途中で中止する場合は「ＣＴＲＬ＋Ｃ」を押して下さい"
+	call cardinit
+	do
+		if %oya = 0 then
+			call game1(%oya)
+		else
+			call game2(%oya)
+		end if
+		call scoredisp
+		if $score1 = 0 or $score2 = 0 then
+			Message("Ｇａｍｅ Ｏｖｅｒ", 0)
+			if $score2 >< 0 then
+				Message("あなたの忍耐を賞賛します", 1)
+			else
+				Message("仕事に励みましょう", 1)
+			end if
+			exit do
+		end if
+		call initdisp2
+		if $cardsidx > 40
+			call cardinit
+		end if
+	loop
+	Guidance ""
+	JWEnvironment(%a("SCREENMODE"))
+	if $newdocflag=1 then
+		Quit
+	end if
+end
+
+!! ＜１ゲーム行う（プレーヤー：子）＞
+sub game1(%oya)
+	Message("カードを配ります", 0)
+	%idx2 = 1
+	call getcard(%gc2(%idx2))
+	call putcard(%gc2(%idx2), 10*(%idx2-1)+3, 12)
+	call putcard2(%gc2(%idx2), 10*(%idx2-1)+3, 12)
+	%idx2 = %idx2 + 1
+	%idx1 = 1
+	call getcard(%gc1(%idx1))
+	call putcard2(%gc1(%idx1), 10*(%idx1-1)+3, 3)
+	%idx1 = %idx1 + 1
+	%rate = 1000 !! 掛け金
+	call getcard(%gc2(%idx2))
+	call putcard(%gc2(%idx2), 10*(%idx2-1)+3, 12)
+	%idx2 = %idx2 + 1
+	do
+		totaldisp(%gc2, %idx2)
+		call keisan2(%gc2, %idx2, %total2)
+		if %total2 >= 20 then !! 開いたカードでドボン
+			call keisan(%gc2, %idx2, %total2)
+			exit do
+		end if
+		if alert("もう一枚カードを引きますか？") = 1 then
+			call keisan(%gc2, %idx2, %total2)
+			if %total2 = 21 then
+				Message("あなたも好きですね", 0)
+			elseif %total2 <= 20 and %total2 >= 18 then
+				Message("勝負師ですね", 0)
+			end if
+			call getcard(%gc2(%idx2))
+			call putcard(%gc2(%idx2), 10*(%idx2-1)+3, 12)
+			%idx2 = %idx2 + 1
+		else
+			call keisan(%gc2, %idx2, %total2)
+			exit do
+		end if
+	loop
+
+	!! 目標の合計を検討し、目標の合計以上になる迄カードを引く
+	call keisan2(%gc2, %idx2, %w)
+	if %w >= 21 then !! 開いたカードで相手がドボン
+		%min = 0
+	elseif %w <= 20 and %w >= 17 then !! 相手がドボンかもしれない
+		if int(rand * 10) >= (%w - 10) then
+			%min = %w
+		else
+			%min = 12
+		end if
+	elseif %w = 11 or %w = 1 then !! 相手の開いたカードが１１
+		if int(rand * 10) < 5 then
+			%min = 20
+		else
+			%min = 18
+		end if
+	elseif %w <= 10 and %w >= 6 then !! 相手の開いたカードが６～１０
+		%min = 10 + %w
+	elseif %w < 6 then !! 相手の開いたカードが６未満
+		%min = 11 + %w
+	else !! 相手のカードは予想できない
+		%min = int(rand * 6) + 14
+	end if
+	do
+		call keisan(%gc1, %idx1, %total1)
+		if %total1 >= %min or %total1 > 21 then
+			exit do
+		end if
+		call getcard(%gc1(%idx1))
+		call putcard(%gc1(%idx1), 10*(%idx1-1)+3, 3)
+		%idx1 = %idx1 + 1
+	loop
+
+	call clrcard(3, 3)
+	call putcard(%gc1(1), 3, 3)
+	call clrcard(3, 12)
+	call putcard(%gc2(1), 3, 12)
+	if %total1 > 21 then
+		%total1 = 0
+	end if
+	if %total2 > 21 then
+		%total2 = 0
+	end if
+	if %total2 = %total1 and %total1 = 0 then
+		Message("お互いドボンで流します", 1)
+	elseif %total2 > %total1 then
+		Message(Zen(%total1) & "：" & Zen(%total2) & "であなたの勝ちです", 1)
+		$score1 = $score1 - %rate
+		$score2 = $score2 + %rate
+		%oya = 1
+	else
+		Message(Zen(%total1) & "：" & Zen(%total2) & "であなたの負けです", 1)
+		$score1 = $score1 + %rate
+		$score2 = $score2 - %rate
+	end if
+end sub
+
+!! ＜１ゲーム行う（プレーヤー：親）＞
+sub game2(%oya)
+	if %oya = 1 then
+		Message("親です。連チャンできるといいですね！", 0)
+	else
+		Message(Zen(%oya) & "連チャンの親です。頑張ってください。", 0)
+	end if
+	%idx1 = 1
+	call getcard(%gc1(%idx1))
+	call putcard2(%gc1(%idx1), 10*(%idx1-1)+3, 3)
+	%idx1 = %idx1 + 1
+	%idx2 = 1
+	call getcard(%gc2(%idx2))
+	call putcard(%gc2(%idx2), 10*(%idx2-1)+3, 12)
+	call putcard2(%gc2(%idx2), 10*(%idx2-1)+3, 12)
+	%idx2 = %idx2 + 1
+	%rate = 1000 !! 掛け金
+	call getcard(%gc1(%idx1))
+	call putcard(%gc1(%idx1), 10*(%idx2-1)+3, 3)
+	%idx1 = %idx1 + 1
+
+	!! 目標の合計を検討し、目標の合計以上になる迄カードを引く
+	call keisan(%gc1, %idx1, %w1)
+	call keisan2(%gc1, %idx1, %w2)
+	if %w2 = 10 or %w2 = 1 then
+		%min = 0
+		if %w1 <= 18 and int(rand * 10) > 3 then
+			%min = 18
+		end if
+	else
+		%min = int(rand * 6) + 14
+	end if
+	do
+		call keisan(%gc1, %idx1, %total1)
+		if %total1 >= %min or %total1 > 21 then
+			exit do
+		end if
+		call getcard(%gc1(%idx1))
+		call putcard(%gc1(%idx1), 10*(%idx1-1)+3, 3)
+		%idx1 = %idx1 + 1
+	loop
+	locate(10*(%idx1-1)+3, 6)
+	Insert("ＳＴＯＰ", 0)
+
+	%wmsg = "さてあなたの番です。カードを引きますか？"
+	do
+		totaldisp(%gc2, %idx2)
+		call keisan2(%gc2, %idx2, %total2)
+		if %total2 >= 20 then !! 開いたカードでドボン
+			call keisan(%gc2, %idx2, %total2)
+			exit do
+		end if
+		if alert(%wmsg) = 1 then
+			call keisan(%gc2, %idx2, %total2)
+			if %total2 = 21 then
+				Message("あなたも好きですね", 0)
+			elseif %total2 <= 20 and %total2 >= 18 then
+				Message("勝負師ですね", 0)
+			end if
+			call getcard(%gc2(%idx2))
+			call putcard(%gc2(%idx2), 10*(%idx2-1)+3, 12)
+			%idx2 = %idx2 + 1
+		else
+			call keisan(%gc2, %idx2, %total2)
+			exit do
+		end if
+		%wmsg = "もう一枚カードを引きますか？"
+	loop
+
+	call clrcard(3, 12)
+	call putcard(%gc2(1), 3, 12)
+	call clrcard(3, 3)
+	call putcard(%gc1(1), 3, 3)
+	if %total1 > 21 then
+		%total1 = 0
+	end if
+	if %total2 > 21 then
+		%total2 = 0
+	end if
+	if %total2 = %total1 and %total1 = 0 then
+		Message("お互いドボンで流します", 1)
+		%oya = %oya + 1
+	elseif %total2 >= %total1 then
+		Message(Zen(%total1) & "：" & Zen(%total2) & "であなたの勝ちです", 1)
+		$score1 = $score1 - %rate
+		$score2 = $score2 + %rate
+		%oya = %oya + 1
+	else
+		Message(Zen(%total1) & "：" & Zen(%total2) & "であなたの負けです", 1)
+		$score1 = $score1 + %rate
+		$score2 = $score2 - %rate
+		%oya = 0
+	end if
+end sub
+
+!! ＜引いたカード全ての合計を求める＞
+sub keisan(%gc, %idx, %total)
+	%total = 0
+	%ace = 0
+	for %i = 1 to %idx - 1
+		%j = %gc(%i) mod 16
+		if %j > 10 then
+			%j = 10
+		end if
+		if %j = 1 then
+			if %total <= 10 then
+				%ace = 1
+				%j = 11
+			else
+				%j = 1
+			end if
+		end if
+		%total = %total + %j
+	next
+	if %total > 21 and %ace = 1 then
+		%total = %total - 10
+	end if
+end sub
+
+!! ＜見えているカード全て（１枚目を除く）の合計を求める＞
+sub keisan2(%gc, %idx, %total)
+	%total = 0
+	for %i = 2 to %idx - 1
+		%j = %gc(%i) mod 16
+		if %j > 10 then
+			%j = 10
+		end if
+		%total = %total + %j
+	next
+end sub
+
+!! ＜カードを混ぜる＞
+sub cardinit
+	Message("カードを切ります。", 0)
+	%x = 1
+	for %i = 1 to 13
+		for %j = 1 to 4
+			$cards(%x) = 16 * %j + %i
+			%x = %x + 1
+		next
+	next
+	for %i = 1 to 51
+		%j = int(rand * 51) + 1
+			%w = $cards(%i)
+			$cards(%i) = $cards(%j)
+			$cards(%j) = %w
+	next
+	$cardsidx = 1
+end sub
+
+!! ＜初期画面設定＞
+sub initdisp
+	KeisenMode 1, 1
+	locate(1, 1)
+	KeisenStart
+	locate(72, 19)
+	KeisenEnd
+	Keisen 1, 1, 2
+	locate(1, 10)
+	KeisenStart
+	locate(72, 10)
+	KeisenEnd
+	Keisen 1, 1, 2
+	CancelMode
+	Insertmode 2
+end sub
+
+!! ＜カード表示領域クリア＞
+sub initdisp2
+	RangeMode 5
+	locate(3, 3)
+	RangeStart
+	locate(70, 9)
+	RangeEnd 1, 1
+	Clear 1
+	RangeMode 5
+	locate(3, 12)
+	RangeStart
+	locate(70, 18)
+	RangeEnd 1, 1
+	Clear 1
+end sub
+
+!! ＜カード領域のクリア＞
+sub clrcard(%x, %y)
+	RangeMode 5
+	locate(%x+2, %y+1)
+	RangeStart
+	locate(%x+7, %y+5)
+	RangeEnd 1, 1
+	Clear 1
+end sub
+
+!! ＜スコア表示＞
+sub scoredisp
+	locate(3, 2)
+	if $score1 >< 0 then
+		%w = Zen($score1) & "円  "
+	else
+		%w = "無いから貸してよ！"
+	end if
+	Insert("☆☆☆ 吉四六 ☆☆☆  軍資金 " & %w, 0)
+	locate(3, 11)
+	if $score2 >< 0 then
+		%w = Zen($score2) & "円  "
+	else
+		%w = "運と共に無い！"
+	end if
+	Insert("☆☆☆ あなた ☆☆☆  軍資金 " & %w, 0)
+	locate(60, 11)
+	Insert("現在     ", 0)
+end sub
+
+!! ＜カードを１枚引く＞
+sub getcard(%card)
+	if $cardsidx <= 52 then
+		%card = $cards($cardsidx)
+		$cardsidx = $cardsidx + 1
+	else
+		%card = 0
+	end if
+end sub
+
+!! ＜カードを裏にして指定場所に置く＞
+sub putcard2(%card, %x, %y)
+	locate(%x, %y)
+	%i = GetCharacterType
+	if %i >< 2 then
+		KeisenMode 1, 1
+		locate(%x, %y)
+		KeisenStart
+		locate(%x+8, %y+6)
+		KeisenEnd
+		Keisen 1, 1, 2
+		CancelMode
+	end if
+	for %i = 1 to 5
+		locate(%x+2, %y+%i)
+		Insert("※※※", 0)
+	next
+end sub
+
+!! ＜カードを表にして指定場所に置く＞
+sub putcard(%card, %x, %y)
+	%i = %card div 16 !! 種類を取得
+	select case %i
+	    case 1
+	    	$mark = "▲" !! スペード
+	    case 2
+	    	$mark = "★" !! クローバー
+	    case 3
+	    	$mark = "●" !! ハート
+	    case 4
+	    	$mark = "◆" !! ダイヤ
+	end select
+	%j = %i
+	locate(%x, %y)
+	%i = GetCharacterType
+	if %i >< 2 then
+		KeisenMode 1, 1
+		locate(%x, %y)
+		KeisenStart
+		locate(%x+8, %y+6)
+		KeisenEnd
+		Keisen 1, 1, 2
+		CancelMode
+	end if
+	if %j >= 3 then
+		RangeMode 5
+		locate(%x+2, %y+1)
+		RangeStart
+		locate(%x+7, %y+5)
+		RangeEnd 1, 1
+		Color(3, 2)
+	end if
+	%i = %card mod 16 !! 番号を取得
+	select case %i
+	    case 1
+		locate(%x+4, %y+3)
+		Insert($mark, 0)
+	    case 2
+		locate(%x+4, %y+1)
+		Insert($mark, 0)
+		locate(%x+4, %y+5)
+		Insert($mark, 0)
+	    case 3
+		locate(%x+6, %y+1)
+		Insert($mark, 0)
+		locate(%x+4, %y+3)
+		Insert($mark, 0)
+		locate(%x+2, %y+5)
+		Insert($mark, 0)
+	    case 4
+	    	putcard4(%x, %y)
+	    case 5
+		locate(%x+4, %y+3)
+		Insert($mark, 0)
+	    	putcard4(%x, %y)
+	    case 6
+	    	putcard6(%x, %y)
+	    case 7
+	    	putcard6(%x, %y)
+		locate(%x+4, %y+2)
+		Insert($mark, 0)
+	    case 8
+	    	putcard8(%x, %y)
+	    case 9
+	    	putcard8(%x, %y)
+		locate(%x+4, %y+3)
+		Insert($mark, 0)
+	    case 10
+	    	putcard8(%x, %y)
+		locate(%x+4, %y+2)
+		Insert($mark, 0)
+		locate(%x+4, %y+4)
+		Insert($mark, 0)
+	    case 11
+		putcardJQK(%x, %y, "Ｊack")
+	    case 12
+		putcardJQK(%x, %y, "Ｑueen")
+	    case 13
+		putcardJQK(%x, %y, "Ｋing")
+	end select
+end sub
+
+!! 絵札の表示
+sub putcardJQK(%x, %y, %msg)
+	locate(%x+2, %y+1)
+	Insert($mark, 0)
+	locate(%x+6, %y+5)
+	Insert($mark, 0)
+	locate(%x+2, %y+3)
+	Insert(%msg, 0)
+end sub
+
+!! ４の表示
+sub putcard4(%x, %y)
+	%w = $mark & "  " & $mark
+	locate(%x+2, %y+1)
+	Insert(%w, 0)
+	locate(%x+2, %y+5)
+	Insert(%w, 0)
+end sub
+
+!! ６の表示
+sub putcard6(%x, %y)
+	%w = $mark & "  " & $mark
+	locate(%x+2, %y+1)
+	Insert(%w, 0)
+	locate(%x+2, %y+3)
+	Insert(%w, 0)
+	locate(%x+2, %y+5)
+	Insert(%w, 0)
+end sub
+
+!! ８の表示
+sub putcard8(%x, %y)
+	%w = $mark & "  " & $mark
+	locate(%x+2, %y+1)
+	Insert(%w, 0)
+	locate(%x+2, %y+2)
+	Insert(%w, 0)
+	locate(%x+2, %y+4)
+	Insert(%w, 0)
+	locate(%x+2, %y+5)
+	Insert(%w, 0)
+end sub
+
+!! カーソル位置の設定
+sub locate(%x, %y)
+	Column(%x)
+	Row(%y)
+end sub
+
+!! 現在の合計を表示する
+sub totaldisp(%gc, %idx)
+	call keisan(%gc, %idx, %w)
+	locate(65, 11)
+	Insert(Zen(%w), 0)
+end sub
+

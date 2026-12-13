@@ -1,0 +1,184 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!マクロ名（一括複数飾り設定）
+!!見出し（範囲指定1回で複数飾り&ｻｲｽﾞ設定）
+!!ファイル名（oncehani.txt）
+!!**************************************************!!
+!!　　複数の文字飾りと文字サイズ変更を	　　   	    !!
+!!	　　　　　一度の範囲指定で済ますマクロ　　　!!
+!!				'93/3/5　  by Noo　 !!
+!!**************************************************!!
+
+!! main
+	ErrorBreakMode 0,0,0
+	call 初期化
+	%end=1
+	DO
+		call メニュー
+		IF $COMMAND=NIL
+			EXIT DO
+		END IF
+		call 範囲入力
+		if $range=NIL then
+			stop
+		end if
+		IF $COMMAND("強調")=1
+			call 範囲設定
+		Bold
+		END IF
+		IF $COMMAND("斜体")=1
+			call 範囲設定
+			Slant
+		END IF
+		IF $COMMAND("網掛け")=1
+			call 網掛け変更
+		END IF
+		IF $COMMAND("ｱﾝﾀﾞｰﾗｲﾝ")=1
+			call ｱﾝﾀﾞｰﾗｲﾝ変更
+		END IF
+		IF $COMMAND("文字ｻｲｽﾞ")=1
+			call 文字ｻｲｽﾞ変更
+		END IF
+		%end=終了か続行か()
+		IF %end = 0
+			EXIT DO
+		END IF
+		CancelMode()
+	LOOP
+
+!!範囲入力
+   sub 範囲入力
+	Range?
+	$range=GetRange(1)
+   end sub
+
+!!範囲設定
+   sub 範囲設定
+	ﾍﾟｰｼﾞ($range("始点ページ"))
+	行($range("始点行"))
+	列($range("始点桁"))
+	RangeMode($range("単位"))
+	RangeStart()
+	if $range("始点ページ")<>$range("終点ページ") then
+		ﾍﾟｰｼﾞ($range("終点ページ"))
+	end if
+	行($range("終点行"))
+	列($range("終点桁")-1)
+	RangeEnd(1,1)
+   end sub
+
+!!メニュー
+   sub メニュー
+	CreateDialog $MENU
+	LocationDialog $MENU,1,1,38,13
+
+	CreateCheckBox $MENU,"強調",2,1,"強調",0
+
+	CreateCheckBox $MENU,"斜体",2,3,"斜体",0
+
+	CreateCheckBox $MENU,"ｱﾝﾀﾞｰﾗｲﾝ",2,5,"ｱﾝﾀﾞｰﾗｲﾝ",0
+	CreateTextField $MENU,"線種",10,6,10,,$whichline(1)
+	CreateListBox $MENU,"線リスト",26,6,12,1,$whichline
+	LinkListBox $MENU,"線リスト","線種"
+
+	CreateCheckBox $MENU,"網掛け",2,8,"網掛け",0
+	CreateTextField $MENU,"網掛け種類",10,9,10,,$whichpattern(1)
+	CreateListBox $MENU,"網掛けリスト",26,9,12,1,$whichpattern
+	LinkListBox $MENU,"網掛けリスト","網掛け種類"
+
+	CreateCheckBox $MENU,"文字ｻｲｽﾞ",2,11,"文字ｻｲｽﾞ",0
+	CreateTextField $MENU,"ｻｲｽﾞ",10,12,10,,$whichsize(1)
+	CreateListBox $MENU,"ｻｲｽﾞリスト",26,12,12,1,$whichsize
+	LinkListBox $MENU,"ｻｲｽﾞリスト","ｻｲｽﾞ"
+
+	$COMMAND=DeleteAfterShowDialog($MENU)
+   end　sub
+
+!!ｱﾝﾀﾞｰﾗｲﾝ変更
+   sub ｱﾝﾀﾞｰﾗｲﾝ変更 
+	call 範囲設定
+	FOR %i= 1 TO 15
+		IF $COMMAND("線種")=$whichline(%i)
+			Underline %i
+			EXIT FOR
+		END IF
+	NEXT
+	IF %i = 16
+		message "ｱﾝﾀﾞｰﾗｲﾝの種類が設定できませんでした"
+	END IF
+   end sub
+
+!!網掛け変更
+   sub 網掛け変更
+	call 範囲設定
+	FOR %i= 1 TO 7
+		IF $COMMAND("網掛け種類")=$whichpattern(%i)
+			Pattern %i
+			EXIT FOR
+		END IF
+	NEXT
+	IF %i = 8
+		message "網掛けの種類が設定できませんでした"
+	END IF
+   end sub
+
+!!文字ｻｲｽﾞ変更
+    sub 文字ｻｲｽﾞ変更
+	call 範囲設定
+	FOR %i= 1 TO 5
+		IF $COMMAND("ｻｲｽﾞ")=$whichsize(%i)
+			CharacterSize %i
+			EXIT FOR
+		END IF
+	NEXT
+	IF %i = 6
+		message "文字ｻｲｽﾞが設定できませんでした"
+	END IF
+ 　end sub
+
+!! 初期化
+   sub 初期化
+	$whichline={"細線","中線","太線","細点線","中点線","太点線","二重線","細一点破線","太一点破線","細二点破線","太二点破線","細波線","太波線","二本破線","斜め破線"}
+        $whichpattern={"粗網", "中網", "密網", "右斜線", "左斜線", "点々", "丸々"}
+        $whichsize={"半角","全角","横倍","縦倍","４倍"}
+   end sub
+
+!! 終了か続行か
+   function 終了か続行か
+	%endcontinue=Alert("続行しますか？",1,{{"続行","Y/ﾝ"},{"終了","N/ﾓ"}})
+	IF %endcontinue=1
+		終了か続行か=1
+		exit function
+	ELSEIF %endcontinue=2
+		終了か続行か=0
+		exit function
+	END IF
+   end function
+

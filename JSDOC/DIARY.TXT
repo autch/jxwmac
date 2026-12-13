@@ -1,0 +1,1507 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!マクロ名（ダイアリー）
+!!見出し（スケジュール帳用紙の作成）
+!!ファイル名（DIARY.TXT）
+!!**********************************************************************
+!!作成者        ; M.H		                                       *
+!!適用システム	; 一太郎Ver.5					       *
+!!**********************************************************************
+!!**********************************************************************
+!!	前準備							       *
+!!**********************************************************************
+ErrorBreakMode 0,0,0
+if IsMacroEdit()
+	Message("マクロ編集では実行できません")
+	stop
+end if
+!!**********************************************************************
+!!	グローバル変数						       *
+!!**********************************************************************
+$monthdays = { 31,28,31,30,31,30,31,31,30,31,30,31 }
+$week_k  = {"日","月","火","水","木","金","土"}
+$week_e  = {"Sunday   ","Monday   ","Tuesday  ","Wednesday","Thursday ","Friday   ","Saturday "}
+
+$month_e = {"January  ","February ","March    ","April    ","May      ","June     ","July     ","August   ","September","October  ","November ","December "}
+
+!!**********************************************************************
+!!	六曜テーブル						       *
+!!**********************************************************************
+$rokuyo_str={"先勝","友引","先負","仏滅","大安","赤口", " "}
+$inreki(1992) = { {7,11,27},{3,12,28},{6,1,27},{7,2,29},{3,3,29},{6,5,1},{3,6,2},{2,7,3},{6,8,5},{3,9,6},{6,10,7},{7,11,8}}
+$inreki(1993) = { {3,12,9},{6,1,10},{7,2,9},{1,3,10},{6,3,10},{3,4,12},{2,5,12},{3,6,14},{2,7,15},{6,8,16},{3,9,18},{6,10,18}}
+$inreki(1994) = { {3,11,20},{6,12,21},{7,1,20},{7,2,21},{3,3,21},{6,4,22},{3,5,23},{6,6,24},{3,7,26},{2,8,26},{6,9,28},{3,10,29}}
+$inreki(1995) = { {3,12,1},{6,1,2},{7,2,1},{3,3,2},{6,4,2},{7,5,4},{3,6,4},{6,7,5},{1,8,7},{6,8,7},{3,9,9},{2,10,9}}
+$inreki(1996) = { {6,11,11},{3,12,13},{6,1,12},{3,2,14},{6,3,14},{7,4,16},{3,5,16},{6,6,17},{3,7,19},{6,8,19},{7,9,21},{3,10,21}}
+$inreki(1997) = { {6,11,22},{3,12,24},{2,1,22},{6,2,24},{3,3,25},{6,4,26},{3,5,27},{6,6,28},{7,7,30},{3,8,30},{7,10,2},{3,11,2}}
+$inreki(1998) = { {6,12,3},{3,1,5},{2,2,3},{6,3,5},{3,4,6},{0,5,7},{6,5,8},{7,6,10},{3,7,11},{6,8,11},{7,9,13},{7,10,13}}
+$inreki(1999) = { {3,11,14},{6,12,15},{3,1,14},{2,2,15},{6,3,16},{3,4,18},{2,5,18},{6,6,20},{3,7,22},{6,8,22},{7,9,24},{7,10,24}}
+$inreki(2000) = { {3,11,25},{6,12,26},{7,1,26},{3,2,27},{2,3,27},{2,4,29},{3,5,30},{6,7,2},{3,8,4},{6,9,4},{7,10,6},{3,11,6}}
+
+!!**********************************************************************
+!!	本処理							       *
+!!**********************************************************************
+%select = SelectTarget()
+if %select = NIL then
+	Message "中止します",0
+	stop
+end if
+
+select case %select("Target")
+	case 1
+		YearPlan()
+	case 2
+		Calendar()
+	case 3
+		Monthly()
+	case 4
+		Weekly()
+end select
+stop
+
+!!**********************************************************************
+!!名前		: SelectTarget					       *
+!!種別		: Function					       *
+!!機能概要	: 目的文書選択ダイアログ			       *
+!!入力		: なし						       *
+!!出力		: 配列 						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function SelectTarget
+	CreateDialog(%選択)
+	LocationDialog %選択,27,7,25,6
+	CreateStaticString %選択,"title", 3,1,"目的文書の選択"
+        CreateRadioButton %選択,"Target",13,3,{{"YearPlan","1/1"},{"Calendar","2/2"},{"Monthly","3/3"},{"Weekly","4/4"}},2
+	SetControlTitle %選択,"Target",1,3,"作成文書"
+	SelectTarget=DeleteAfterShowDialog (%選択)
+end function
+
+!!!!年間計画（YearPlan）用サブルーチン・関数
+!!**********************************************************************
+!!名前		: YearPlan					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 年間計画					       *
+!!入力		: なし						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub YearPlan()
+	%selcom=SelectCommon(0)
+	if %selcom = NIL then
+		Message "中止します",0
+		stop
+	end if
+	%selyp=SelectYearPlan()
+	if %selyp = NIL then
+		Message "中止します",0
+		stop
+	end if
+	%selfont=SelectFontSize({{"タイトル","tfont"},{"年","yfont"},{"月","mfont"}})
+	%selcom("tfont") = %selfont("tfont")
+	%selcom("yfont") = %selfont("yfont")
+	%selcom("mfont") = %selfont("mfont")
+
+!!	%selcom("tfont") = SelectFontSize("タイトル")
+!!	%selcom("yfont") = SelectFontSize("年")
+!!	%selcom("mfont") = SelectFontSize("月")
+	MakeYearPlan(%selcom,%selyp("Year"))
+end sub
+
+!!**********************************************************************
+!!名前		: SelectYearPlan				       *
+!!種別		: Function					       *
+!!機能概要	: 年間計画内部項目選択ダイアログ		       *
+!!入力		: なし						       *
+!!出力		: 配列 						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function SelectYearPlan
+	CreateDialog(%選択)
+	LocationDialog %選択,29,7,22,3
+	CreateStaticString %選択,"title", 2,1,"ＹｅａｒＰｌａｎ設定"
+
+	CreateStaticLine   %選択,"yline",1,2,22,2
+	CreateNumericField %選択,"Year",8,3,4,1993,9999,1993
+	SetControlTitle    %選択,"Year",1,3,"年"
+
+	SelectYearPlan=DeleteAfterShowDialog (%選択)
+end function
+
+!!**********************************************************************
+!!名前		: MakeYearPlan					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 指定された年の年間計画を作成			       *
+!!入力		: %sel  : 各種設定値				       *
+!!		: %year	: 年					       *
+!!出力		:						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub MakeYearPlan(%sel,%year)
+!!新規文書ファイル
+	MakeNewFile()
+!!	BeforeProcess()
+
+!!挿入モードの保存
+	%mode = GetInsertMode()
+	InsertMode 1
+
+	%title("flag")=%sel("tflag")
+	if %sel("tdsp")=1 then
+		%title("name")=Zen("YearPlan") 
+	else
+		%title("name")="年間計画"
+	end if
+	%title("pos")=%sel("tpos")
+	%title("bar")=%sel("tbar")
+	%title("font")=%sel("tfont")
+	if %sel("yflag")=1 then
+		%yearmon("flag")=3
+		%yearmon("pos")=%sel("ypos")
+		%yearmon("bar")=%sel("ybar")
+		%yearmon("yname")=Zen(MakeYearStr(%sel,%year))
+		%yearmon("font")=%sel("yfont")
+        else
+		%yearmon("flag")=2
+	end if
+
+	%keisen("top")=%sel("kflag")
+	%keisen("count")=12
+	%keisen("size") =4
+	%keisen("mergin")=0
+	MakeCommonPage(%page,%title,%yearmon,%keisen)
+
+
+!!月をいれる
+	for %month=1 to 12
+!!		jump %page, 6+%month*4, 1
+!!		%mn = %month
+!!		if Len(%mn)=1 then
+!!			%mn = " " & %mn
+!!		end if
+!!		Insert Zen(%mn)
+!!		jump %page,6+%month*4,7
+
+		jump %page,6+%month*4,1
+		%str = Zen(MakeMonthStr(%sel,%month))
+		Insert %str
+		ChangeFontSize(%page,6+%month*4,1,LenB(%str),6,%sel("mfont"))
+		SpacingLines(%page,6+%month*4,6+%month*4,8,$L_Space,1) !!改行幅
+	next
+
+	InsertMode %mode
+!!	AfterProcess()
+	jump 1,1,1
+end sub
+
+
+!!!!カレンダー用サブルーチン・関数
+!!**********************************************************************
+!!名前		: Calendar					       *
+!!種別		: Subroutine					       *
+!!機能概要	: カレンダー					       *
+!!入力		: なし						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub Calendar()
+	%selcom=SelectCommon(1)
+	if %selcom = NIL then
+		Message "中止します",0
+		stop
+	end if
+	%selcal=SelectCalendar()
+	if %selcal = NIL then
+		Message "中止します",0
+		stop
+	end if
+	%selfont=SelectFontSize({{"タイトル","tfont"},{"年月","yfont"},{"日","dfont"}})
+	%selcom("tfont") = %selfont("tfont")
+	%selcom("yfont") = %selfont("yfont")
+	%selcom("dfont") = %selfont("dfont")
+
+!!	%selcom("tfont") = SelectFontSize("タイトル")
+!!	%selcom("yfont") = SelectFontSize("年月")
+!!	%selcom("dfont") = SelectFontSize("日")
+	MakeCalendar(%selcom,%selcal("Year"),%selcal("Month"),%selcal("Monthe"))
+end sub
+
+!!**********************************************************************
+!!名前		: SelectCalendar				       *
+!!種別		: Function					       *
+!!機能概要	: カレンダー内部項目選択ダイアログ		       *
+!!入力		: なし						       *
+!!出力		: 配列 						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function SelectCalendar
+	CreateDialog(%選択)
+	LocationDialog %選択,29,7,22,5
+	CreateStaticString %選択,"title", 2,1,"Ｃａｌｅｎｄａｒ設定"
+
+	CreateStaticLine   %選択,"yline",1,2,22,2
+	CreateNumericField %選択,"Year",8,3,4,1993,9999,1993
+	SetControlTitle    %選択,"Year",1,3,"年"
+
+	CreateNumericField %選択,"Month",10,4,2,1,12
+	SetControlTitle    %選択,"Month",1,4,"開始月"
+
+	CreateNumericField %選択,"Monthe",10,5,2,1,12
+	SetControlTitle    %選択,"Monthe",1,5,"終了月"
+
+	SelectCalendar=DeleteAfterShowDialog (%選択)
+end function
+
+!!**********************************************************************
+!!名前		: MakeCalendar					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 指定された範囲の月のカレンダーを作成		       *
+!!入力		: %sel	      : 各種設定値			       *
+!!		: %year	      : 年				       *
+!!		: %month      : 開始月				       *
+!!		: %monthe     : 終了月				       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub MakeCalendar(%sel,%year,%month,%monthe)
+!!新規文書ファイル
+	MakeNewFile()
+
+!!指定月分作成
+	%page = 1
+	for %m = %month to %monthe
+		MakeCalMonth(%sel,%page,%year,%m)
+		%page = %page + 1
+	next
+
+	jump 1,1,1
+end sub
+
+!!**********************************************************************
+!!名前		: MakeCalMonth					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 指定月のカレンダーを指定ページに作成		       *
+!!入力		: %sel        : 各種設定値			       *
+!!		: %page       : 表示ページ			       *
+!!		: %year	      : 年				       *
+!!		: %month      : 月				       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub MakeCalMonth(%sel,%page,%year,%month)
+	%mode = GetInsertMode()
+	InsertMode 1
+
+	%title("flag")=%sel("tflag")
+	%title("pos")=%sel("tpos")
+	if %sel("tdsp")=1 then
+		%title("name")=Zen("Calendar") 
+	else
+		%title("name")="暦"
+	end if
+	%title("bar")=%sel("tbar")
+	%title("font")=%sel("tfont")
+	%yearmon("flag")=%sel("yflag")
+	if %sel("yflag")=1 then
+		%yearmon("pos")=%sel("ypos")
+		%yearmon("bar")=%sel("ybar")
+		%yearmon("yname")=Zen(MakeYearStr(%sel,%year))
+		%yearmon("mname")=Zen(MakeMonthStr(%sel,%month))
+		%yearmon("font")=%sel("yfont")
+	end if
+	%keisen("top")=%sel("kflag")
+	%keisen("count")=5
+	%keisen("size") =6
+	%keisen("mergin")=1
+	MakeCommonPage(%page,%title,%yearmon,%keisen)
+
+!!罫線を引く
+	YokoKeisen(%page,47,1,66,3,1)
+	YokoKeisen(%page,53,15,97,3,1)
+
+!!曜日を書く
+	%cols = { 1,19,32,45,58,71,84 }
+	for %i=1 to 7
+		jump %page,10,%cols(%i)
+		Insert Left($week_e(%i),3)
+	next
+
+!!日をいれる
+	%line = 1
+	%max = MonthDays(%year,%month)
+	for %day=1 to %max
+		%wk = DayOfWeek(%year,%month,%day)
+		jump %page, %line*6+5, %cols(%wk)
+		%d = %day
+		if Len(%d)=1 then
+			%d = " " & %d
+		end if
+		%d = Zen(%d)
+		Insert %d
+
+		if %sel("rokuyo")=1 then
+			%str = $rokuyo_str(CalcRokuyo(%year,%month,%day))
+			jump %page,%line*6+9,%cols(%wk)
+			Insert %str
+		end if
+
+	        if %wk=7 then
+			%line = %line + 1
+		end if
+	next
+!!縦罫線
+	for %i=2 to 7
+		TateKeisen(%page,10,45,%cols(%i)-1,1,1)
+	next
+
+	BeforeProcess()
+!!フォントサイズ
+        for %line=11 to 41 step 6
+		for %i = 7 to 1 step -1
+			ChangeFontSize(%page,%line,%cols(%i),%cols(%i)+3,6,%sel("dfont"))
+		next
+	next
+!!改行幅
+	SpacingLines(%page,11,45,8,$L_Space,1)
+	AfterProcess()
+
+	InsertMode %mode
+end sub
+
+!!!!月間計画用サブルーチン・関数
+!!**********************************************************************
+!!名前		: Monthly					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 月間計画					       *
+!!入力		: なし						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub Monthly()
+	%selcom=SelectCommon(1)
+	if %selcom = NIL then
+		Message "中止します",0
+		stop
+	end if
+	%selmon=SelectMonthly()
+	if %selmon = NIL then
+		Message "中止します",0
+		stop
+	end if
+	%selfont=SelectFontSize({{"タイトル","tfont"},{"年月","yfont"}})
+	%selcom("tfont") = %selfont("tfont")
+	%selcom("yfont") = %selfont("yfont")
+
+!!	%selcom("tfont") = SelectFontSize("タイトル")
+!!	%selcom("yfont") = SelectFontSize("年月")
+	MakeMonthly(%selcom,%selmon("Year"),%selmon("Month"),%selmon("Monthe"))
+end sub
+
+!!**********************************************************************
+!!名前		: SelectMonthly					       *
+!!種別		: Function					       *
+!!機能概要	: 月間計画内部項目選択ダイアログ		       *
+!!入力		: なし						       *
+!!出力		: 配列 						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function SelectMonthly
+	CreateDialog(%選択)
+	LocationDialog %選択,29,7,22,5
+	CreateStaticString %選択,"title", 3,1,"Ｍｏｎｔｈｌｙ設定"
+
+	CreateStaticLine   %選択,"yline",1,2,22,2
+	CreateNumericField %選択,"Year",8,3,4,1993,2000,1993
+	SetControlTitle    %選択,"Year",1,3,"年"
+
+	CreateNumericField %選択,"Month",10,4,2,1,12
+	SetControlTitle    %選択,"Month",1,4,"開始月"
+
+	CreateNumericField %選択,"Monthe",10,5,2,1,12
+	SetControlTitle    %選択,"Monthe",1,5,"終了月"
+
+	SelectMonthly=DeleteAfterShowDialog (%選択)
+end function
+
+!!**********************************************************************
+!!名前		: MakeMonthly					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 指定された範囲の月の計画表を作成		       *
+!!入力		: %sel	      : 各種設定値			       *
+!!		: %year	      : 年				       *
+!!		: %month      : 開始月				       *
+!!		: %monthe     : 終了月				       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub MakeMonthly(%sel,%year,%month,%monthe)
+!!新規文書ファイル
+	MakeNewFile()
+!!	BeforeProcess() ;
+
+!!指定月分作成
+	%page = 1
+	for %m = %month to %monthe
+		MakeEachMonth(%sel,%page,%year,%m)
+		%page = %page + 1
+	next
+!!	AfterProcess()
+	jump 1,1,1
+end sub
+
+!!**********************************************************************
+!!名前		: MakeEachMonth					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 指定月の月間計画を指定ページに作成		       *
+!!入力		: %sel        : 各種設定値			       *
+!!		: %page       : 表示ページ			       *
+!!		: %year	      : 年				       *
+!!		: %month      : 月				       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub MakeEachMonth(%sel,%page,%year,%month)
+	%mode = GetInsertMode()
+	InsertMode 1
+
+	%title("flag")=%sel("tflag")
+	%title("pos")=%sel("tpos")
+	if %sel("tdsp")=1 then
+		%title("name")=Zen("Monthly") 
+	else
+		%title("name")="月間計画"
+	end if
+	%title("bar")=%sel("tbar")
+	%title("font")=%sel("tfont")
+	%yearmon("flag")=%sel("yflag")
+	if %sel("yflag")=1 then
+		%yearmon("pos")=%sel("ypos")
+		%yearmon("bar")=%sel("ybar")
+		%yearmon("yname")=Zen(MakeYearStr(%sel,%year))
+		%yearmon("mname")=Zen(MakeMonthStr(%sel,%month))
+		%yearmon("font")=%sel("yfont")
+	end if
+	%keisen("top")=%sel("kflag")
+	%keisen("count")=0
+	%keisen("size") =0
+	%keisen("mergin")=0
+	MakeCommonPage(%page,%title,%yearmon,%keisen)
+
+!!罫線を引く
+	YokoKeisen(%page,11,1,97,1,1) !!
+	YokoKeisen(%page,13,1,97,1,1) !!
+	jump %page,14,1
+	Insert " "
+
+	SpacingLines(%page,10,13,2,0,0)		!!改行幅 2/3
+	CopyLines(%page,10,11,12,29)		!!コピー
+	
+	YokoKeisen(%page,77,14,97,3,1)
+
+!!日をいれる
+	%max = MonthDays(%year,%month)
+	for %day=1 to %max
+		%wk = DayOfWeek(%year,%month,%day)
+		jump %page, 8+%day*2, 1
+		%d = %day
+		if Len(%d)=1 then
+			%d = " " & %d
+		end if
+		Insert %d		!!日
+
+		jump $page,8+%day*2,6
+		%str = Han( MakeWeekStr(%sel,%wk) )
+		Insert %str		!!曜日
+
+		if %sel("rokuyo")=1 then
+			%len = LenB(%str)
+			%str = $rokuyo_str(CalcRokuyo(%year,%month,%day))
+			jump %page,8+%day*2,%len+8
+			Insert %str	!!六曜
+		end if
+	next
+	InsertMode %mode
+
+!!	for %i = 1 to 31
+!!		YokoKeisen(%page,9+2*%i,1,97,1,1)
+!!	next
+
+end sub
+
+!!!!週間計画用サブルーチン・関数
+!!**********************************************************************
+!!名前		: Weekly					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 週間計画					       *
+!!入力		: なし						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub Weekly()
+	%selcom=SelectCommon(1)
+	if %selcom = NIL then
+		Message "中止します",0
+		stop
+	end if
+	%selwek=SelectWeekly()
+	if %selwek = NIL then
+		Message "中止します",0
+		stop
+	end if
+
+	%selfont=SelectFontSize({{"タイトル","tfont"},{"年月","yfont"},{"日","dfont"},{"曜日","wfont"}})
+	%selcom("tfont") = %selfont("tfont")
+	%selcom("yfont") = %selfont("yfont")
+	%selcom("dfont") = %selfont("dfont")
+	%selcom("wfont") = %selfont("wfont")
+
+	MakeWeekly(%selcom,%selwek("Year"),%selwek("Month"),%selwek("Day"))
+end sub
+
+!!**********************************************************************
+!!名前		: SelectWeekly					       *
+!!種別		: Function					       *
+!!機能概要	: 週間計画内部項目選択ダイアログ		       *
+!!入力		: なし						       *
+!!出力		: 配列 						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function SelectWeekly
+	CreateDialog(%選択)
+	LocationDialog %選択,28,7,24,5
+	CreateStaticString %選択,"title", 5,1,"Ｗｅｅｋｌｙ設定"
+
+	CreateStaticLine   %選択,"yline",1,2,24,2
+	CreateNumericField %選択,"Year",10,3,4,1993,9999,1993
+	SetControlTitle    %選択,"Year",1,3,"年"
+
+	CreateNumericField %選択,"Month",12,4,2,1,12
+	SetControlTitle    %選択,"Month",1,4,"月"
+
+	CreateNumericField %選択,"Day",12,5,2,1,31
+	SetControlTitle    %選択,"Day",1,5,"日"
+
+	SelectWeekly=DeleteAfterShowDialog (%選択)
+end function
+
+!!**********************************************************************
+!!名前		: MakeWeekly					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 指定された日を含む週間計画を作成		       *
+!!入力		: %sel   : 各種設定値				       *
+!!		: %year  : 年					       *
+!!		: %month : 月					       *
+!!		: %day   : 日					       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub MakeWeekly(%sel,%year,%month,%day)
+!!新規文書ファイル
+	MakeNewFile()
+!!	BeforeProcess()
+
+!!１週間分
+	%date = GetAWeek( %year,%month,%day )
+	MakeEachWeek(%sel,1, %date )
+
+!!	AfterProcess()
+	jump 1,1,1
+end sub
+
+!!**********************************************************************
+!!名前		: MakeEachWeek					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 指定週計画を指定ページに作成			       *
+!!入力		: %sel        : 各種設定値			       *
+!!		: %page       : 表示ページ			       *
+!!		: %date	      : 配列（一週間の日付データ）	       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub MakeEachWeek(%sel,%page,%date)
+	%mode = GetInsertMode()
+	InsertMode 1
+
+	%title("flag")=%sel("tflag")
+	%title("pos")=%sel("tpos")
+	if %sel("tdsp")=1 then
+		%title("name")=Zen("Weekly") 
+	else
+		%title("name")="週間計画" 
+	end if
+	%title("bar") =%sel("tbar")
+	%title("pos") =%sel("tpos")
+	%title("font")=%sel("tfont")
+	%yearmon("flag")=%sel("yflag")
+	if %sel("yflag")=1 then
+		%yearmon("pos")=%sel("ypos")
+		%yearmon("bar")=%sel("ybar")
+		%yearmon("pos")=%sel("ypos")
+		%yearmon("yname")=Zen(MakeYearStr(%sel,%date(1,1)))
+		%yearmon("mname")=Zen(MakeMonthStr(%sel,%date(1,2)))
+		%yearmon("font")=%sel("yfont")
+	end if
+	%keisen("top")=%sel("kflag")
+	%keisen("count")=7
+	%keisen("size") =7
+	%keisen("mergin")=0
+	MakeCommonPage(%page,%title,%yearmon,%keisen)
+
+!!日・曜日を書く
+	for %i=1 to 7
+		%year =%date(%i,1)
+		%month=%date(%i,2)
+		%day = %date(%i,3)
+		%d = %day
+		if ( Len(%d)=1 ) then
+			%d = " " & %d
+		end if
+		%d = Zen(%d)
+		Jump %page,3+%i*7,1
+		Insert %d
+		ChangeFontSize(%page,3+%i*7,1,LenB(%d),6,%sel("dfont"))
+!!		SpacingLines(%page,3+%i*7,3+%i*7,8,$L_Space,1)
+
+		Jump %page,3+%i*7,7
+		%str = Zen( MakeWeekStr(%sel,%i) )
+		Insert %str
+		ChangeFontSize(%page,3+%i*7,7,LenB(%str)+7,6,%sel("wfont"))
+		SpacingLines(%page,3+%i*7,3+%i*7,8,$L_Space,1)
+
+		if %sel("rokuyo")=1 then
+			%str = $rokuyo_str(CalcRokuyo(%year,%month,%day))
+			jump %page,8+%i*7,1
+			Insert %str	!!六曜
+		end if
+	next
+!!終了
+	InsertMode %mode
+end sub
+
+
+!!!!共通サブルーチン・関数
+!!!!ダイアログボックス
+!!**********************************************************************
+!!名前		: SelectCommon					       *
+!!種別		: Function					       *
+!!機能概要	: 共通項目選択ダイアログ			       *
+!!入力		: %flag : YearPlan=0,Other=1			       *
+!!出力		: 配列 						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function SelectCommon(%flag)
+	%style = SelectStyle(%flag)
+	if %style = NIL then
+		Message "中止します",0
+		stop
+	end if
+	%ret("tflag")=%style("tflag")
+	%ret("tpos")=%style("tpos")
+	%ret("tdsp")=%style("tdsp")
+	%ret("tbar")=%style("tbar")
+	%ret("yflag")=%style("yflag")
+	%ret("ypos")=%style("ypos")
+	%ret("ybar")=%style("ybar")
+	%ret("kflag")=%style("kflag")
+
+	if %ret("yflag")=1 then
+		%year = SelectYearPattern()
+		if %year = NIL then
+			Message "中止します",0
+			stop
+		end if
+		%ret("year")=%year("year")
+	end if
+	if %ret("yflag")=1 or %flag=0 then
+		%month = SelectMonthPattern()
+		if %month = NIL then
+			Message "中止します",0
+			stop
+		end if
+		%ret("month")=%month("month")
+		%ret("mp1")=%month("mp1")
+		%ret("mp2")=%month("mp2")
+	end if
+	if %flag=1 then
+		%week = SelectWeekPattern()
+		if %week = NIL then
+			Message "中止します",0
+			stop
+		end if
+		%ret("week")=%week("week")
+		%ret("wp1")=%week("wp1")
+		%ret("wp2")=%week("wp2")
+
+		%rokuyo=SelectRokuyo()
+		if %rokuyo=NIL then
+			Message "中止します",0
+			stop
+		end if
+		%ret("rokuyo")=%rokuyo("rokuyo")
+        end if
+	SelectCommon = %ret
+end function
+
+!!**********************************************************************
+!!名前		: SelectStyle					       *
+!!種別		: Function					       *
+!!機能概要	: スタイル選択ダイアログ			       *
+!!入力		: %flag : YearPlan=0,Other=1			       *
+!!出力		: 配列 						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function SelectStyle(%flag)
+	CreateDialog(%選択)
+	LocationDialog %選択,15,3,50,12
+	CreateStaticString %選択,"title", 1,1,"スタイル設定"
+
+	CreateStaticLine %選択,"tline",  1,2,50,2
+	CreateStaticString %選択,"tstr", 1,3,"タイトル"
+        CreateRadioButton %選択,"tflag",10,3,{{"有","1/1"},{"無","2/2"}}
+	CreateStaticString %選択,"tstr1",10,4,"位置"
+      	CreateRadioButton %選択,"tpos", 16,4,{{" 左 ","1/1"},{"中央","2/2"},{" 右 ","3/3"}}
+	CreateStaticString %選択,"tstr2",10,5,"表示"
+        CreateRadioButton %選択,"tdsp", 16,5,{{"英語","1/1"},{"日本語","2/2"}}
+	CreateStaticString %選択,"tstr3",10,6,"バー"
+      	CreateRadioButton %選択,"tbar", 16,6,{{" 太 ","1/1"},{" 細 ","2/2"},{" 無 ","3/3"}}
+
+	CreateStaticLine %選択,"yline",  1,7,50,7
+	if %flag = 0
+		CreateStaticString %選択,"ystr",1,8,"年表示"
+	else
+		CreateStaticString %選択,"ystr",1,8,"年月表示"
+	end if
+        CreateRadioButton %選択,"yflag",10,8,{{"有","1/1"},{"無","2/2"}}
+	CreateStaticString %選択,"ystr1",10,9,"位置"
+      	CreateRadioButton %選択,"ypos", 16,9,{{" 左 ","1/1"},{"中央","2/2"},{" 右 ","3/3"}}
+	CreateStaticString %選択,"ystr2",10,10,"バー"
+      	CreateRadioButton %選択,"ybar", 16,10,{{" 有 ","1/1"},{" 無 ","2/2"}}
+	CreateStaticLine %選択,"kline",  1,11,50,11
+	CreateStaticString %選択,"kstr",1,12,"先頭罫線"
+        CreateRadioButton %選択,"kflag",10,12,{{"太","1/1"},{"細","2/2"}}
+
+	SelectStyle=DeleteAfterShowDialog (%選択)
+end function
+
+!!**********************************************************************
+!!名前		: SelectYearPattern				       *
+!!種別		: Function					       *
+!!機能概要	: 年表示パターン選択ダイアログ			       *
+!!入力		: なし						       *
+!!出力		: 配列 						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function SelectYearPattern
+	CreateDialog(%選択)
+	LocationDialog %選択,12,8,56,3
+	CreateStaticString %選択,"title", 1,1,"年表示パターン設定"
+
+	CreateStaticLine　%選択,"yline",1,2,56,2
+        CreateRadioButton %選択,"year",6,3,{{"西暦２桁","1/1"},{"西暦４桁","2/2"},{"和暦(H)","3/3"},{"和暦(平成)","4/4"}}
+
+	SelectYearPattern=DeleteAfterShowDialog (%選択)
+end function
+
+!!**********************************************************************
+!!名前		: SelectMonthPattern				       *
+!!種別		: Function					       *
+!!機能概要	: 月表示パターン選択ダイアログ			       *
+!!入力		: なし						       *
+!!出力		: 配列 						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function SelectMonthPattern
+	CreateDialog(%選択)
+	LocationDialog %選択,15,5,50,7
+	CreateStaticString %選択,"title", 1,1,"月表示パターン設定"
+
+	CreateStaticLine %選択,"mline",1,2,50,2
+        CreateRadioButton %選択,"month",6,3,{{"英字","1/1"},{"数字","2/2"},{"数字+英字","3/3"},{"英字+数字","4/4"}}
+
+	CreateStaticLine %選択,"mline2",1,4,50,4
+	CreateStaticString %選択,"mstr2",1,5,"英字の詳細パターン"
+        CreateRadioButton %選択,"mp1",6,6,{{"全 文 字","1/1"},{"頭３文字","2/2"},{"頭３文字+ﾄﾞｯﾄ","3/3"}}
+        CreateRadioButton %選択,"mp2",6,7,{{"全大文字","1/1"},{"全小文字","2/2"},{"先頭のみ大","3/3"}}
+
+	SelectMonthPattern=DeleteAfterShowDialog (%選択)
+end function
+
+!!**********************************************************************
+!!名前		: SelectWeekPattern				       *
+!!種別		: Function					       *
+!!機能概要	: 曜日表示パターン選択ダイアログ		       *
+!!入力		: なし						       *
+!!出力		: 配列 						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function SelectWeekPattern()
+	CreateDialog(%選択)
+	LocationDialog %選択,15,5,50,7
+	CreateStaticString %選択,"title",1,1,"曜日表示パターン設定"
+
+	CreateStaticLine %選択,"wline",1,2,50,2
+        CreateRadioButton %選択,"week",6,3,{{"英字","1/1"},{"漢字","2/2"},{"英字+漢字","3/3"},{"漢字+数字","4/4"}}
+
+	CreateStaticLine %選択,"wline2",1,4,50,4
+	CreateStaticString %選択,"wstr2",1,5,"英字の詳細パターン"
+        CreateRadioButton %選択,"wp1",6,6,{{"全 文 字","1/1"},{"頭３文字","2/2"},{"頭３文字+ﾄﾞｯﾄ","3/3"}}
+        CreateRadioButton %選択,"wp2",6,7,{{"全大文字","1/1"},{"全小文字","2/2"},{"先頭のみ大","3/3"}}
+
+	SelectWeekPattern=DeleteAfterShowDialog (%選択)
+end function
+
+!!**********************************************************************
+!!名前		: SelectRokuyo					       *
+!!種別		: Function					       *
+!!機能概要	: 六曜表示パターン選択ダイアログ		       *
+!!入力		: なし						       *
+!!出力		: 配列 						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function SelectRokuyo()
+	CreateDialog(%選択)
+	LocationDialog %選択,28,7,46,5
+	CreateStaticString %選択,"title",1,1,"六曜の表示設定"
+
+	CreateStaticLine %選択,"wline",1,2,46,2
+        CreateRadioButton %選択,"rokuyo",6,3,{{"表　示","1/1"},{"非表示","2/2"}}
+
+	CreateStaticString %選択,"msg",1,5,"※六曜は1992年から2000年の間のみ対応しています"
+	SelectRokuyo=DeleteAfterShowDialog (%選択)
+end function
+
+!!**********************************************************************
+!!名前		: SelectFontSize				       *
+!!種別		: Function					       *
+!!機能概要	: フォントサイズ選択ダイアログ			       *
+!!入力		: 配列						       *
+!!出力		: 配列 						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function SelectFontSize(%names)
+	%size=Size(%names)
+	CreateDialog(%選択)
+	LocationDialog %選択,26,5,26,2+%size
+	CreateStaticString %選択,"title",1,1,"フォントサイズ設定"
+
+	CreateStaticLine %選択,"line",1,2,26,2
+
+	for %i=1 to %size
+	        CreateFloatingField %選択,%names(%i,2),12,%i+2,"9.6"
+        	SetControlTitle %選択,%names(%i,2),1,%i+2,%names(%i,1)
+	next
+
+	%ret=DeleteAfterShowDialog (%選択)
+	if %ret = NIL then
+		Message "中止します",0
+		stop
+	end if
+	SelectFontSize=%ret
+end function
+
+!!!!ファイル・書式
+!!**********************************************************************
+!!名前		: BeforeProcess					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 環境を設定する				       *
+!!入力		: なし						       *
+!!作成者        : M.H                           	               *
+!!**********************************************************************
+sub BeforeProcess
+	$env1 = GetJWEnvironment()
+	$env3 = GetScreenMode()
+	$env4 = GetInsertMode()
+	if IsImageEdit() then
+		$env5 = 1
+	else
+		$env5 = 0
+	end if
+!!イメージ編集モードにする
+	ImageEdit 1
+end sub
+
+!!**********************************************************************
+!!名前		: AfterProcess					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 環境を復帰する				       *
+!!入力		: なし						       *
+!!作成者        : M.H                           	               *
+!!**********************************************************************
+sub AfterProcess
+	JWEnvironment($env1("ScreenMode"),$env1("Capital"),$env1("Color"),$env1("Blink"),$env1("ScrollBar"))
+	ScreenMode( $env3 )
+	InsertMode( $env4 )
+	ImageEdit( $env5)
+end sub
+
+!!**********************************************************************
+!!名前		: MakeNewFile					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 新しい文書を開き定型の書式の設定		       *
+!!入力		: なし						       *
+!!作成者        : M.H                                                  *
+!!**********************************************************************
+sub MakeNewFile
+!!新規文書ファイル
+	NewDocument()
+!!スタイルの設定
+	印刷用紙 14,1
+	印刷文字ｻｲｽﾞ 1
+	印刷ﾚｲｱｳﾄ 0,1,0,"",,,,0
+	印刷ﾍｯﾀﾞ ,,0,,,0,,,0,,,0
+	印刷ﾌｯﾀ ,,0,,,0,,,0,,,0
+	印刷ﾏｰｼﾞﾝ 9,12,30,15
+	印刷文字数 97,64
+!!	印刷文字送り 1.7,4.3
+	%Length = GetDocumentLineLength()
+	if %Length("一行文字数")<>97 or %Length("一ページ行数")<>64
+		印刷文字ｻｲｽﾞ 2
+		印刷文字数 97,64
+		%Length = GetDocumentLineLength()
+		if %Length("一行文字数")<>97 or %Length("一ページ行数")<>64
+			Message "必要用紙サイズが確保できませんでした"
+			終了()
+			stop
+		end if
+	end if
+	%t       = GetDocumentCharacterSpacing()
+	$L_Space = %t("行送り")
+end sub
+
+!!**********************************************************************
+!!名前		: MakeCommonPage				       *
+!!種別		: Subroutine					       *
+!!機能概要	: 指定のパターンを指定ページに作成		       *
+!!入力		: %page    : 表示ページ				       *
+!!		: %title   : 配列（タイトル情報）		       *
+!!		: %yearmon : 配列（年月情報）			       *
+!!		: %keisen  : 配列（横区切り罫線情報）		       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub MakeCommonPage(%page,%title,%yearmon,%keisen)
+	%mode = GetInsertMode()
+	InsertMode 1
+
+!!タイトルを書く
+	if %title("flag")=1 then
+		%len = LenB(%title("name"))
+		%len = (%len*%title("font")+9.5) DIV 9.6
+		select case %title("pos")
+			case 1
+				%scol = 1
+				%bcol = 1
+			case 2
+				%scol = (98-%len) DIV 2
+				%bcol = 32
+			case 3
+				%scol = 98-%len
+				%bcol = 63
+		end select
+		if %scol < %bcol then
+			%bcol = %scol
+		else
+			%len = 34
+		end if
+		if %title("bar")=1 then
+			YokoFutosen(%page,1,%bcol,%bcol+%len)
+		elseif %title("bar")=2 then
+			YokoKeisen(%page,1,%bcol,%bcol+%len,1,1)
+		end if
+		jump %page,2,%scol
+		Insert %title("name")
+		ChangeFontSize(%page,2,%scol,%scol+LenB(%title("name"))-1,6,%title("font"))
+		SpacingLines(%page,2,2,8,$L_Space,1)	!!改行幅
+	end if
+
+!!年月情報を書く
+	if %yearmon("flag")<>2 then
+		if %yearmon("flag")=1 then	!!月
+			%lenm = LenB(%yearmon("mname"))
+		end if
+		%len  = LenB(%yearmon("yname"))
+		select case %yearmon("pos")
+			case 1
+				%scol = 1
+			case 2
+				%scol = 32
+			case 3
+				%scol = 63
+		end select
+
+		%leny=LenB(%yearmon("yname"))
+		if %yearmon("flag")=1 then
+			%lenm=LenB(%yearmon("mname"))
+			%dlen=2
+		else
+			%lenm=0
+			%dlen=0
+		end if
+		if %yearmon("bar")=1 then
+			%len=(%leny+%lenm)*%yearmon("font")/9.6
+			%len=Int(%len)+%dlen
+			if %len < 34 then
+				%len=34
+			end if
+                        if %scol+%len > 97 then
+				%scol = 97-%len
+			end if
+			YokoKeisen(%page,5,%scol,%scol+%len,1,1)
+		end if
+		if %yearmon("flag")=1 then
+			jump %page,6,%scol		!!年
+			Insert %yearmon("yname")
+			jump %page,6,%scol+%leny+2
+			Insert %yearmon("mname")	!!月
+			ChangeFontSize(%page,6,%scol,%scol+%leny-1,6,%yearmon("font"))
+			ChangeFontSize(%page,6,%scol+%leny+2,%scol+%leny+%lenm+1,6,%yearmon("font"))
+			SpacingLines(%page,6,6,8,$L_Space,1)	!!改行幅
+		else
+			jump %page,6,%scol	!!年
+			Insert %yearmon("yname")
+			ChangeFontSize(%page,6,%scol,%scol+%leny-1,6,%yearmon("font"))
+			SpacingLines(%page,6,6,8,$L_Space,1)	!!改行幅
+		end if
+	end if
+!!罫線を引く
+	if %keisen("top")=1 then
+		YokoFutosen(%page,9,1,97)
+	else
+		YokoKeisen(%page,9,1,97,1,1)
+	end if
+	for %i=1 to %keisen("count")
+		YokoKeisen(%page,9+%keisen("mergin")+%i*%keisen("size"),1,97,1,1)
+	next
+
+!!終了
+	InsertMode %mode
+end sub
+
+!!!!文字列生成
+!!**********************************************************************
+!!名前		: MakeYearStr					       *
+!!種別		: Function					       *
+!!機能概要	: 共通選択項目に従って年文字列を作成		       *
+!!入力		: なし						       *
+!!出力		: 配列 						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function MakeYearStr(%sel,%year)
+	select case %sel("year")
+		case 2
+			%str = %year
+		case 1
+			%str = "'" & Right(%year,2)
+		case 3
+			%str = "H"&(%year-1988)
+		case 4
+			%str = "平成" & (%year-1988) & "年"
+	end select
+	MakeYearStr=%str
+end function
+
+!!**********************************************************************
+!!名前		: MakeMonthStr					       *
+!!種別		: Function					       *
+!!機能概要	: 共通選択項目に従って月文字列を作成		       *
+!!入力		: なし						       *
+!!出力		: 配列 						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function MakeMonthStr(%sel,%month)
+	%stre=$month_e(%month)
+	if %sel("mp1") >= 2 then
+		%stre = Left(%stre,3)
+		if %sel("mp1")=3 then
+			%stre = %stre & "."
+		end if
+	end if
+	select case %sel("mp2")
+		case 1
+			%stre = Upper(%stre)
+		case 2
+			%stre = Lower(%stre)
+		case 3
+			%stre = Proper(%stre)
+	end select
+	if Len(%month)=1 then
+		%strn = " " & %month
+	else
+		%strn = %month
+	end if
+
+	select case %sel("month")
+		case 1
+			MakeMonthStr = %stre
+		case 2
+			MakeMonthStr = %strn
+		case 3
+			MakeMonthStr = %strn & " " & %stre
+		case 4
+			MakeMonthStr = %stre & " " & %month
+	end select
+
+end function
+
+!!**********************************************************************
+!!名前		: MakeWeekStr					       *
+!!種別		: Function					       *
+!!機能概要	: 共通選択項目に従って曜日文字列を作成		       *
+!!入力		: なし						       *
+!!出力		: 配列 						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function MakeWeekStr(%sel,%week)
+	%stre=$week_e(%week)
+	if %sel("wp1") >= 2 then
+		%stre = Left(%stre,3)
+		if %sel("wp1")=3 then
+			%stre = %stre & "."
+		end if
+	end if
+	select case %sel("wp2")
+		case 1
+			%stre = Upper(%stre)
+		case 2
+			%stre = Lower(%stre)
+		case 3
+			%stre = Proper(%stre)
+	end select
+	%strj=$week_k(%week)
+	select case %sel("week")
+		case 1
+			MakeWeekStr = %stre
+		case 2
+			MakeWeekStr = %strj
+		case 3
+			MakeWeekStr = %stre & " " & %strj
+		case 4
+			MakeWeekStr = %strj & " " & %stre
+	end select
+end function
+
+!!!!罫線等
+!!**********************************************************************
+!!名前		: YokoKeisen					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 指定行に罫線を引く				       *
+!!入力		: %page	      : 実行ページ			       *
+!!		: %row        : 実行行				       *
+!!		: %cols,%cole : 始点，終点			       *
+!!		: %kind       : 線種				       *
+!!		: %color      : 色				       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub YokoKeisen(%page,%row,%cols,%cole,%kind,%color)
+	KeisenMode 2,1
+	jump %page,%row,%cols
+	KeisenStart
+	jump %page,%row,%cole
+	KeisenEnd
+	if %kind = 0 then
+		Keisen 0
+	else
+		Keisen 1,%kind,%color
+	end if
+	CancelMode
+end sub
+
+!!**********************************************************************
+!!名前		: TateKeisen					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 指定列に罫線を引く				       *
+!!入力		: %page	      : 実行ページ			       *
+!!		: %rows,%rowe : 始点，終点			       *
+!!		: %col        : 実行列				       *
+!!		: %kind       : 線種				       *
+!!		: %color      : 色				       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub TateKeisen(%page,%rows,%rowe,%col,%kind,%color)
+	KeisenMode 2,1
+	jump %page,%rows,%col
+	KeisenStart
+	jump %page,%rowe,%col
+	KeisenEnd
+	if %kind = 0 then
+		Keisen 0
+	else
+		Keisen 1,%kind,%color
+	end if
+	CancelMode
+end sub
+
+!!**********************************************************************
+!!名前		: YokoFutosen					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 指定行に太線（空白反転）を引く		       *
+!!入力		: %page	      : 実行ページ			       *
+!!		: %row        : 実行行				       *
+!!		: %cols,%cole : 始点，終点			       *
+!!特記事項	: その行は先頭にリターンがあるだけの行と仮定	       *
+!!		: 挿入モードは「挿入」であること		       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub YokoFutosen(%page,%row,%cols,%cole)
+	jump %page,%row,%cole
+	Insert " "
+
+	範囲ﾓｰﾄﾞ 1
+	jump %page,%row,%cols
+	範囲始点()
+	jump %page,%row,%cole
+	範囲終点 1
+	Reverse
+	CancelMode()
+end sub
+
+!!**********************************************************************
+!!名前		: SpacingLines					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 指定行間の改行幅を設定			       *
+!!入力		: %page	 : ページ				       *
+!!		: %start : 開始行				       *
+!!		: %end   : 終了行				       *
+!!		: %kind  : 種類					       *
+!!		: %para2 : 改行幅				       *
+!!		: %para3 : 基準					       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub SpacingLines(%page,%start,%end,%kind,%para2,%para3)
+	範囲ﾓｰﾄﾞ 2
+	jump %page,%start,1
+	範囲始点
+	jump %page,%end,1
+	範囲終点
+	if %kind <> 8 then
+		LineSpacing %kind
+	else
+		LineSpacing %kind,%para2,%para3
+	end if
+	ｷｬﾝｾﾙ
+end sub
+
+!!**********************************************************************
+!!名前		: CopyLines					       *
+!!種別		: Subroutine					       *
+!!機能概要	: 指定行をコピー				       *
+!!入力		: %page	              : ページ			       *
+!!		: %start,%end,%target : 開始・終了・コピー対象行       *
+!!		: %count              : 回数			       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub CopyLines(%page,%start,%end,%target,%count)
+	範囲ﾓｰﾄﾞ 2
+	jump %page,%start,1
+	範囲始点
+	jump %page,%end,1
+	範囲終点
+	Clip()
+	jump %page,%target,1
+	位置ﾓｰﾄﾞ
+	実行位置()
+	Paste ,%count
+end sub
+
+!!**********************************************************************
+!!名前		: ChangeFontSize				       *
+!!種別		: Subroutine					       *
+!!機能概要	: 指定列間の文字サイズを設定			       *
+!!入力		: %page	 : ページ				       *
+!!		: %row   : 行					       *
+!!		: %start,%end : 列位置				       *
+!!		: %kind  : 種類					       *
+!!		: %size  : サイズ				       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+sub ChangeFontSize(%page,%row,%start,%end,%kind,%size)
+	範囲ﾓｰﾄﾞ 1
+	jump %page,%row,%start
+	範囲始点
+	jump %page,%row,%end
+	範囲終点
+	if %kind <> 6 then
+		文字ｻｲｽﾞ %kind
+	else
+		文字ｻｲｽﾞ 6,%size
+	end if
+	ｷｬﾝｾﾙ
+end sub
+
+
+!!!!曜日・日付・六曜
+!!**********************************************************************
+!!名前		: MonthDays					       *
+!!種別		: Function					       *
+!!機能概要	: その月の日数を返す				       *
+!!入力		: %year,%mon : 年月				       *
+!!出力		: 数値（1～）					       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function MonthDays(%year,%month)
+	MonthDays = $monthdays(%month)
+	if ( %month=2 and DayOfWeek(%year,%month,29)<>NIL ) then
+		MonthDays = 29
+	end if
+end function
+
+!!**********************************************************************
+!!名前		: GetAWeek					       *
+!!種別		: Function					       *
+!!機能概要	: その日を含む１週間のデータ			       *
+!!入力		: %year,%mon,%day : 年月日			       *
+!!出力		: 配列						       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function GetAWeek(%year,%month,%day)
+	%w = DayOfWeek( %year,%month, %day )
+	%ret(%w,1) = %year
+	%ret(%w,2) = %month
+	%ret(%w,3) = %day
+	%y = %year
+	%m = %month
+	%d = %day
+	for %i = %w-1 to 1 step -1
+		%ret(%i) = BeforeDate(%y,%m,%d)
+		%y = %ret(%i,1)
+		%m = %ret(%i,2)
+		%d = %ret(%i,3)
+	next
+	%y = %year
+	%m = %month
+	%d = %day
+	for %i = %w+1 to 7
+		%ret(%i) = NextDate(%y,%m,%d)
+		%y = %ret(%i,1)
+		%m = %ret(%i,2)
+		%d = %ret(%i,3)
+	next
+	GetAWeek = %ret
+end function
+
+!!**********************************************************************
+!!名前		: NextDate					       *
+!!種別		: Function					       *
+!!機能概要	: その日の次の日				       *
+!!入力		: %year,%mon,%day : 年月日			       *
+!!出力		: 配列(1..3)					       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function NextDate(%year,%month,%day)
+	%y = %year
+	%m = %month
+	%d = %day
+	if ( %m=2 and DayOfWeek(%y,%m,29)<>NIL ) then
+		%max = 29
+	else
+		%max = $monthdays(%m)
+	end if
+
+	%d = %d + 1
+	if %d > %max then
+		%d = 1
+		%m = %m + 1
+		if ( %m > 12 )
+			%m = 1
+			%y = %y + 1
+		end if
+	end if
+	%r(1) = %y
+	%r(2) = %m
+	%r(3) = %d
+	NextDate = %r
+end function
+
+!!**********************************************************************
+!!名前		: BeforeDate					       *
+!!種別		: Function					       *
+!!機能概要	: その日の前の日				       *
+!!入力		: %year,%mon,%day : 年月日			       *
+!!出力		: 配列(1..3)					       *
+!!作成者        : M.H                                           *
+!!**********************************************************************
+function BeforeDate(%year,%month,%day)
+	%y = %year
+	%m = %month
+	%d = %day
+
+	%d = %d - 1
+	if %d < 1 then
+		%m = %m - 1
+		if %m < 1 then
+			%y = %y - 1
+			%m = 12
+		end if
+		if ( %m=2 and DayOfWeek(%y,%m,29)<>NIL ) then
+			%d = 29
+		else
+			%d = $monthdays(%m)
+		end if
+	end if
+	%r(1) = %y
+	%r(2) = %m
+	%r(3) = %d
+	BeforeDate = %r
+end function
+
+!!**********************************************************************
+!!名前		: CalcRokuyo					       *
+!!種別		: Function					       *
+!!機能概要	: 六曜計算					       *
+!!入力		: %year,%month,%day : 求める年月日		       *
+!!出力		: 数値（１～）					       *
+!!作成者        : M.H                                                  *
+!!**********************************************************************
+function CalcRokuyo(%y,%m,%d)
+%year=%y
+%month=%m
+%day=%d
+
+if ( %year < 1992 or %year > 2000 ) then
+	CalcRokuyo = 7
+	exit function
+end if
+%work   = $inreki(%year,%month,1)
+%kmonth = $inreki(%year,%month,2)
+%kday   = $inreki(%year,%month,3)
+
+%daymax = 29 + ( %work MOD 2 )
+%work = %work DIV 2
+
+if ( %day + %kday ) > (% daymax + 1) then
+	%day = ( %day - %daymax + %kday - 1 )
+	%kmonth = %kmonth + ( %work MOD 2 )
+	%work = %work DIV 2
+	if %kmonth >= 13 then
+		%kmonth = 1
+	end if
+	%daymax = 29 + %work
+	if %day > %daymax then
+		%day = %day - %daymax
+		%kmonth = %kmonth + 1
+		if %kmonth >= 13 then
+			%kmonth = 1
+		end if
+	end if
+else
+	%day = %day + %kday - 1
+end if
+CalcRokuyo = ( %day + %kmonth - 2 ) MOD 6 + 1
+end function
+
+

@@ -1,0 +1,758 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!マクロ名（個人勤怠集計）
+!!見出し（個人別の月次勤怠状況を集計する）
+!!ファイル名（MTIME.TXT）
+!!*****************************************************************************
+!!*　月次勤怠集計マクロ
+!!*	機能：	個人別の月次勤怠状況を管理します。
+!!*		　1)勤怠管理（出社日数、有休日数、遅刻回数、早退回数）
+!!*		　2)残業管理（総残業時間、平均残業時間）
+!!*	構成：	登録処理
+!!*		　1)始業時間、終業時間の登録
+!!*		　2)個人名、所属、社員番号の登録
+!!*		入力処理
+!!*		　1)出社時間、退社時間打刻
+!!*		集計処理
+!!*		　1)上記機能の集計
+!!*****************************************************************************
+
+%GOF=GetOptionFile()
+%PATH=BreakDownPath(%GOF("ﾏｸﾛ"))
+$DIR=%PATH("drive")&%PATH("directory")
+
+errorbreakmode 0,0,0
+show_main_menu
+end
+
+!!-----------------------------------------------------------------------------
+!!起動パネルを表示します
+!!-----------------------------------------------------------------------------
+sub show_main_menu
+	%List={	{"出勤退社時刻入力","I/ﾆ"},\\
+		{"個人別月次集計","C/ｼ"},\\
+		{"管理情報登録","A/ﾄ"},\\
+		{"システム終了","E/ｴ"}}
+	%Guid={	"出勤時刻、退社時刻を打刻します",\\
+		"月次個人別勤怠状況を一覧します",\\
+		"システム管理情報を入力します",\\
+		"システムを終了します"}
+
+	do
+		createdialog       %mainmenu
+		locationdialog     %mainmenu,1,1,,6
+		createstaticstring %mainmenu,"mes1",  2,1,"［個人別月次勤怠状況管理］"
+		createstaticline   %mainmenu,"line1", 2,2,76,2
+		createradiobutton  %mainmenu,"but1",  2,3,%List,2,1
+		createstaticstring %mainmenu,"hojo1",30,3,%Guid(1)
+		createstaticstring %mainmenu,"hojo2",30,4,%Guid(2)
+		createstaticstring %mainmenu,"hojo3",30,5,%Guid(3)
+		createstaticstring %mainmenu,"hojo4",30,6,%Guid(4)
+		%ret=deleteaftershowdialog(%mainmenu)
+		if errorcode()=201 then
+			exit do
+		else
+			select case %ret("but1")
+				case	1
+					show_input_menu
+				case	2
+					get_condition_of_working
+				case	3
+					show_add_menu
+				case	4
+					exit do
+			end select
+		end if
+	loop
+end sub
+
+!!-----------------------------------------------------------------------------
+!!システム管理情報を入力します
+!!-----------------------------------------------------------------------------
+sub show_add_menu
+	%個人情報={"開発","0001","徳島太郎"}
+	%標準勤怠={9,0,17,30}
+	do
+		createmenu %addmenu
+		locationmenu %addmenu,2,3,76,1
+		setmenutype %addmenu,2
+		addmenuitem %addmenu,"ｼｽﾃﾑ情報","S/ｼ",1
+		addmenuitem %addmenu,"個人情報","P/ﾊﾟ",2
+		%ret=deleteaftershowmenu(%addmenu)
+		if errorcode()=201 then
+			exit do
+		else
+			select case %ret
+				case	1
+					if display_system_edit(%標準勤怠)=1 then
+						open 1,$DIR&"system.est","OUTIN"
+						if missing(1)=TRUE then
+							create 1,$DIR&"system.est","NEWOLD"
+						end if
+						print 1,%標準勤怠(1),%標準勤怠(2),%標準勤怠(3),%標準勤怠(4)
+						close 1
+					end if
+				case	2
+					if display_personal_edit(%個人情報)=1 then
+						open 2,$DIR&"person.est","OUTIN"
+						if missing(2)=TRUE then
+							create 2,$DIR&"person.est","NEWOLD"
+						end if
+						print 2,%個人情報(1),%個人情報(2),%個人情報(3)
+						close 2
+					end if
+			end select
+		end if
+	loop
+end sub
+
+!!-----------------------------------------------------------------------------
+!!出退入力をします
+!!-----------------------------------------------------------------------------
+sub show_input_menu
+	open 1,$DIR&"today.inp","OUTIN"		!! 出勤打刻チェック
+	if missing(1)=FALSE then		!! 出勤済み
+		%insflg=1
+		matinput 1,%timebuf
+		close 1
+		%出勤時刻=%timebuf(2)
+	else					!! 未出勤
+		%insflg=0
+		%出勤時刻=""
+	end if
+
+	!! ダイアログ作成
+	createdialog 	%tcard
+	locationdialog 	%tcard,1,1,,6
+	createpushbutton %tcard,"pbut1",   3,2,"出　勤","C/ｼ",1
+	createpushbutton %tcard,"pbut2",   3,4,"退　社","B/ﾀ",2
+	createstaticstring %tcard,"time1",18,2,%出勤時刻
+	createstaticstring %tcard,"mes1",  3,6,"ボタンを押してください"
+	%ret=deleteaftershowdialog(%tcard)
+	if errorcode()=201 then
+		message "処理を中止しました",0
+		exit sub
+	end if
+
+	if %ret("pbut1")=1 then			!! 出勤入力
+		if %insflg=1 then
+			message "入力済みです",0
+		else
+			%出勤時刻=thistime()
+			create 1,$DIR&"today.inp","NEWOLD"
+			%timebuf(1)="inf"
+			%timebuf(2)=%出勤時刻
+			matprint 1,%timebuf
+			close 1
+		end if
+	elseif %ret("pbut2")=2 then		!! 退社入力
+		if %insflg=0 then
+			message "出社時刻が未入力です",0
+		else
+			%退勤時刻=thistime()
+			open 1,$DIR&"today.inp","OUTIN"
+			matinput 1,%timebuf
+			close 1
+			deletefile $DIR&"today.inp"
+			%出勤時刻=%timebuf(2)
+			ins_total_file(%出勤時刻,%退勤時刻)
+		end if
+	end if
+end sub
+
+!!-----------------------------------------------------------------------------
+!!管理ファイルへの追加
+!!-----------------------------------------------------------------------------
+sub ins_total_file(%出勤時刻,%退勤時刻)
+	%出勤時=midb(%出勤時刻,1,2)*1
+	%出勤分=midb(%出勤時刻,4,2)*1
+	%退勤時=midb(%退勤時刻,1,2)*1
+	%退勤分=midb(%退勤時刻,4,2)*1
+
+	open 1,$DIR&"monthly.dat","OUTIN"
+	if missing(1)=TRUE then
+		create 1,$DIR&"monthly.dat","NEWOLD"
+	end if
+	seek 1,"END","LINES"
+	print 1,%出勤時,%出勤分,%退勤時,%退勤分,thisdate
+	close 1
+end sub
+
+!!-----------------------------------------------------------------------------
+!!システム情報入力ダイアログ
+!!-----------------------------------------------------------------------------
+function display_system_edit(%標準勤怠)
+	createdialog 	%system
+	locationdialog 	%system,1,1,,2
+	open 1,$DIR&"system.est","OUTIN"
+	if missing(1)=FALSE then
+		matinput 1,%標準勤怠
+		close 1
+	end if
+	createstaticstring %system,"mes1",      3,1,"始業時間"
+	createnumericfield %system,"st_hour",  14,1,2,0,24,%標準勤怠(1),0
+	createnumericfield %system,"st_minute",26,1,2,0,59,%標準勤怠(2),0
+	createstaticstring %system,"mes1_1",   20,1,"時"
+	createstaticstring %system,"mes1_2",   32,1,"分"
+	createstaticstring %system,"mes2",      3,2,"終業時間"
+	createnumericfield %system,"ed_hour",  14,2,2,0,24,%標準勤怠(3),0
+	createnumericfield %system,"ed_minute",26,2,2,0,59,%標準勤怠(4),0
+	createstaticstring %system,"mes2_1",   20,2,"時"
+	createstaticstring %system,"mes2_2",   32,2,"分"
+	%ret1=deleteaftershowdialog(%system)
+	if errorcode()=201 then
+		message "処理を中止しました",0
+		display_system_edit=0
+	else
+		%標準勤怠(1) = %ret1("st_hour")
+		%標準勤怠(2) = %ret1("st_minute")
+		%標準勤怠(3) = %ret1("ed_hour")
+		%標準勤怠(4) = %ret1("ed_minute")
+		display_system_edit=1
+	end if
+end function
+
+!!-----------------------------------------------------------------------------
+!!個人情報入力ダイアログ
+!!-----------------------------------------------------------------------------
+function display_personal_edit(%個人情報)
+	createdialog %personal
+	locationdialog %personal,1,1,,3
+	open 1,$DIR&"person.est","OUTIN"
+	if missing(1)=FALSE then
+		matinput 1,%個人情報
+		close 1
+	end if
+	createtextfield %personal,"busho",  15,1,24,24,%個人情報(1),1
+	setcontroltitle %personal,"busho",   2,1,"所属部署"
+	createtextfield %personal,"snumber",15,2,4,4,%個人情報(2),2
+	setcontroltitle %personal,"snumber", 2,2,"社員番号"
+	createtextfield %personal,"sname",  15,3,16,16,%個人情報(3),1
+	setcontroltitle %personal,"sname",   2,3,"氏　　名"
+	%ret2=deleteaftershowdialog(%personal)
+	if errorcode()=201 then
+		message "処理を中止しました",0
+		display_personal_edit=0
+	else
+		%個人情報(1) = %ret2("busho")
+		%個人情報(2) = %ret2("snumber")
+		%個人情報(3) = %ret2("sname")
+		display_personal_edit=1
+	end if
+end function
+
+function 時刻文字列(%出勤時刻)
+	%disp=(%出勤時刻 div 60)&":"
+	if Len(%disp)=2 then
+		%disp=" "&%disp
+	end if
+	if Len(""&(%出勤時刻 mod 60))=1 then
+		%disp=%disp&"0"&(%出勤時刻 mod 60)
+	else
+		%disp=%disp&(%出勤時刻 mod 60)
+	end if
+	時刻文字列=%disp
+end function
+
+sub Sakuhyou(%年,%月,%個人情報,%勤務時間,%出勤回数,%遅刻Flag,%早退Flag,%出勤時刻,%退勤時刻,%休日,%有給)
+	DeleteAll(2)
+	if ErrorCode()<>0 then
+		NewDocument()
+	end if
+	%最大日=最終日取得(%年,%月)
+	DocumentLineLength(69,%最大日+5)
+	InsertMode(1)
+	Page(1)
+	Column(1)
+	Row(2)
+	KeisenMode( 2,2 )				!! 罫線枠設定
+	KeisenStart()
+	Column(69)
+	for %i=1 to %最大日+2
+		CursorDown()
+		KeisenPartition(1)
+	next
+	Row(%最大日+4)
+	KeisenEnd()
+	Keisen( 1,1,1 )
+	CancelMode()
+
+	Row(2)
+	Column(8)
+	KeisenMode( 2,2 )				!! 罫線枠設定
+	KeisenStart()
+	Column(17)
+	KeisenPartition(1)
+	Column(26)
+	KeisenPartition(1)
+	Column(35)
+	KeisenPartition(1)
+	Column(44)
+	KeisenPartition(1)
+	Column(49)
+	KeisenPartition(1)
+	Column(54)
+	KeisenPartition(1)
+	Column(59)
+	KeisenPartition(1)
+	Column(64)
+	KeisenPartition(1)
+	Row(%最大日+4)
+	Column(64)
+	KeisenEnd()
+	Keisen( 1,1,1 )
+	CancelMode()
+
+	Row(3)
+	Column(3)
+	Insert("日付")
+	FOR %i=1 TO %最大日
+		Row(%i+3)
+		Column(4)
+		IF %i<10 THEN
+			Insert(" "&%i)
+		ELSE
+			Insert(%i)
+		END IF
+	NEXT
+	Row(%最大日+4)
+	Column(3)
+	Insert("合計")
+	Row(3)
+	Column(9)
+	Insert("出勤時刻")
+	Column(18)
+	Insert("退勤時刻")
+	Column(27)
+	Insert("実労時間")
+	Column(36)
+	Insert("残業時間")
+	Column(45)
+	Insert("有休")
+	Column(50)
+	Insert("遅刻")
+	Column(55)
+	Insert("早退")
+	Column(60)
+	Insert("休出")
+	Column(65)
+	Insert("欠勤")
+	Row(1)
+	Column(1)
+	IF %月<10 THEN
+		Insert(%年&"年 "&%月&"月分勤怠表")
+	ELSE
+		Insert(%年&"年"&%月&"月分勤怠表")
+	END IF
+	Row(2)
+	Column(1)
+	Insert("所属："&%個人情報(1))
+	Column(25)
+	Insert("氏名："&%個人情報(3))
+	Column(47)
+	Insert("("&%個人情報(2)&")")
+
+	%実労合計時間=0
+	%残業合計時間=0
+	%有休合計=0
+	%遅刻合計=0
+	%早退合計=0
+　　    %休出合計=0
+　　    %欠勤合計=0
+	FOR %i=1 TO %最大日
+		if %出勤回数(%i)<>0 then
+			Row(%i+3)
+			if %休日(%i)<>0 then
+				Column(2)
+				RangeMode(1)
+				RangeStart()
+				Column(7)
+				RangeEnd(1,1)
+				Pattern(3,1,1)
+				CancelMode()
+			end if
+
+			Column(11)
+			Insert(時刻文字列(%出勤時刻(%i)))
+			Column(20)
+			Insert(時刻文字列(%退勤時刻(%i)))
+
+			%val=%勤務時間(%i)/60
+			Column(28)
+			Insert(Using("###.##",%val))
+			%実労合計時間=%実労合計時間+%勤務時間(%i)
+			if %勤務時間(%i)>=450 then
+				%val=(%勤務時間(%i)-450)/60
+				Column(37)
+				Insert(Using("###.##",%val))
+				%残業合計時間=%残業合計時間+%勤務時間(%i)-450
+			end if
+
+			if %有給(%i)<>0 then		!! あり得ない
+				%有休合計=%有休合計+1
+				Column(46)
+				Insert("●")
+			end if
+			if %遅刻Flag(%i)<>0 then
+				%遅刻合計=%遅刻合計+1
+				Column(51)
+				Insert("○")
+			end if
+			if %早退Flag(%i)<>0 then
+				%早退合計=%早退合計+1
+				Column(56)
+				Insert("○")
+			end if
+			if %休日(%i)<>0 then
+　　    			%休出合計=%休出合計+1
+				Column(61)
+				Insert("○")
+			end if
+		else
+			if %休日(%i)=0 then
+				Row(%i+3)
+				if %有給(%i)<>0 then
+					%有休合計=%有休合計+1
+					Column(46)
+					Insert("○")
+				else
+					%欠勤合計=%欠勤合計+1
+					Column(66)
+					Insert("○")
+				end if
+			else
+				Row(%i+3)
+				Column(2)
+				RangeMode(1)
+				RangeStart()
+				Column(7)
+				RangeEnd(1,1)
+				Pattern(3,1,1)
+				CancelMode()
+
+				Row(%i+2)
+				Column(8)
+				DiagonalMode(2,2)
+				DiagonalStart()
+				Row(%i+3)
+				Column(17)
+				DiagonalEnd()
+				Diagonal(1,1,1,0,0)
+				CancelMode()
+				Row(%i+2)
+				Column(17)
+				DiagonalMode(2,2)
+				DiagonalStart()
+				Row(%i+3)
+				Column(26)
+				DiagonalEnd()
+				Diagonal(1,1,1,0,0)
+				CancelMode()
+				if %有給(%i)<>0 then	!! あり得ない
+					%有休合計=%有休合計+1
+					Column(46)
+					Insert("●")
+				end if
+			end if
+		end if
+	NEXT
+	Row(%最大日+4)
+	Column(28)
+	%val=%実労合計時間/60
+	Insert(Using("###.##",%val))
+	Column(37)
+	%val=%残業合計時間/60
+	Insert(Using("###.##",%val))
+	Column(46)
+	Insert(%有休合計)
+	Column(51)
+	Insert(%遅刻合計)
+	Column(56)
+	Insert(%早退合計)
+	Column(61)
+	Insert(%休出合計)
+	Column(66)
+	Insert(%欠勤合計)
+
+	%勤務日数=0
+	for %i=1 to 31
+		if %勤務時間(%i)<>0 then
+			%勤務日数=%勤務日数+1
+		end if
+	next
+	Row(1)
+	Column(25)
+	Insert("勤務日数："&%勤務日数)
+	Guidance("メニューに戻るにはリターンキーを押して下さい。")
+	MoveCursor?()
+	Guidance("")
+END SUB
+!!-----------------------------------------------------------------------------
+!!勤怠状況ダイアログの表示
+!!-----------------------------------------------------------------------------
+sub get_condition_of_working
+	if 管理情報読み込み(%標準出勤時,%標準出勤分,%標準退勤時,%標準退勤分)=0 then
+		exit sub
+	end if
+	if 個人情報読み込み(%個人情報)=0 then
+		exit sub
+	end if
+	if input_work_date(%集計年度,%集計月次,%個人情報,%勤務時間,%出勤回数,%遅刻Flag,%早退Flag,%出勤時刻,%退勤時刻,%休日,%有給)=1 then
+		Sakuhyou(  %集計年度,%集計月次,%個人情報,%勤務時間,%出勤回数,%遅刻Flag,%早退Flag,%出勤時刻,%退勤時刻,%休日,%有給)
+	end if
+end sub
+
+!!-----------------------------------------------------------------------------
+!!勤務日数入力ダイアログの表示
+!!初期値はカレンダーから取得するように変更する
+!!-----------------------------------------------------------------------------
+function input_work_date(%集計年度,%集計月次,%個人情報,%勤務時間,%出勤回数,%遅刻Flag,%早退Flag,%出勤時刻,%退勤時刻,%休日,%有給)
+	%集計年度=Left(ThisDate(),4)
+	%集計月次=Mid(ThisDate(),6,2)
+	Guidance("集計月度を指定して下さい。")
+	do
+		createdialog       %workday
+		locationdialog     %workday,1,3,32,1
+		createstaticstring %workday,"mes1", 3,1,"集計年月"
+		createnumericfield %workday,"year",13,1,4,1993,2099,%集計年度,0
+		createstaticstring %workday,"mes3",20,1,"年"
+		createnumericfield %workday,"mont",23,1,2,1,12,%集計月次,0
+		createstaticstring %workday,"mes4",28,1,"月"
+
+		%ret=deleteaftershowdialog(%workday)
+		if errorcode()=201 then
+			input_work_date=0
+			exit function
+		end if
+		%集計年度=%ret("year")
+		%集計月次=%ret("mont")
+		if get_personal_condition(%集計年度,%集計月次,%個人情報,%勤務時間,%出勤回数,%遅刻Flag,%早退Flag,%出勤時刻,%退勤時刻)=0 then
+			input_work_date=0
+			exit function
+		end if
+		if KintaiKanri(%集計年度,%集計月次,%最終日,%休日,%有給)=0 then
+			input_work_date=0
+			exit function
+		end if
+		exit do
+	loop
+	Guidance("")
+	input_work_date=1
+end function
+
+!!-----------------------------------------------------------------------------
+!!休日のチェック（月の日数も求める）
+!!-----------------------------------------------------------------------------
+function 最終日取得(%年,%月)
+	for %i=1 to 31
+		DayOfWeek(%年,%月,%i)
+		if ErrorCode()<>0 then
+			exit for
+		end if
+	next
+	最終日取得=%i-1
+end function
+
+function KintaiKanri(%年,%月,%最終日,%休日,%有給)
+	%最終日=最終日取得(%年,%月)
+	Guidance("休日をチェックしています。しばらくお待ち下さい。")
+	CreateDialog       %work
+	LocationDialog     %work,20,5,39,12
+	CreateStaticString %work,"head",2,1,%年&"年  "&%月&"月　　休日"
+	CreateStaticLine   %work,"line",1,2,39,2
+	FOR %i=1 TO %最終日
+		%id=""&%i
+		if Len(%id)=1 then
+			%id=" "&%id
+		end if
+		%id=" "&%id
+		%曜日=DayOfWeek(%年,%月,%i)
+		if (%曜日=1) or (%曜日=7) then
+			CreateCheckBox %work,"mark"&%i,2+((%i-1) div 10)*10,((%i-1) mod 10)+3,%id&"日",1
+		else
+			CreateCheckBox %work,"mark"&%i,2+((%i-1) div 10)*10,((%i-1) mod 10)+3,%id&"日",0
+		end if
+	NEXT
+	Guidance("必要なら休日のマークを変更して下さい。")
+	%ret=DeleteAfterShowDialog(%work)
+	if errorcode()=201 then
+		KintaiKanri=0
+		exit function
+	end if
+	FOR %i=1 TO %最終日
+		%休日(%i)=%ret("mark"&%i)
+	NEXT
+	FOR %i=%最終日+1 to 31
+		%休日(%i)=1
+	NEXT
+	Guidance("")
+	if YuukyuuKanri(%年,%月,%最終日,%有給)=0 then
+		KintaiKanri=0
+		exit function
+	end if
+	KintaiKanri=1
+end function
+
+function YuukyuuKanri(%年,%月,%最終日,%有給)
+	%最終日=最終日取得(%年,%月)
+	Guidance("しばらくお待ち下さい。")
+	CreateDialog       %work
+	LocationDialog     %work,20,5,39,12
+	CreateStaticString %work,"head",2,1,%年&"年  "&%月&"月　　有給日"
+	CreateStaticLine   %work,"line",1,2,39,2
+	FOR %i=1 TO %最終日
+		%id=""&%i
+		if Len(%id)=1 then
+			%id=" "&%id
+		end if
+		%id=" "&%id
+		%曜日=DayOfWeek(%年,%月,%i)
+		CreateCheckBox %work,"mark"&%i,2+((%i-1) div 10)*10,((%i-1) mod 10)+3,%id&"日",0
+	NEXT
+	Guidance("有給日をマークして下さい。")
+	%ret=DeleteAfterShowDialog(%work)
+	if errorcode()=201 then
+		YuukyuuKanri=0
+		exit function
+	end if
+	FOR %i=1 TO %最終日
+		%有給(%i)=%ret("mark"&%i)
+	NEXT
+	FOR %i=%最終日+1 to 31
+		%有給(%i)=1
+	NEXT
+	Guidance("")
+	YuukyuuKanri=1
+end function
+
+function 管理情報読み込み(%標準出勤時,%標準出勤分,%標準退勤時,%標準退勤分)
+	open 1,$DIR&"system.est","OUTIN"
+	if missing(1)=TRUE then
+		message "システム管理情報が入力されていません",0
+		%stat=0
+	else					!! 管理情報取得
+		Input(1,%標準出勤時,%標準出勤分,%標準退勤時,%標準退勤分)
+		close 1
+		%stat=1
+	end if
+	管理情報読み込み=%stat
+end function
+
+function 個人情報読み込み(%個人情報)
+	open 2,$DIR&"person.est","OUTIN"
+	if missing(2)=TRUE then
+		message "個人情報が入力されていません",0
+		%stat=0
+	else					!! 個人情報取得
+		matinput 2,%個人情報
+		close 2
+		%stat=1
+	end if
+	個人情報読み込み=%stat
+end function
+
+!!-----------------------------------------------------------------------------
+!!個人別勤怠状況算出
+!!残業時間もいれる
+!!-----------------------------------------------------------------------------
+
+function get_personal_condition(%集計年度,%集計月次,%個人情報,%勤務時間,%出勤回数,%遅刻Flag,%早退Flag,%出勤時刻,%退勤時刻)
+	Guidance("データ読み込み中。")
+	do
+		%勤務日数=0
+		for %i=1 to 31
+			%勤務時間(%i)=0
+			%出勤回数(%i)=0
+			%遅刻Flag(%i)=0
+			%早退Flag(%i)=0
+		next
+		if 管理情報読み込み(%標準出勤時,%標準出勤分,%標準退勤時,%標準退勤分)=0 then
+			get_personal_condition=0
+			exit function
+		end if
+
+		if 個人情報読み込み(%個人情報)=0 then
+			get_personal_condition=0
+			exit function
+		end if
+
+		open 3,$DIR&"monthly.dat","OUTIN"
+		if missing(3)=TRUE then
+			message "データが登録されていません",0
+			get_personal_condition=0
+			exit function
+		else					!! 勤怠情報取得
+			%勤務日数=0
+			do
+				Input(3,%出勤時,%出勤分,%退勤時,%退勤分,%出退勤日)
+				if missing(3)=TRUE then
+					exit do
+				end if
+				%year=Left(%出退勤日,4)*1
+				%month=Mid(%出退勤日,6,2)*1
+				%day=Right(%出退勤日,2)*1
+				if (%year=%集計年度) and (%month=%集計月次) then
+					if %出勤回数(%day)=0 then
+						%勤務日数=%勤務日数+1
+						if (%出勤時*60+%出勤分)>(%標準出勤時*60+%標準出勤分) then
+							%遅刻Flag(%day)=1
+						end if
+						%出勤時刻(%day)=%出勤時*60+%出勤分
+						%退勤時刻(%day)=%退勤時*60+%退勤分
+					else
+						if %退勤時刻(%day)<(%退勤時*60+%退勤分) then
+							%退勤時刻(%day)=%退勤時*60+%退勤分
+						end if
+					end if
+					if (%退勤時*60+%退勤分)<(%標準退勤時*60+%標準退勤分) then
+						%早退Flag(%day)=%早退Flag(%day)+1
+					end if
+					%勤務時間(%day)=%勤務時間(%day)+(%退勤時*60+%退勤分)-(%出勤時*60+%出勤分)
+					%出勤回数(%day)=%出勤回数(%day)+1
+				end if
+			loop
+			close 3
+			for %i=1 to 31
+				if %出勤回数(%i)<>0 then
+					if %勤務時間(%i)>=7*60+30 then
+						%勤務時間(%i)=%勤務時間(%i)-((%標準退勤時*60+%標準退勤分)-(%標準出勤時*60+%標準出勤分))
+						%勤務時間(%i)=%勤務時間(%i)+7*60+30
+					end if
+					if %出勤回数(%i)<>%早退Flag(%i)
+						%早退Flag(%i)=0
+					end if
+				end if
+			next
+		end if
+		exit do
+	loop
+	get_personal_condition=1
+end function
+

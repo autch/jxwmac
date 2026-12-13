@@ -1,0 +1,812 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+!!
+!! マクロ名（壁紙）
+!! 見出し（ウォールペーパーのパターン編集）
+!! ファイル名（wallpapr.txt）
+!!
+!!機能：
+!!  機能としては、３２×３２ピクセルのパターンの編集を行うことができ、
+!!  編集途中でイメージをファイルに落として、必要な時いつでも編集を再開
+!!  できるようになっています。
+!!
+!!動作概要：
+!!  起動するとイメージを編集するキャンバスとパレットが作成されます。
+!!  その後は、まずパレット上でリターンキーをたたいて色を選択し、
+!!  カーソルを適当に移動させキャンバス上でリターンキーをたたくと色を
+!!  変えることが出来ます。
+!!
+!!必要ファイル：
+!!  ・WALLPAPR          (本マクロ)
+!!  ・WALLUTIL.EXE      (テキスト←→バイナリーファイル変換プログラム)
+!!
+!!***********************************************************************
+
+    ErrorBreakMode(0,0,0)
+    Guidance("しばらくお待ちください。")
+    $GOS=GetOptionSystem()
+    OptionSystem(,,,,,,,,,,,,,2,,)
+    $HOL=32
+    $VER=32
+    $COLOR=1
+    FOR %I=1 TO $VER
+        $D(%I)=""
+        $DN(%I)=""
+        FOR %J=1 TO $HOL
+            $D(%I)=$D(%I)&"0"
+            $DN(%I)=$DN(%I)&"0"
+        NEXT
+    NEXT
+    %SX=1
+    %SY=1
+    $FN=""
+    $BMDDIR="\JW2\"
+    IF ExistFile($BMDDIR&"JSH.JEX")=FALSE THEN
+        $BMDDIR=""
+    END IF
+
+    InitHelp()
+    do
+        Guidance("")
+        %Command=OpeningMenu()
+        if %Command=1 then
+            Help()
+        end if
+        if %Command=3 then
+            Message("壁紙（ウォールペーパー）を終了します。",0)
+            OptionSystem($GOS)
+            stop
+        end if
+    loop while(%Command<>2)
+
+    DeleteAll(2)
+    IF ErrorCode()<>0 THEN
+        NewDocument()
+    END IF
+
+    WindowSize(1,1,80,25)
+    ScreenItem(2,1)
+    DocumentLineLength($HOL*2+8,$VER+2+1)
+    MakeCanvas($HOL,$VER,1,1,$HOL,$VER)
+    DO
+        MoveCursor?()
+        %ROW=GetRow()
+        %COL=GetColumn()
+        SELECT CASE %COL
+            CASE 3 TO $HOL*2+2                          !! 描画
+                IF %ROW>1 AND %ROW<34 THEN
+                    CALL DrawPixel(%COL DIV 2,%ROW-1,$COLOR,$HOL)
+                END IF
+            CASE $HOL*2+3 TO $HOL*2+6
+                IF %ROW>=2 AND %ROW<=17 THEN            !! パレット変更
+                    CALL ChangePalette(%ROW-1)
+                    Row(%ROW)
+                    Column(%COL)
+                ELSEIF %ROW=19 THEN                     !! ファイルより読み込み
+                    CALL LoadData($D,$DN,$TTL,%SX,%SY)
+                    CALL ChangePalette($COLOR)
+                ELSEIF %ROW=21 THEN                     !! ファイルへ書き出し
+                    CALL SaveData($D,$DN,$HOL,$VER,$TTL,%SX,%SY)
+                    CALL ChangePalette($COLOR)
+                ELSEIF %ROW=23 THEN                     !! 終了
+                    EXIT DO
+                ELSEIF %ROW=25 THEN                     !! Help
+	            Help()
+                    CALL ChangePalette($COLOR)
+                END IF
+        END SELECT
+    LOOP
+    Guidance("")
+    Message("壁紙（ウォールペーパー）を終了します。",0)
+    OptionSystem($GOS)
+    STOP
+END
+
+!!***********************************************************************
+!!
+!!	パレットの変更
+!!
+SUB ChangePalette(%COL)
+    SELECT CASE %COL
+           CASE 1
+               %MSG="01:黒色"
+           CASE 2
+               %MSG="02:青色"
+           CASE 3
+               %MSG="03:赤色"
+           CASE 4
+               %MSG="04:紫色"
+           CASE 5
+               %MSG="05:緑色"
+           CASE 6
+               %MSG="06:水色"
+           CASE 7
+               %MSG="07:黄色"
+           CASE 8
+               %MSG="08:淡灰色"
+           CASE 9
+               %MSG="09:濃灰色"
+           CASE 10
+               %MSG="10:淡青色"
+           CASE 11
+               %MSG="11:淡赤色"
+           CASE 12
+               %MSG="12:淡紫色"
+           CASE 13
+               %MSG="13:淡緑色"
+           CASE 14
+               %MSG="14:淡水色"
+           CASE 15
+               %MSG="15:淡黄色"
+           CASE 16
+               %MSG="16:白色"
+    END SELECT
+    $COLOR=%COL
+    %MSG="現在のパレットは､"&%MSG&"です。変更はパレットカラー上でリターンして下さい。"
+    Guidance(%MSG)
+END SUB
+
+!!***********************************************************************
+!!
+!!	ファイルの読み込み／展開処理
+!!
+FUNCTION LoadData(%D,%DN,%C,%SX,%SY)
+    IF LoadImageText(%D,%X,%Y,%C)=TRUE THEN
+        CALL GetFieldSize_StartPos(%X,%Y,%H,%V,%SX,%SY)
+        CALL PasteSubString(%D,%DN,%H,%V,%SX,%SY)
+        CALL ClearCanvas(%H,%V,%SX,%SY,%X,%Y)
+        CALL SetImageTextToCanvas(%DN)
+        %STAT=TRUE
+    ELSE
+        %STAT=FALSE
+    END IF
+    JumpStart()
+    CursorDown(1)
+    CursorRight(1)
+    LoadData=%STAT
+END
+
+!!***********************************************************************
+!!
+!!	ファイルの読み込み
+!!
+FUNCTION LoadImageText(%D,%X,%Y,%C)
+    %STAT=TRUE
+    Guidance("読み込む壁紙ファイルを選択して下さい。")
+    %FN=InputFile($BMDDIR,"*.BMD")
+    IF %FN=NIL THEN
+        LoadImageText=FALSE
+        EXIT FUNCTION
+    END IF
+    %PATH=BreakDownPath(%FN)
+    $BMDDIR=%PATH("DRIVE")&%PATH("DIRECTORY")
+    %LEN=Len(%FN)
+    %FN=Left(%FN,%LEN-3)&"BMD"
+    $FN=Left(%FN,%LEN-3)&"WAL"
+    %GOF=GetOptionFile()
+    %PATH=BreakDownPath(%GOF("ﾏｸﾛ"))
+    %WALL=%PATH("DRIVE")&%PATH("DIRECTORY")&"WALLUTIL.EXE"
+    IF ExistFile(%WALL) THEN
+        Guidance("壁紙ファイルをテキストに変換し読み込みます。")
+        System(%WALL&" /R "&%FN&" "&$FN,0)
+        Open(1,$FN,"INPUT")
+        IF ErrorCode()=0 THEN
+            Guidance("ファイル内容読み込み中、しばらくお待ち下さい。")
+            LineInput(1,%X)
+            LineInput(1,%Y)
+            LineInput(1,%C)
+            %X=%X*1
+            %Y=%Y*1
+            FOR %I=1 TO %Y
+                LineInput(1,%D(%I))
+                IF Len(%D(%I))<>%X THEN
+                    Beep(0.3)
+                    Message("フォーマット・エラー",1)
+                    %STAT=FALSE
+                    EXIT FOR
+                END IF
+            NEXT
+            Close(1)
+        ELSE
+            Beep(0.3)
+            Message("ファイルの読み込みに失敗しました。")
+            %STAT=FALSE
+        END IF
+    ELSE
+        Beep(0.3)
+        Message(%WALL&" が見つかりません。")
+        %STAT=FALSE
+    END IF
+    Guidance("")
+    LoadImageText=%STAT
+END FUNCTION
+
+!!***********************************************************************
+!!
+!!	キャンバスの原画に対する位置指定
+!!
+SUB GetFieldSize_StartPos(%X,%Y,%H,%V,%SX,%SY)
+    %H=32
+    %V=32
+    %SX=1
+    %SY=1
+    DO
+        IF (%X<>%H) OR (%Y<>%V) THEN
+            CreateDialog(%DIA)
+            LocationDialog(%DIA,30,3,36,9)
+            CreateStaticString(%DIA,"元の絵",2,1,"読込み原画イメージは"&%X&"×"&%Y)
+            CreateStaticLine(  %DIA,"水線０",1,2,36,2)
+            CreateStaticString(%DIA,"原画に",2,3,"原画に対する編集開始位置の指定")
+            CreateStaticString(%DIA,"キャン",2,4,"(キャンバスは32×32固定サイズです)")
+            CreateStaticLine(  %DIA,"水線１",1,5,36,5)
+            CreateStaticString(%DIA,"開始水",2,6,"編集開始水平位置 1～"&(%X-%H+1))
+            CreateNumericField(%DIA,"水平始",6,7,3,1,%X-%H+1,%SX,1)
+            CreateStaticString(%DIA,"開始垂",2,8,"編集開始垂直位置 1～"&(%Y-%V+1))
+            CreateNumericField(%DIA,"垂直始",6,9,3,1,%Y-%V+1,%SY,1)
+            Beep(0.3)
+            %R=DeleteAfterShowDialog(%DIA)
+            %SX=%R("水平始")
+            %SY=%R("垂直始")
+        END IF
+        IF (%SX+%H-1<=%X) AND (%SY+%V-1<=%Y) THEN
+            EXIT DO
+        END IF
+        Beep(0.3)
+        Message("編集対象が原画をオーバーしています。")
+        IF %SX>%X-%H+1 THEN
+            %SX=%X-%H+1
+        END IF
+        IF %SY>%Y-%V+1 THEN
+            %SY=%Y-%V+1
+        END IF
+    LOOP
+END SUB
+
+!!***********************************************************************
+!!
+!!	キャンバス描画
+!!
+SUB MakeCanvas(%HOL,%VER,%SX,%SY,%X,%Y)
+    DisplayMode(0)
+    Guidance("只今キャンバス作成中です。しばらくお待ち下さい。")
+    JumpStart()
+    %CA=""
+    FOR %I=0 TO %HOL
+        %CA=%CA&"　"
+    NEXT
+    Insert(%CA,1)
+    JumpStart()
+    RangeMode(2)
+    RangeStart()
+    JumpEnd()
+    RangeEnd(1,1)
+    Clip()
+    PointingMode(0)
+    Pointing()
+    Paste(,%VER-1)
+
+    JumpStart()
+    RangeMode(1)
+    RangeStart()
+    JumpEnd()
+    RangeEnd(1,1)
+    Reverse(1,2)
+    JumpStart()
+
+    FOR %I=1 TO 16                      !! パレットの描画
+        Row(%I)
+        Column(%HOL*2+3)
+        %NO=""&%I
+        IF LenB(%NO)=1 THEN
+            Insert("0")
+        END IF
+        Insert(%NO)
+        Insert("　")
+        CursorLeft(1)
+        SetAttr(%I,0)
+    NEXT
+
+    JumpStart()
+    InsertLine(1)
+    KeisenMode(1,1)
+    KeisenStart()
+    JumpEnd()
+    Column(%HOL*2+7)
+    KeisenEnd()
+    Keisen(1,1,1)
+    CancelMode()
+
+    JumpStart()                         !! ホットポイント描画
+    InsertMode(2)
+
+    Row(19)
+    Column(%HOL*2+3)
+    Insert("読込")
+    CursorLeft(2)
+    RangeMode(1)
+    RangeStart()
+    CursorRight(1)
+    RangeEnd(1,1)
+    Reverse(2,2)
+
+    Row(21)
+    Column(%HOL*2+3)
+    Insert("書出")
+    CursorLeft(2)
+    RangeMode(1)
+    RangeStart()
+    CursorRight(1)
+    RangeEnd(1,1)
+    Reverse(3,2)
+
+    Row(23)
+    Column(%HOL*2+3)
+    Insert("終了")
+    CursorLeft(2)
+    RangeMode(1)
+    RangeStart()
+    CursorRight(1)
+    RangeEnd(1,1)
+    Reverse(4,2)
+
+    Row(25)
+    Column(%HOL*2+3)
+    Insert("Help")
+    CursorLeft(4)
+    RangeMode(1)
+    RangeStart()
+    CursorRight(3)
+    RangeEnd(1,1)
+    Pattern(3,5,2)
+
+    InsertMode(1)
+    JumpEnd()
+    Insert("原画に対するキャンバスの位置：("&%SX&"～"&(%SX+%HOL-1)&","&%SY&"～"&(%SY+%VER-1)&")/("&%X&","&%Y&")")
+    JumpStart()
+    CursorDown(1)
+    CursorRight(1)
+    DisplayMode(1)
+    Guidance("")
+END SUB
+
+!!***********************************************************************
+!!
+!!	キャンバスクリアー
+!!
+SUB ClearCanvas(%HOL,%VER,%SX,%SY,%X,%Y)
+    DisplayMode(0)
+    JumpEnd()
+    DeleteLine(1)
+
+    JumpStart()
+    CursorDown(1)
+    CursorRight(1)
+
+    RangeMode(5)
+    RangeStart()
+    Row(33)
+    Column(65)
+
+    RangeEnd(1,1)
+    Reverse(1,2)
+    JumpStart()
+
+    InsertMode(1)
+    JumpEnd()
+    Insert("原画に対するキャンバスの位置：("&%SX&"～"&(%SX+%HOL-1)&","&%SY&"～"&(%SY+%VER-1)&")/("&%X&","&%Y&")")
+    JumpStart()
+    CursorDown(1)
+    CursorRight(1)
+    Guidance("")
+    DisplayMode(1)
+END SUB
+
+!!***********************************************************************
+!!
+!!	イメージのキャンバスへの展開
+!!
+SUB SetImageTextToCanvas(%D)
+    %LY=Size(%D)
+    %LX=Len(%D(1))
+    FOR %Y=1 TO %LY
+        Guidance("只今読み出しデータを描画中です。しばらくお待ち下さい。")
+        FOR %X=1 TO %LX
+            TestSame(%D(%Y),%X,%E)
+            %C=Right(Left(%D(%Y),%X),1)
+            %CODE=Code(%C)
+            IF %CODE>=97 THEN           !! 'a'～'f'
+                %CODE=%CODE-97+10
+            ELSEIF %CODE>=65 THEN       !! 'A'～'F'
+                %CODE=%CODE-65+10
+            ELSE
+                %CODE=%CODE-48          !! '0'～'9'
+            END IF
+            CALL SetDotOfCanvas(%X,%E,%Y,%CODE)
+            %X=%E
+        NEXT
+    NEXT
+    Guidance("")
+END SUB
+
+!!***********************************************************************
+!!
+!!	連続同色ドットチェック
+!!
+SUB TestSame(%D,%X,%E)
+    %E=%X
+    %B=Right(Left(%D,%X),1)
+    %LEN=Len(%D)
+    FOR %I=%X+1 TO %LEN
+        %C=Right(Left(%D,%I),1)
+        IF %C<>%B THEN
+            %E=%I-1
+            EXIT SUB
+        END IF
+        %E=%LEN
+    NEXT
+END SUB
+
+!!***********************************************************************
+!!
+!!	１ドット描画
+!!
+SUB SetDotOfCanvas(%X,%E,%Y,%CODE)
+    Column(%X*2+2)
+    Row(%Y+1)
+    CALL SetAttr(%CODE+1,%E-%X)
+END SUB
+
+!!***********************************************************************
+!!
+!!	ピクセル描画
+!!
+SUB SetAttr(%COLOR,%MOV)
+    RangeMode(1)
+    RangeStart()
+    IF %MOV>0 THEN
+        CursorRight(%MOV)
+    END IF
+    RangeEnd(1,1)
+    SELECT CASE %COLOR
+       CASE 1 TO 7
+           Reverse(%COLOR,2)
+       CASE 8
+           Pattern(1,1,2)
+       CASE 9 TO 15
+           Pattern(3,%COLOR-8,2)
+       CASE 16
+           Pattern(0)
+           RangeMode(1)
+           IF %MOV>0 THEN
+               CursorLeft(%MOV)
+           END IF
+           RangeStart()
+           IF %MOV>0 THEN
+               CursorRight(%MOV)
+           END IF
+           RangeEnd(1,1)
+           Reverse(0)
+    END SELECT
+END SUB
+
+!!***********************************************************************
+!!
+!!	キャンバス分のデータ抽出
+!!
+SUB PasteSubString(%D,%DN,%H,%V,%SX,%SY)
+    %LEN=Len(%D(1))
+    FOR %Y=1 TO %V
+        %DN(%Y)=Left(Right(%D(%Y+%SY-1),%LEN-%SX+1),%H)
+    NEXT
+END SUB
+
+!!***********************************************************************
+!!
+!!	キャンバスデータの原画への書き戻し
+!!
+SUB BuildSubString(%D,%DN,%H,%V,%SX,%SY)
+    %LEN=Len(%D(1))
+    FOR %Y=1 TO %V
+        %DS=Left(%D(%Y+%SY-1),%SX-1)
+        %DE=Right(%D(%Y+%SY-1),%LEN-%SX+1-%H)
+        %D(%Y+%SY-1)=%DS&%DN(%Y)&%DE
+    NEXT
+END SUB
+
+!!***********************************************************************
+!!
+!!	ピクセル描画（内部値変更）
+!!
+SUB DrawPixel(%X,%Y,%COLOR,%HOL)
+    CALL SetAttr(%COLOR,0)
+    %S=Left($DN(%Y),%X-1)
+    %E=Right($DN(%Y),32-%X)
+    %C=Right(Left($DN(%Y),%X),1)
+    IF %COLOR<11 THEN                       !!  1～10('0'～'9')
+        $DN(%Y)=%S&(%COLOR-1)&%E
+    ELSE
+        $DN(%Y)=%S&Char(%COLOR-11+65)&%E    !! 11～16('A'～'F')
+    END IF
+END SUB
+
+!!***********************************************************************
+!!
+!!	イメージ作成
+!!
+FUNCTION SaveData(%D,%DN,%H,%V,%TTL,%SX,%SY)
+    %FN=$FN
+    %TL=%TTL
+    %STAT=FALSE
+    IF GetSaveFileName(%FN,%TL)=TRUE THEN
+        JumpStart()
+        CursorDown(1)
+        CursorRight(1)
+        CALL BuildSubString(%D,%DN,%H,%V,%SX,%SY)
+        %LEN=Len(%FN)
+        %DP=FindB(".",%FN,1)
+        IF %DP=0 THEN
+            %FB=%FN&".BMD"
+            %FN=%FN&".WAL"
+        ELSE
+            %FB=Left(%FN,%DP)&"BMD"
+        END IF
+        %GOF=GetOptionFile()
+        %PATH=BreakDownPath(%GOF("ﾏｸﾛ"))
+        %WALL=%PATH("DRIVE")&%PATH("DIRECTORY")&"WALLUTIL.EXE"
+        IF ExistFile(%WALL) THEN
+            Guidance("ファイル内容書き出し中、しばらくお待ち下さい。")
+            Create(2,%FN)
+            IF ErrorCode()=0 THEN
+                LinePrint(2,Len(%D(1)))
+                LinePrint(2,Size(%D))
+                LinePrint(2,%TL)
+                FOR %I=1 TO Size(%D)
+                    LinePrint(2,%D(%I))
+                NEXT
+                Close(2)
+                System(%WALL&" "&%FN&" "&%FB,0)
+                %STAT=TRUE
+            ELSE
+                Beep(0.3)
+                Message("ファイルの書き込みに失敗しました。")
+            END IF
+        ELSE
+            Beep(0.3)
+            Message(%WALL&" が見つかりません。")
+        END IF
+    END IF
+    Guidance("")
+    SaveData=%STAT
+END FUNCTION
+
+!!***********************************************************************
+!!
+!!	格納ファイル名取得（更新許可チェック）
+!!
+FUNCTION GetSaveFileName(%FN,%TTL)
+    CreateDialog(%DIA)
+    LocationDialog(%DIA,1,5,78,2)
+    CreateStaticString(%DIA,"ファイル０",1,1,"ﾌｧｲﾙ名")
+    CreateTextField(   %DIA,"ファイル名",7,1,66,256,%FN,2)
+    CreateStaticString(%DIA,"ファイル１",1,2,"見出し")
+    CreateTextField(   %DIA,"タイトル名",7,2,64,64,%TTL,1)
+    Beep(0.3)
+    Guidance("ファイル名、タイトル名を入力して下さい。")
+    %R=DeleteAfterShowDialog(%DIA)
+    Guidance("")
+    IF %R=NIL THEN
+        GetSaveFileName=FALSE
+        EXIT FUNCTION
+    END IF
+    %FN=%R("ファイル名")
+    IF %FN="" THEN
+        Message("ファイル名が設定されていません。",0)
+        GetSaveFileName=FALSE
+        EXIT FUNCTION
+    END IF
+    %TTL=%R("タイトル名")
+    %STAT=TRUE
+    IF ExistFile(%FN) THEN
+        Beep(0.3)
+        %RET=GuidanceAlert("ファイルを更新していいですか。")
+        IF %RET=2 THEN
+            %STAT=FALSE
+        END IF
+    END IF
+    GetSaveFileName=%STAT
+END FUNCTION
+
+!!**********************************************************************
+!!名前		: Help						       *
+!!種別		: Function					       *
+!!機能概要	: 説明						       *
+!!入力		: なし						       *
+!!出力		: 数値 						       *
+!!作成者        : M.H		                                       *
+!!**********************************************************************
+sub Help()
+        Guidance("しばらくお待ちください。")
+	%i = 1
+	do
+		%ret = HelpMenu($help(%i))
+		if %ret=nil or %ret("b3")=1 then
+			exit do
+		elseif Exist(%ret("b1")) and %ret("b1")=1 then
+			%i = %i - 1
+		elseif Exist(%ret("b2")) and %ret("b2")=1 then
+			%i = %i + 1
+		else
+			exit do
+		end if
+	loop
+        Guidance("")
+end sub
+
+!!**********************************************************************
+!!名前		: HelpMenu					       *
+!!種別		: Function					       *
+!!機能概要	: 説明／実行／終了　選択			       *
+!!入力		: なし						       *
+!!出力		: 数値 						       *
+!!作成者        : M.H		                                       *
+!!**********************************************************************
+function HelpMenu(%help)
+	CreateDialog(%選択)
+	LocationDialog %選択,1,1,78,20
+	CreateStaticString %選択,"title",1,1,"壁紙（ウォールペーパー）：説明"
+
+	%i = 1
+	do
+		if Exist(%help(%i))=false or %help(%i)=NIL then
+			exit do
+		end if
+		CreateStaticString %選択,"str"&%i,1,%i+2,%help(%i)
+		%i = %i + 1
+	loop
+
+	if %help("before")=1 then
+		CreatePushButton %選択,"b1",46,20,"前頁","B/ﾏ",1
+	end if
+	if %help("next")=1 then
+		CreatePushButton %選択,"b2",56,20,"次頁","N/ﾂ",1
+	end if
+	CreatePushButton %選択,"b3",66,20,"説明終了","E/ｵ",1
+	HelpMenu=DeleteAfterShowDialog (%選択)
+end function
+
+sub InitHelp()
+$help(1) = { \\
+" ", \\
+"　本マクロは一太郎Ver.5またはジャストウィンドウVer.2の立ち上がり時に",\\
+"　画面のバックグラウンドとして表示される壁紙（ウォールペーパー）の",\\
+"　パターンを簡易に編集／修正する為のツールです。", \\
+" ", \\
+" ", \\
+"  実行させるとまずパターン編集用のキャンバスとパレット選択ボタン、",\\
+"  ファイル読み込みボタン、ファイル書き出しボタン、終了ボタン、",\\
+"  ヘルプボタンを作成し、入力待ちになります。",\\
+"  " \\
+ }
+$help(1,"before")=0
+$help(1,"next")=1
+
+
+$help(2) = { \\
+"  ",\\
+"  １．描画",\\
+"  ",\\
+"  　　壁紙を作成していく場合は描画したいパレットボタン上にカーソルを",\\
+"  　　合わせ、リターンキーでパレットを選択してからキャンバス上でリターン",\\
+"  　　キーをたたくことにより描画されていきます。" }
+
+$help(2,"before")=1
+$help(2,"next")=1
+
+$help(3) = { \\
+"  ",\\
+"  ２．既存ファイル読み込み",\\
+"  ",\\
+"      ファイル読み込みボタン（読込）にカーソルを合わせ、リターンキー",\\
+"      をたたくことにより既存の壁紙ファイルを選択することになります。",\\
+"      必要なファイルを選択することによりそのファイルが読み込まれます。",\\
+"      読み込んだ壁紙パターンが３２×３２ドットより大きい場合は",\\
+"      そのファイル内のどの部分を編集対象とするかのダイアログボックスが",\\
+"  　　あらわれ入力を求めてきます。",\\
+"    　なお編集対象は３２×３２ドットの大きさ固定となっています。", \\
+"      全体にわたり編集を行いたい場合は、読み込み→編集→書き込みを", \\
+"　　　編集場所を変えて繰り返し行ってください。" }
+$help(3,"before")=1
+$help(3,"next")=1
+
+$help(4) = { \\
+"  ",\\
+"　３．ファイルの書き出し",\\
+"  ",\\
+"　　　ファイル書き出しボタン（書出）にカーソルを合わせ、リターンキー",\\
+"    　をたたくことによりその時編集している画面内容を壁紙ファイルとして",\\
+"　　　セーブすることができます。",\\
+"    　その際ファイル名、ファイルタイトルは以前に読み込んだものから変更する",\\
+"　　　こともできます。",\\
+"    　なおセーブされた壁紙ファイルを画面に反映させるためにはＪＷシェルか",\\
+"　　　ユーティリティの『ｳｫｰﾙﾍﾟｰﾊﾟ』によって行います。" }
+$help(4,"before")=1
+$help(4,"next")=1
+
+$help(5) = { \\
+"  ",\\
+"　４．終了",\\
+"  ",\\
+"    　終了ボタンにカーソルを合わせ、リターンキーをたたくことにより",\\
+"    　現在編集中のパターンを放棄して本マクロを終了します。", }
+$help(5,"before")=1
+$help(5,"next")=1
+
+$help(6) = { \\
+"  ",\\
+"　５．ヘルプ",\\
+"  ",\\
+"    　ヘルプボタン（Help）にカーソルを合わせ、リターンキーをたたくことにより",\\
+"    　今表示しているヘルプ内容をいつでも表示させることができます。", }
+$help(6,"before")=1
+$help(6,"next")=0
+
+end sub
+
+!!**********************************************************************
+!!名前		: OpeningMenu					       *
+!!種別		: Function					       *
+!!機能概要	: 説明／実行／終了　選択			       *
+!!入力		: なし						       *
+!!出力		: 数値 						       *
+!!作成者        : M.H		                                       *
+!!**********************************************************************
+function OpeningMenu()
+	CreateDialog(%選択)
+	LocationDialog %選択,25,9,30,4
+	CreateStaticString %選択,"title",5,1,"壁紙（ウォールペーパー）"
+	CreatePushButton %選択,"button1",2,4,"説明","H/ﾍ",1
+	CreatePushButton %選択,"button2",12,4,"実行","X/ｼ",1
+	CreatePushButton %選択,"button3",22,4,"終了","E/ｵ",1
+	%Menu=DeleteAfterShowDialog (%選択)
+	if %Menu = NIL then                    	
+		Message("マクロを終わります",0)
+		stop
+	end if
+	if %Menu("button1")=1 then
+		%stat=1
+	elseif %Menu("button2")=1 then
+		%stat=2
+	elseif %Menu("button3")=1 then
+		%stat=3
+	end if
+	OpeningMenu=%stat
+end function
+
+!!***********************************************************************
+

@@ -1,0 +1,178 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!! 【マクロ名】（オルガン）
+!! 【見出し】（音楽演奏［ﾃﾞｰﾀは.MUSﾌｧｲﾙ］）
+!! 【ファイル名】（MUSIC.TXT）
+!!
+!! 【タイトル】楽譜に従って音楽を奏でる
+!! 【機能概要】楽譜に相当するデータファイルを読み込み音楽を奏でる
+!! 【入力情報】楽譜に相当するデータファイル名
+!! 【障害状況】特になし
+!! 【記　　事】楽譜の作成方法は、マニュアルを参考してください
+!! 【作 成 者】ゴン
+!! 【作成日付】１９９３年３月５日（金）
+
+!! ＜メイン処理＞
+	call waitcheck
+	$base = 2^(1/12)
+	%GOF = GetOptionFile()
+	%path = BreakDownPath(%GOF("ﾏｸﾛ"))
+	%drive = %path("drive")
+	%dir= %path("directory")
+	Message("楽譜ファイルを指定してください", 0)
+	%path = InputFile(%drive & %dir , "*.mus")
+
+	Open(1, %path, "INPUT")
+	if Missing(1) then
+		Message("指定したファイルは存在しません", 0)
+	else
+		%ErrFlag = 0
+		if Alert("楽譜ファイルの文法チェックを行いますか？") = 1 then
+			Message("しばらくお待ち下さい", 0)
+			filecheck(%ErrFlag) !! 楽譜ファイルの書式チェック
+			Close(1)
+			Open(1, %path, "INPUT")
+		end if
+		if %ErrFlag = 0 then
+			music !! 楽譜ファイルの演奏
+		end if
+		Close(1)
+	end if
+end
+
+!! ＜楽譜ファイルの書式チェック＞
+sub filecheck(%ErrFlag)
+	%sw = 0
+	%ln = 1
+	do
+		LineInput(1, %buf)
+		if Missing(1) then
+			exit do
+		elseif len(%buf) = 1	!! 最後のeofに対処する
+			exit do
+		end if
+		%i = 1
+		do
+			%s = Mid(%buf, %i, 5)
+			if %s = nil then
+				exit do
+			end if
+			if Len(%s) >< 5 then
+				%sw = 1 !! レコード長が５の倍数でない
+				exit do
+			end if
+			if Left(%s, 1) >< "." then
+				%sw = 2 !! 先頭がピリオドでない
+				exit do
+			end if
+			%x = Decimal(Mid(%s, 2, 2)) !! 音程の取り出し
+			%y = Decimal(Mid(%s, 4, 2)) !! 長さの取り出し
+			if %x < 1 then
+				%sw = 3 !! 長さが０
+				exit do
+			end if
+			%i = %i + 5
+		loop
+		if %sw >< 0 then
+			Message("楽譜ファイルの" & Zen(%ln) & "行目がエラーです", 1)
+			%sw = 0
+			%ErrFlag = 1
+		end if
+		%ln = %ln + 1
+	loop
+end sub
+
+!! ＜楽譜ファイルの解析＞
+sub music
+	do
+		LineInput(1, %buf)
+		if Missing(1) then
+			exit do
+		elseif len(%buf) = 1
+			exit do
+		end if
+		%i = 1
+		do
+			%s = Mid(%buf, %i, 5)
+			if %s = nil then
+				exit do
+			end if
+			%x = Decimal(Mid(%s, 2, 2)) !! 音程の取り出し
+			%y = Decimal(Mid(%s, 4, 2)) !! 長さの取り出し
+			if %x <= 50 then
+				call sound(%x, %y)
+			else
+				call nop(%y)
+			end if
+			%i = %i + 5
+		loop
+	loop
+end sub
+
+!! ＜音階を出力する＞
+!!	%level : 音程（０～５０）
+!!       00  02      05  07      0a  0c  0e      11  13     16  18  1a     1d
+!!         01  03  04  06  08  09  0b  0d  0f  10  12  14 15  17  19  1b 1c  1e
+!!               ※１２＊ｎ＋４が｢ド｣の音です
+!!	%time : 出力する時間（０．１秒単位）
+sub sound(%level, %time)
+	Beep(0.1 * %time, 207.65 * $base ^ %level)
+end sub
+
+!! ＜休止＞
+sub nop(%time)
+	for %i = 0 to %time
+		for %j = 0 to $waitmax
+			%w1 = Right(thistime, 2)
+			if %w1 >< %w1 then
+				exit for
+			end if
+		next
+	next
+end sub
+
+!! ＜休止の基準となる時間を求める＞
+sub waitcheck
+	%w1 = Right(thistime, 2)
+	do
+		%w2 = Right(thistime, 2)
+		if %w1 >< %w2 then
+			exit do
+		end if
+	loop
+	for $waitmax = 1 to 30000
+		%w1 = Right(thistime, 2)
+		if %w1 >< %w2 then
+			exit for
+		end if
+	next
+	$waitmax = int($waitmax / 20)
+end sub
+

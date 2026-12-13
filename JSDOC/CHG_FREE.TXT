@@ -1,0 +1,122 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■マクロ名（自由サイズ文字）                                  ■
+!!■見出し（自由サイズコピー）　				■
+!!■ファイル名（CHG_FREE.TXT）                                  ■
+!!■								■
+!!■	自由サイズ文字参照　文字変更				■
+!!■		          				Y.T     ■
+!!■	概要：							■
+!!■		指定した自由サイズの文字の"ポイント数"と"書体"	■
+!!■		を参照して、範囲指定した文字列に変更を行う　　	■
+!!■		　・ポイント数は変更可能			■
+!!■		　・書体参照　する／しない　を選択 	 	■
+!!■								■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+!!start
+	ErrorBreakMode(0,0,0)
+	変更処理
+end
+!!
+!!■■サイズ取得＆変更実行■■
+sub 変更処理
+
+	%list1 = {{"する","Y/ﾊ"}, {"しない", "N/ｲ"}}
+  do
+	Guidance "参照文字を指定してください"
+	MoveCursor?		!!リターンキーでのみ確定（マウス不可）
+!!
+	%Err = ErrorCode()
+	if %Err <> 0 then 
+		Message("マクロの実行を中断します",0)
+		Message("なにかキーを押してください",1)
+		stop
+	end if
+	PointingMode
+	Pointing
+	Guidance ""
+	%size = GetCharacterSize
+	if %size <> 6  then
+		Message "自由サイズの文字を指定してください",1
+	else
+		exit do
+	end if
+  loop
+
+	%point = GetCharacterPoint 		!!ポイント数の取得
+	%fontno = GetFont                       !!書体の取得
+do
+	CreateDialog $input
+	LocationDialog $input, 1, 3,, 2
+
+	CreateFloatingField $input, "cont1", 23, 1,%point
+	SetControlTitle $input, "cont1", 1, 1, "ｻｲｽﾞ"
+	CreateStaticString $input,"cont2",15,1,"ﾎﾟｲﾝﾄ数"
+	CreateStaticString $input,"cont3",45,1,"( 5.0 ～ 250.0 )"
+	CreateRadioButton $input,"cont4",15,2,%list1
+	SetControlTitle $input,"cont4",1,2,"書体参照"
+
+	%dia1 = DeleteAfterShowDialog($input)
+!!
+	%Err = ErrorCode()
+	if %Err <> 0 then 
+		Message("マクロの実行を中断します",0)
+		Message("なにかキーを押してください",1)
+		stop
+	end if
+	%set_p  = %dia1("cont1")
+	%refer = %dia1("cont4")
+
+	if %set_p < 5.0  OR %set_p > 250.0 then
+		Message "ポイント数を範囲内で正しく設定してください",1
+	else
+		exit do
+        end if
+loop
+	CancelMode
+	Range?
+!!
+	%Err = ErrorCode()
+	if %Err <> 0 then 
+		Message("マクロの実行を中断します",0)
+		Message("なにかキーを押してください",1)
+		stop
+	end if
+
+	CharacterSize  %size,%set_p
+	if %refer = 1 then
+		ReviveAdvancedRange()
+		Font %fontno
+	end if
+end sub
+
+

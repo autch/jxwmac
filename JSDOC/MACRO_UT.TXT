@@ -1,0 +1,904 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!マクロ名（マクロユーティリティ）　            ； 登録時のマクロ名   !!
+!!見出し（マクロ登録・保存・コピー）　      　　； 登録時の見出し     !!
+!!ファイル名（MACRO_UT.TXT）　　　　　　　  　　； テキストファイル   !!
+!!                                 1993/03/24                         !!
+!!                         　　　　　   by Watok                      !!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+
+!!機能の選択
+ErrorBreakMode 0,0,0　　　　　!!ＥＳＣキーでエラーにしない
+
+変数初期化()
+
+do
+Guidance "テキストファイルが多い場合は（一括）、少ない場合は（選択）が便利です。"
+CommandGuidance ""
+
+$run_macro=SelectListBox($sel,$mes)
+Guidance ""
+select case $run_macro
+	case 1
+ 		マクロ一括登録 
+	case 2
+ 		マクロ確認登録 
+	case 3
+ 		マクロストア 
+	case 4
+		マクロ間コピー
+	case 5
+		説明
+	case else
+		Message "マクロユーティリティを終了します。",0
+		Guidance ""
+		stop
+end select
+loop
+
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!サブルーティン　変数初期化　　　　　　　　　　　　　　　!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+sub 変数初期化()
+InitHelp
+$sel=\\
+{"テキストファイル　　　→ 　文書・システムマクロ（ディレクトリ一括）",\\
+ "テキストファイル　　　→ 　文書・システムマクロ（ファイル逐一選択）",\\
+ "文書・システムマクロ　→ 　テキストファイル",\\
+ "文書マクロ　　　　 　←→　システムマクロ",\\
+ "＊＊＊＊＊＊＊＊＊＜マクロユーティリティの説明＞＊＊＊＊＊＊＊＊＊＊"}
+
+$mes="機能を選択してください。 ESC:終了"
+$種別={"ｼｽﾃﾑﾏｸﾛ","文書ﾏｸﾛ"}
+$コピー種別={"文書マクロ    　→　システムマクロ",\\
+　　　　　　 "システムマクロ　→　文書マクロ"}
+$sel_mes1={{"実行する","Y/ﾊ"},{"中止する","N/ｲ"}}
+$ファイルオプション=getfiledisplayformat()
+$sel_mes2={"システムマクロ（マクロシステムファイルに記憶されます）",\\
+	   "文書マクロ    （現在作成中の文書に記憶されます）"}
+$sel_mes3="マクロ種別を入力してください。 ESC:終了"
+$sel_mes4={"確認モード　　：一覧を表示し、登録するものを一覧から選択します。",\\
+	   "おまかせモード：マクロ名を登録しているものだけ登録します。"}
+$sel_mes5={"確認モード　　：一覧を表示し、コピーするものを一覧から選択します。",\\
+	   "おまかせモード：全マクロのコピーを行います。"}
+$sel_mes6={"システムマクロ　　　→  テキストファイル",\\
+	   "編集中の文書マクロ　→  テキストファイル"}
+$sel_mes7={"確認モード　　：一覧を表示し、保存するものを一覧から選択します。",\\
+	   "おまかせモード：全マクロの保存を行います。"}
+$select_file="登録マクロ"
+
+end sub
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!サブルーティン　変数初期化　終了　　　　　　　　　　　　!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!サブルーティン　マクロ一括登録　　　　　　　　　　　　　!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+sub マクロ一括登録()
+
+$マクロ種別=SelectListBox($sel_mes2,$sel_mes3)
+if $マクロ種別=nil then
+	exit sub
+end if
+
+!!登録するディレクトリを選択
+CommandGuidance "登録するディレクトリを選択してください。"
+Guidance "ディレクトリ選択"
+$dir_now=$ファイルオプション("ディレクトリ指定")
+$dir_select=InputDirectory($dir_now)
+if $dir_select=NIL then
+	exit sub
+end if
+if len($dir_select)>3
+	%dir_select=leftb($dir_select,len($dir_select)-1)
+end if
+$file_list=GetFileList(%dir_select)
+$file_no=Size($file_list)
+if $file_no=0 then
+	Message "ディレクトリ内にファイルがありません。",0
+	exit sub
+end if
+CommandGuidance ""
+Guidance ""
+!!マクロ内の情報取得及び登録確認
+Message "対象ファイルが"&Zen($file_no)&"あります。"
+$登録モード=SelectListBox($sel_mes4,"どちらか選択ください。")
+if $登録モード=NIL then
+	exit sub
+end if
+if $登録モード<>2 then
+!!確認モード
+Guidance "情報を把握中です。しばらくお待ち下さい。"
+for %i=1 to $file_no
+	%file_list(%i)=$dir_select&$file_list(%i)
+	$macro_information(%i)=get_macro_info(%file_list(%i))
+	%output(%i)=get_output($file_list(%i),$macro_information(%i))
+	Commandguidance zen($file_no-%i+1)&"／"&zen($file_no)
+next
+%header(1)="ディレクトリ "&$dir_select&" 内のファイル一覧"
+%header(2)="【ファイル名】【登録マクロ名】      　　　　　【見出し】"
+
+%check=touroku($file_no,%output,%header)	
+if %check=NIL then
+	exit sub
+end if
+CommandGuidance ""
+!!マクロの登録
+for %i=1 to $file_no
+	if %check(%i)=1 then
+		%macro=$macro_information(%i,"マクロ名")
+		%midashi=$macro_information(%i,"見出し")
+		if %macro=NIL then
+			Message $file_list(%i)&" のマクロ名が登録されていません。",0
+			Guidance $file_list(%i)&" のマクロ名、見出しを入力してください。"
+			CreateDialog %登録確認Ｐ(%i)
+			LocationDialog %登録確認Ｐ(%i),18,3,44,4 
+			CreateStaticString %登録確認Ｐ(%i),"S1",3,1,"マクロ名を入力してください（省略不可）"
+			CreateStaticString %登録確認Ｐ(%i),"S2",3,3,"見出しを入力してください（省略可）"
+			CreateTextField(%登録確認Ｐ(%i),"マクロ名",3,2,31,34)
+			CreateTextField(%登録確認Ｐ(%i),"見出し",3,4,31,34)
+			%登録確認入力(%i)=DeleteAfterShowDialog(%登録確認Ｐ(%i))
+
+			%macro=%登録確認入力(%i,"マクロ名")
+			%midashi=%登録確認入力(%i,"見出し")
+			Guidance ""
+		end if	
+		Guidance "現在「"&$file_list(%i)&"」を登録中"
+		addmacro %file_list(%i),%macro,%midashi,$マクロ種別
+		%err=Errorcode
+		if %err<>0 then
+			Chombo(%err,%macro,$file_list(%i))
+		end if
+	end if
+next
+Message "登録終了",0
+else
+!!おまかせモード
+Guidance "しばらくお待ちください。"
+for %i=1 to $file_no
+	%file_name=$dir_select&$file_list(%i)
+	%macro_information=get_macro_info(%file_name)
+	%macro=%macro_information("マクロ名")
+	%midashi=%macro_information("見出し")
+	if %macro<>NIL then
+		Guidance "現在「"&$file_list(%i)&"」を登録中"
+		%tmp=$file_no-%i+1
+		CommandGuidance zen(%tmp)&"／"&zen($file_no)
+		addmacro %file_name,%macro,%midashi,$マクロ種別
+		%err=Errorcode
+		if %err<>0 then
+			Chombo(%err,%macro,$file_list(%i))
+		end if
+	end if
+next
+Message "登録終了",0
+end if
+
+end sub
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!サブルーティン　マクロ一括登録　終了　　　　　　　　　　!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!サブルーティン　マクロ確認登録　　　　　　　　　　　　　!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+sub マクロ確認登録
+
+$マクロ種別=SelectListBox($sel_mes2,$sel_mes3)
+
+if $マクロ種別=nil then
+	exit sub
+end if
+
+Guidance "複数指定可、あとで他のファイルを選択できます。"
+$file_no=1				!!登録するファイルの数カウント
+$dir_now=$ファイルオプション("ディレクトリ指定")
+do
+CommandGuidance "登録したいマクロファイルを選択してください。"
+	$ﾌｧｲﾙﾌﾙﾊﾟｽ名($file_no)=inputfile($dir_now,"*.*")
+	if $ﾌｧｲﾙﾌﾙﾊﾟｽ名($file_no)=nil then
+		guidance ""
+		commandguidance ""
+		exit sub
+	end if
+	call 重複チェック(1)　               
+	if $choufuku=1 then
+		Message "登録ファイルが重複しています。再入力下さい。"
+		$choufuku=0
+		continue do
+	end if
+CommandGuidance ""
+!!ドライブ、ディレクトリ、ファイル名の配列化
+$file_name=BreakDownPath($ﾌｧｲﾙﾌﾙﾊﾟｽ名($file_no))
+$select_file=$select_file&"  "&$file_name("FILE")
+guidance $select_file        !!ガイダンスラインにファイル名を表示
+!!マクロ登録情報の採取
+	$macro_information=get_macro_info($ﾌｧｲﾙﾌﾙﾊﾟｽ名($file_no))
+
+CreateDialog %登録確認Ｐ($file_no)
+LocationDialog %登録確認Ｐ($file_no),18,3,44,4 
+CreateStaticString %登録確認Ｐ($file_no),"S1",3,1,"マクロ名を入力してください（省略不可）"
+CreateStaticString %登録確認Ｐ($file_no),"S2",3,3,"見出しを入力してください（省略可）"
+CreateTextField(%登録確認Ｐ($file_no),"マクロ名",3,2,31,34,$macro_information("マクロ名"))
+CreateTextField(%登録確認Ｐ($file_no),"見出し",3,4,31,34,$macro_information("見出し"))
+	
+%登録確認($file_no)=DeleteAfterShowDialog(%登録確認Ｐ($file_no))
+if %登録確認(%file_no)=NIL then
+	exit sub
+end if
+	$next_input=Alert("他のファイルも指定しますか",1)
+	if $next_input<>1 then
+		exit do
+	end if
+
+	$dir_now=$file_name("DRIVE")&$file_name("DIRECTORY")
+	$file_no=$file_no+1
+loop
+
+CommandGuidance ""
+
+if $file_no>1 then
+	$返答=Alert($file_name("FILE")&"＆他"&zen($file_no-1)&"つを "&$種別($マクロ種別)&" として登録します",1)
+else
+	$返答=Alert($file_name("FILE")&"を "&$種別($マクロ種別)&" として登録します",1)
+end if
+	
+if $返答 <> 1 then
+	exit sub
+end if
+!!マクロの登録
+for %count=1 to $file_no
+	%file_name= $ﾌｧｲﾙﾌﾙﾊﾟｽ名(%count)
+	%macro=%登録確認(%count,"マクロ名")
+	%midasi=%登録確認(%count,"見出し")
+	addmacro %file_name,%macro,%midasi,$マクロ種別
+		%err=Errorcode
+		if %err<>0 then
+			$file_name=BreakDownPath(%file_name)
+			Chombo(%err,%macro,$file_name("FILE"))
+		end if
+next
+
+Message "登録終了",0
+
+end sub
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!サブルーティン　マクロ確認登録 　終了　　   　　　　　　!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!サブルーティン　マクロ間コピー　　　　 　   　　　　　　!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+sub マクロ間コピー()
+
+$マクロ種別=SelectListBox($コピー種別,"いずれかを選択してください ESC:終了")
+if $マクロ種別=nil then
+	exit sub
+end if
+$file_list=GetMacroList(3-$マクロ種別)
+$file_no=Size($file_list)
+if $file_no=0 then
+	Message "マクロがありません。" 
+	exit sub
+end if
+
+!!マクロ内の情報取得及び登録確認
+CommandGuidance ""
+Message "対象マクロが"&Zen($file_no)&"あります。"
+$登録モード=SelectListBox($sel_mes5,"どちらか選択ください")
+if $登録モード=NIL then
+	exit sub
+end if
+if $登録モード<>2 then
+!!確認モード
+Guidance "情報を把握中です。しばらくお待ち下さい。"
+for %i=1 to $file_no
+	%macrotag(%i)=GetMacroTag(3-$マクロ種別,%i)
+	%output(%i)=get_output1(%macrotag(%i))
+	Commandguidance zen($file_no-%i+1)&"／"&zen($file_no)
+next	
+%header(1)="登録マクロ一覧"
+%header(2)="  【登録マクロ名】                 【見出し】   "
+%check=touroku($file_no,%output,%header)
+if %check=NIL then
+	exit sub
+end if
+!!マクロの登録
+for %i=$file_no to 1 step -1
+	if %check(%i)=1 then
+		Guidance "現在「"&%macrotag(%i,"マクロ名")&"」をコピー中"
+		CommandGuidance zen(%i)&"／"&zen($file_no)
+		DuplicateMacro(%macrotag(%i,"マクロ名"),3-$マクロ種別,\\
+			      ,%macrotag(%i,"見出し"),$マクロ種別)
+		%err=Errorcode
+		if %err<>0 then
+			Chombo(%err,$file_list(%i),)
+		end if
+	end if
+next
+
+Message "登録終了",0
+else
+!!おまかせモード
+Guidance "しばらくお待ちください。"
+for %i=$file_no to 1 step -1
+	%file_name=$file_list(%i)
+	Guidance "現在「"&%file_name&"」をコピー中"
+	CommandGuidance zen(%i)&"／"&zen($file_no)
+	%macrotag=GetMacroTag(3-$マクロ種別,%i)
+	%midashi=%macrotag("見出し")
+	DuplicateMacro(%file_name,3-$マクロ種別,,%midashi,$マクロ種別)
+		%err=Errorcode
+		if %err<>0 then
+			Chombo(%err,%file_name,)
+		end if
+next
+Message "登録終了",0
+end if
+end sub
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!サブルーティン　マクロ間コピー　終了　　　　　　　　　　!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!サブルーティン　マクロストア　　　　　　　　　　　　　　!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+sub マクロストア
+	
+$マクロ種別=SelectListBox($sel_mes6,$sel_mes3)
+
+if $マクロ種別=nil then
+	exit sub
+end if
+$file_no=CountMacros($マクロ種別)
+if $file_no=0 then
+	Message "マクロが登録されていません。",0
+	exit sub
+end if
+!!マクロを保存するディレクトリを選択
+CommandGuidance "テキストを保存するディレクトリを選択してください"
+Guidance "ディレクトリ選択"
+$dir_now=$ファイルオプション("ディレクトリ指定")
+$dir_select=InputDirectory($dir_now)
+if $dir_select=NIL then
+	exit sub
+end if
+!!指定のディレクトリがなかったら作成
+%dir=left($dir_select,len($dir_select)-1)  !! 文字列最後の'\'を取る
+if existfile(%dir)=FALSE then      
+	Message "ディレクトリ "&%dir&" をつくります。",0
+	MakeDirectory(%dir)
+end if
+commandguidance ""
+guidance ""
+!!マクロ登録数の取得
+Message "対象マクロが"&Zen($file_no)&"あります。"
+CommandGuidance ""
+$登録モード=SelectListBox($sel_mes7,"どちらか選択ください")
+if $登録モード=NIL then
+	exit sub
+end if
+Guidance "情報を把握中です。しばらくお待ち下さい"
+for %i=1 to $file_no
+	%macrotag(%i)=GetMacroTag($マクロ種別,%i)
+	%output(%i)=get_output1(%macrotag(%i))
+	Commandguidance zen($file_no-%i+1)&"／"&zen($file_no)
+next
+!!確認モード
+if $登録モード=1 then
+%header(1)="登録マクロ一覧"
+%header(2)="  【登録マクロ名】                 【見出し】   "
+!!マクロ名、見出しの取得
+%check=touroku($file_no,%output,%header)
+if %check=NIL then
+	exit sub
+end if
+end if
+for %i=$file_no to 1 step -1
+   %file_name(%i)="未選択"
+	if $登録モード=1 then
+		if %check(%i)=0 then
+			continue for
+		end if
+	end if
+	!!マクロを仮ファイルに保存
+	%tmpfile=$dir_select&"tmpmacro.txt"
+	Guidance "現在「"&%macrotag(%i,"マクロ名")&"」を保存中"
+	CommandGuidance zen(%i)&"／"&zen($file_no)
+	StoreMacro(%tmpfile,%macrotag(%i,"マクロ名"),$マクロ種別)
+		%err=Errorcode
+		if %err<>0 then
+			Chombo(%err,%macrotag(%i,"マクロ名"),)
+		end if
+
+	!!テキスト内の情報を取得
+	%tmp=get_macro_info(%tmpfile)
+	%file_name(%i)=Upper(%tmp("ファイル名"))
+	!!ファイル名が登録してあればその名前を、なければ登録順に macro___.txtとする
+	if %file_name(%i)<>NIL then
+   		for %j=%i+1 to $file_no
+      			if %file_name(%i)=%file_name(%j) then
+      			%file_name(%j)="未保存"
+      		end if
+   		next
+		%filename=$dir_select&%file_name(%i)
+	else
+		%noname=%noname+1
+		%file_name(%i)="MACRO"&%i&".TXT"
+		%filename=$dir_select&%file_name(%i)
+	end if
+	!!仮ファイル名を変更する
+	!!同名のファイルがあったら削除
+	if ExistFile(%filename)=TRUE then
+		deletefile(%filename)
+	end if	
+	Movefile(%tmpfile,%filename)
+next
+!!仮ファイルの削除
+deletefile(%tmpfile)
+!!保存マクロリストの作成
+Guidance "マクロ一覧リスト（ＭＡＣＮＡＭＥ．ＬＳＴ）を作成中です。"
+CommandGuidance ""
+%macrolist=$dir_select&"macname.lst"
+Create 1,%macrolist
+%header="マクロ一覧リスト　　　　　　         　               　　"&thisdate()&"  "&thistime()
+lineprint 1,%header
+lineprint 1,""
+%header="No. <ファイル名><登録マクロ名>                　<見出し>"
+lineprint 1,%header
+for %i=1 to $file_no
+	%buf=repeat(" ",3-len(%i))&%i
+	%buf=%buf&get_output(%file_name(%i),%macrotag(%i))
+	lineprint 1,%buf
+next
+close 1
+guidance ""
+if %noname>0 then
+	Message "ファイル名が登録されていないマクロが"&zen(%noname)&"ありました。"
+end if
+end sub
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!サブルーティン　マクロストア　終了　　　　　　　　　　　!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!サブルーティンから呼ぶサブルーティン集　　　　　　　　　!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+!!入力が重複していないかチェック
+sub 重複チェック(%shubetsu)
+	if $file_no=1 then
+		$choufuku=0
+		exit sub
+	end if
+	for %count=1 to $file_no-1
+		if $ﾌｧｲﾙﾌﾙﾊﾟｽ名(%count)=$ﾌｧｲﾙﾌﾙﾊﾟｽ名($file_no) then 
+			$choufuku=1
+			exit sub
+		end if
+	if %shubetsu=1 then
+		continue for
+	end if
+	if $マクロ名(%count)=$マクロ名($file_no) then
+			$choufuku=2
+			exit sub
+		end if
+	next
+	$choufuku=0
+end sub
+
+!!マクロファイルに登録されたマクロ名と見出しを得る
+function get_macro_info(%macro_file)
+	Open(1,%macro_file,"INPUT")
+		if(ErrorCode<>0) then
+			Message(%macro_file&"がオープンできません。")
+			stop
+		end if		
+	%macro_info("マクロ名")=NIL
+	%macro_info("見出し")=NIL
+	%macro_info("ファイル名")=NIL
+	%flag_macro=0
+	%flag_midashi=0
+	%flag_file=0
+
+	for %i=1 to 40
+	if Missing(1)=TRUE then
+		continue for
+	end if
+	LineInput(1,%buff)
+	%line=%buff
+	%buff=Han(%buff)
+	%buff=Upper(%buff)
+	if %flag_macro=0 then
+		if find("ﾏｸﾛ名",%buff)+find("MACRONAME",%buff) >0 then
+			%macro_info("マクロ名")=get_str(%line)
+			%flag_macro=1
+		end if
+	end if
+	if %flag_midashi=0 then	
+		if find("見出し",%buff)+find("TITLE",%buff)>0 then
+			%macro_info("見出し")=get_str(%line)
+			%flag_midashi=1
+		end if
+	end if
+	if %flag_file=0 then	
+		if find("ﾌｧｲﾙ名",%buff)+find("FILENAME",%buff)>0 then
+			%macro_info("ファイル名")=get_str(%line)
+			%flag_file=1
+		end if
+	end if
+	if %flag_macro+%flag_midashi+%flag_file=3 then
+		exit for
+	end if
+	next
+	close(1)
+	get_macro_info=%macro_info
+end function
+
+!!(   )で囲まれた文字列を得る
+function get_str(%str)
+	!!"("の位置を得る
+	%start=find("(",%str,1)+find("（",%str,1)
+    !!見つからない場合は空文字列を返す
+	if %start=0 then
+		%str_ret=NIL
+		get_str=%str_ret
+		exit function
+	end if
+	
+	!!">"の位置を得る
+	%last=find(")",%str,1)+find("）",%str,1)
+    
+	!!見つからない場合または()ないに文字がない場合は空文字列を返す
+	if (%last=0)or(%last-%start<2) then
+		%str_ret=NIL
+		get_str=%str_ret
+		exit function
+	end if
+	
+	!!%start+1から%last-1までの文字列を得る
+	%str_ret=mid(%str,%start+1,%last-%start-1)
+	if lenb(%str_ret)>31 then
+		%str_ret=midb(%str_ret,1,31)
+	end if
+        get_str=%str_ret
+end function
+		
+!!一括登録の際のマクロの内容表示項目を得る
+function get_output(%file_name,%file_information)
+	%str=" "&%file_name&repeat(" ",13-lenb(%file_name))
+	%tmp=%file_information("マクロ名")
+	%str=%str&%tmp&repeat(" ",31-lenb(%tmp))
+	%tmp=%file_information("見出し")
+	%str=%str&%tmp&repeat(" ",31-lenb(%tmp))
+	get_output=%str
+end function
+	
+!!マクロ間コピーの際のマクロの内容表示項目を得る
+function get_output1(%macrotag)
+	%tmp=%macrotag("マクロ名")
+	%str=" "&%tmp&repeat(" ",32-lenb(%tmp))
+	%tmp=%macrotag("見出し")
+	%str=%str&%tmp&repeat(" ",32-lenb(%tmp))
+	get_output1=%str
+end function
+
+!!説明表示
+sub 説明
+!!強制的に２５行モードに移行
+$env=GetJWEnvironment
+if CRTTextHeight>30 then
+	JWEnvironment(1)
+end if
+if CRTTextHeight<21 then
+	JWEnvironment(2)
+end if
+
+	%i = 1
+	do	
+	CreateDialog(%選択)
+	LocationDialog %選択,1,1,78,21
+	CreateStaticString %選択,"title",1,1,"　      　　　　＊＊＊マクロユーティリティ内容説明＊＊＊"
+	%j=1
+	do
+	if Exist($help(%i,%j))=FALSE or $help(%i,%j)=NIL then
+		exit do
+	end if
+	CreateStaticString %選択,"str"&%j,1,%j+2,$help(%i,%j)
+	%j=%j+1
+	loop
+
+	if $help(%i,"before")=1 then
+		CreatePushButton %選択,"b1",46,21,"前頁","B/ﾏ",1
+	end if
+	if $help(%i,"next")=1 then
+		CreatePushButton %選択,"b2",56,21,"次頁","N/ﾂ",1
+	end if
+	CreatePushButton %選択,"b3",66,21,"説明終了","E/ｵ",1
+	%ans=DeleteAfterShowDialog (%選択)
+	if %ans=NIL then
+		exit do
+	end if
+	if %ans("b3")=1 then
+		exit do
+	end if
+	if $help(%i,"before")=1 then
+		if %ans("b1")=1 then
+			%i=%i-1
+			continue do
+		end if
+	end if
+	if $help(%i,"next")=1 then
+		if %ans("b2")=1 then
+			%i=%i+1
+		end if
+	end if
+	loop
+	JWEnvironment($env)
+end sub
+
+!!説明表示用データ採取
+sub InitHelp()
+$help(1) = { \\
+"このプログラムはマクロの保守を行うユーティリティです。",\\
+"次ページ以降の機能を備えています。"}
+$help(1,"before")=0
+$help(1,"next")=1
+
+$help(2)={ \\
+"＜機能１＞「テキストファイル 　→　文書・システムマクロ」",\\
+"    一太郎または他のエディターで作ったテキスト形式のファイルをマクロとして",\\
+"    登録する機能です。",\\
+"　　ファイル選択の方法として、サブディレクトリ内のテキストを一括して登録す",\\
+"    る（ディレクトリ一括）、ファイルを一つ一つ選択する（ファイル逐一選択）",\\
+"    の２種類を用意しています。登録予定のテキストファイルが多い場合（４，５",\\
+"    以上）は前者を、少ない場合は後者を選択すると便利です。",\\
+"    （ディレクトリ一括）を選択した場合は、指定ディレクトリ内のファイル数を",\\
+"    表示しますので、登録のモード（確認　or おまかせ）を選択します。",\\
+"    確認モードは、登録するファイルを指定する必要があるため、多少手間がかか",\\
+"    りますが、余計なマクロを登録する無駄が省けます。ディレクトリ内に必要な",\\
+"    マクロしかないことが、あらかじめ分かっていれば、おまかせモードを使うこ",\\
+"    とをおすすめします。",\\
+"    登録の際の、マクロ名、見出しは後述の規則でスクリプト内に登録してあれば、",\\
+"    ユーティリティが自動的に認識します。"}
+$help(2,"before")=1
+$help(2,"next")=1
+
+$help(3)={\\
+"＜機能２＞「文書・システムマクロ　→　テキストファイル」",\\
+"    機能１の全く逆で、マクロからテキスト形式のファイルを取り出す機能です。",\\
+"    ただし、機能１の（逐一選択）の方法は用意していません。",\\
+"    機能１と同様に、マクロの登録数が表示された後、保存のモードを選択してく",\\
+"    ださい。",\\
+"  　指定したディレクトリ（新しいディレクトリも作成できます）内に、マクロを",\\
+"    テキスト形式で保存します。",\\
+" 　 保存の際のファイル名は、後述の規則でスクリプト内に登録されていれば、そ",\\
+"    の名前を使って、登録されていなければ、 MACRO___.TXT（___にはマクロ内に",\\
+"    登録されていた順番が入ります。）の名前で保存されます。",\\
+"  　もし同じファイル名で複数のマクロが登録されていた場合は、最も登録が新し",\\
+"    いマクロが、優先的に保存されます。",\\
+"  　また、同ディレクトリにマクロ情報ファイル　MACNAME.LST をつくりますので",\\
+"    参考にしてください。（MACNAME.LSTに関しては後述）"}
+$help(3,"before")=1
+$help(3,"next")=1
+
+$help(4)={\\
+"＜機能３＞「文書マクロ　←→　システムマクロ」",\\
+"    文書マクロ、システムマクロ間のコピーを行います。",\\
+"    ただし、機能１の（逐一選択）の方法は用意していません。",\\
+"    機能１と同様に、マクロの登録数が表示された後、登録のモードを選択してく",\\
+"    ださい。"}
+$help(4,"before")=1
+$help(4,"next")=1
+
+$help(5)={\\
+"＜登録時のマクロ名と見出し及びファイル名について（その１）＞",\\
+"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",\\
+"!!マクロ名（マクロユーティリティ）　            ； 登録時のマクロ名   !!",\\
+"!!見出し（マクロ登録用マクロ）　            　　； 登録時の見出し     !!",\\
+"!!ファイル名（MACRO_UT.TXT）　　　　　　　  　　； テキストファイル   !!",\\
+"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",\\
+"　このユーティリティは、上記例のように、ヘッダ（テキストの頭から４０行まで",\\
+"  の任意の行とします）の注釈行中の",\\
+"　・マクロ名　（）のかっこ内を登録時のマクロ名と",\\
+"　・見出し　　（）のかっこ内を登録時の見出しと",\\
+"　・ファイル名（）のかっこ内を文書、システムマクロ→テキストファイル",\\
+"                              変換時のファイル名と",\\
+"　認識します。"}
+$help(5,"before")=1
+$help(5,"next")=1
+
+$help(6)={\\
+"＜登録時のマクロ名と見出し及びファイル名について（その２）＞",\\
+"　・ファイル名のロジックチェックは行っていませんので、注意してください。",\\
+"　・複数の文がある場合には、最初の文が有効です。",\\
+"　・情報取得時間を短くするため、なるべく頭の部分に記述してください。",\\
+"  ・マクロ名、見出し、ファイル名の識別ヘッダは英語でも記述可能です。",\\
+"　　　　　　　　　マクロ名　　or macroname",\\
+"　　　　　　　　　見出し　　　or title",\\
+"　　　　　　　　　ファイル名　or filename ",\\
+"  ・識別ヘッダと同じ行にある（　）で囲まれた文字列を認識します。",\\
+"　・半角、全角、大文字、小文字の混在可とします。",\\
+"    （ﾏｸﾛ名でもマクロ名でもマｸﾛ名でも可です。）",\\
+"  ・下記例の場合でも十分認識できます。",\\
+"          　ｍaCroｎaME  　　　　　　　 (これは例です）",\\
+"     ↑　　　　　↑　　　　　　　↑　　　　　　　　　↑",\\
+"   空白可     全角、半角      ここの空白       かっこも全角、半角",\\
+"            大小文字混在可    もＯＫ           を問いません",\\
+"  　蛇足ながら、マクロ名等に（　）を使うと当然違った文字列を認識します。"}
+$help(6,"before")=1
+$help(6,"next")=1
+
+$help(7)={\\
+"＜MACNAME.LSTの例＞",\\
+"マクロ一覧リスト　　　　　　           　             1993/04/12  15:18:37",\\
+"No.<ファイル名><登録マクロ名>                　<見出し>",\\
+" 1 MACRO1.TXT   段落書式（タイトル１）                                    ",\\
+" 2 INTRO.TXT    マクロ紹介（ＮＥＷ）           まず最初に実行して下さい   ",\\
+" 3 MEISI.TXT    名刺管理                       名刺管理用簡易データベース ",\\
+" 4 MKTABLE2.TXT 罫表作成                       罫線で表を作成する         ",\\
+" 5 未選択       画面設定                       画面モードを設定する       ",\\
+" 6 未選択       マクロユーティリティ           マクロ登録用マクロ         ",\\
+" 7 未選択       複数保存                       複数ディレクトリ保存       ",\\
+" 8 未保存　     マクロ紹介（ＯＬＤ）           まず最初に実行して下さい　 ",\\
+"　",\\
+"　上記例において、ファイル名が「未選択」のものは、保存を選択しなかったこと",\\
+"  を、「未登録」のものは、同じファイル名の最新の版(No.2)があったため、保存",\\
+"  しなかったことを示します。また　No.1　の段落書式（タイトル１）は、ファイ",\\
+"  ル名の登録がなかったため、登録順の名前で保存したことを示ししています。",\\
+"  "}
+$help(7,"before")=1
+$help(7,"next")=0
+
+end sub
+
+!!エラー時の処理
+sub Chombo(%err,%macro,%file)
+	select case %err
+		case 2
+  			Message "作業領域が足りません！！"
+			Message %macro&" "&%file&" が処理できませんでした！！",0
+  			Message "処理を中断します！！",0
+		 	Guidance ""   
+			stop
+		case 215
+			if %macro=NIL then
+				Message "マクロ名が入力されていません！！",0
+			else
+				Message "ファイル名が不当です！！",0
+			end if
+		case 2052
+			Message "同じ名前のマクロがすでに登録してあります！！",0
+		case else
+			Message "予定外のエラーです！！"
+	end select			
+	Message %macro&" "&%file&" が処理できませんでした！！",0
+	Guidance ""
+end sub			
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!サブルーティンから呼ぶサブルーティン集　　終了　　　　　!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+!!登録チェック
+function touroku(%no,%output,%header)
+	%pl=(%no-1) div 10 + 1
+	%p=1
+	for %i=1 to %no
+		%cb(%i)="cb"&%i
+		%check1(%i)=0
+	next
+	
+	%i=1
+	do
+		%pos=(%i-1) mod 10
+		if %pos=0 then
+			%start=%i
+			CreateDialog %check
+			LocationDialog %check,1,3,78,15
+			CreateStaticString %check,"s1",1,1,%header(1)
+			CreateStaticLine %check,"l1",1,2,78,2
+			CreateStaticString %check,"s2",1,3,%header(2)
+		end if
+		CreateCheckbox %check,%cb(%i),1,%pos+4,%output(%i),%check1(%i)
+		if %pos = 9 or %i=%no then
+			CreateStaticLine %check,"l2",1,14,78,14
+			select case %i
+				case 10
+				CreateRadioButton %check,"r",44,15,{\\
+						{"次項","N/ﾂ"},\\
+						{"選択終了","E/ｵ"}}
+				%page=1
+				case %no
+				if %no>10 then
+				CreateRadioButton %check,"r",44,15,{\\
+						{"前項","B/ﾏ"},\\
+						{"選択終了","E/ｵ"}},,2
+				%page=2
+				else
+				%page=0
+				end if
+				case else
+				CreateRadioButton %check,"r",44,15,{\\
+						{"次項","N/ﾂ"},\\
+						{"前項","B/ﾏ"},\\
+						{"選択終了","E/ｵ"}}
+				%page=3
+			end select
+			Guidance "スペースキーかマウスで選択して、リターンキーを押してください。"
+			CommandGuidance zen(%p)&"／"&zen(%pl) 
+			%tmp=DeleteAfterShowDialog(%check)
+			%p=%p+1
+			if %tmp=NIL then
+				touroku=NIL
+				exit function
+			end if
+			for %j=%start to %i
+				%check1(%j)=%tmp(%cb(%j))
+			next
+			select case %page
+				case 0
+					touroku=%check1
+					exit function
+				case 1
+					if %tmp("r")=2 then
+						touroku=%check1
+						exit function
+					end if
+				case 2
+					if %tmp("r")=2 then
+						touroku=%check1
+						exit function
+					end if
+					%p=%p-2
+					%i=%p*10-10
+				case 3
+					if %tmp("r")=3 then
+						touroku=%check1
+						exit function
+					end if
+					if %tmp("r")=2 then
+						%p=%p-2
+						%i=%p*10-10
+					end if
+			end select
+		end if				
+		%i=%i+1
+	loop
+end function
+

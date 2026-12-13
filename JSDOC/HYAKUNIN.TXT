@@ -1,0 +1,144 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■マクロ名（百人一首）			    ■
+!!■見出し（百人一首クイズ）			    ■
+!!■ファイル名（HYAKUNIN.TXT）			    ■
+!!■						    ■
+!!■	百人一首クイズ			　　        ■
+!!■		93/3/2		by ぴろ		  　■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+
+$file = "hyakunin.dat"
+ErrorBreakMode 0,0,0
+
+
+!!■初期設定部分						■
+	Message "＊＊＊　百人一首クイズ　＊＊＊"
+
+!!■ファイルを読み込む						■
+call　ファイル読み込み
+
+!!■プレイのためのルーチン				■
+do
+	call 問題表示
+	call 画面出力
+	if $入力 = NIL then
+		Message ("＊＊＊　中断します　＊＊＊")
+		stop
+	end if
+	$答=$入力("ans")
+
+	if $解答($答) = $正解	then
+		Message "##　正解です! ##"
+	else
+		Message "??　不正解です　??"
+		Message "正解は ＊＊ " & $上の句 & " " & $simo($正解) & " ＊＊"
+	end if
+	wait 1
+	$継続=Alert("もう一回やりますか",1)
+loop until $継続=2
+	Message ("＊＊＊　終了しました　＊＊＊")
+	stop
+
+!!■問題表示ダイアログボックス				■
+sub 問題表示
+	for $K=1 to 10
+		$解答($K)=int(Rand()*100)+1
+		if ($K > 1)
+			for $J=1 to $K-1
+				if ($解答($J) = $解答($K)) then
+					$解答($K)=int(Rand()*100)+1
+				end if
+			next
+		end if
+	next
+	$正解番号=int(Rand()*10)+1
+	$正解=$解答($正解番号)
+	for $K=1 to 10
+		$下の句($K)=$simo($解答($K))
+	next
+end sub
+
+!!■画面出力ダイアログボックス				■
+sub 画面出力
+	$上の句=$kami($正解)
+	CreateDialog $PANEL
+	LocationDialog $PANEL,15,4,55,15
+	CreateStaticString $PANEL,"stat1",2,2,"＊ 上の句 ＊"
+	CreateStaticString $PANEL,"stat2",14,3, $上の句
+	CreateStaticString $PANEL,"stat3",2,4,"下の句は？"
+
+	CreateListBox $PANEL,"ans",2,6,40,10,$下の句
+
+	$入力=DeleteAfterShowDialog ($PANEL)
+end sub
+
+!!********************************************************
+!!		ファイル読み込み
+!!********************************************************
+sub ファイル読み込み
+
+	if ExistFile($file) then
+		%path=$file
+	else 
+		%GOF = GetOptionFile()
+		%macro_path = BreakDownPath(%GOF("ﾏｸﾛ"))
+		%macro_drive = %macro_path("drive")
+		%macro_dir = %macro_path("directory")
+		%path = %macro_drive & %macro_dir & $file
+		if ExistFile(%path) <> TRUE then
+			Guidance($file & "が見つかりません、ファイルを指定してください")
+			%path=InputFile("",$file)
+		end if
+	end if
+
+	Open 1,%path ,"INPUT"
+	if(Missing(1)=TRUE) then
+		Message %path & " をオープン出来ませんでした"
+		exit sub
+	end if
+
+
+	Guidance "しばらくお待ち下さい"
+	MatInput 1, $kami
+	if Missing(1)=TRUE then
+		exit sub
+	end if
+	MatInput 1, $simo
+	if Missing(1)=TRUE then
+		exit sub
+	end if
+	Guidance ""
+	close 1
+end sub
+
+

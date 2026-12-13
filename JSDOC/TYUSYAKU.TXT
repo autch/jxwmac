@@ -1,0 +1,232 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!マクロ名（注釈）
+!!見出し（注釈情報表示）
+!!ファイル名（TYUSYAKU.TXT）
+!!------------------------------------------------------------------
+!!	文書中の注釈をすべて探し出し
+!!		注釈文字列
+!!		注釈者名　日付け　時刻　を　文書内に挿入
+!!							
+!!		改行の際　行間ベタに変更		
+!!							
+!!			1993   3  16	By K.S
+!!------------------------------------------------------------------
+if IsMacroEdit()
+	Message "マクロ編集では実行できません"
+	stop
+end if
+
+ErrorBreakMode 0,0,0
+$UseDialog=GetParameter()			!! Get Parameter
+if $UseDialog = NIL then
+	message "中断します"
+	stop
+end if
+if $UseDialog("msize") > 250 or $UseDialog("msize") < 5 then
+	message "サイズが正しくありません 5.0 < サイズ < 250.0 "
+	stop
+end if
+
+
+$Max=GetMaxPageNum()				!! Max Page
+
+JumpStart()					!! Top Page and 
+						!!	Top Line Col
+
+Do While(GetPage()<=$Max)
+
+	$TyuComment=CheckTyu()
+	if $TyuComment <> NIL then
+		$TyuInformGet=GetTyuInform()
+		StoreLastPosition()		!! Cur Position save
+		MakeLine($UseDialog("msize"))
+		InputCharacterSize(5,$UseDialog("msize"),1)
+						!! Input Size Set
+		StrInsert($TyuComment,$LastColumn,$UseDialog("msize"))
+							!! Insert
+		if $UseDialog("sstyle") = 2 then
+			MakeLine($UseDialog("ssize"))
+			InputCharacterSize(5,$UseDialog("ssize"))
+
+			StrInsert($TyuInformGet("注釈者"),0,0)
+			CursorRight(1)			!! Insert Space
+			StrInsert($TyuInformGet("日付"),0,0)
+			CursorRight(1)			!! Insert Space
+			StrInsert($TyuInformGet("時刻"),0,0)
+
+		end if
+
+		RestoreLastPosition()		!! Cur Position recover
+	end if
+	NextLine()				!! Next Line
+
+Loop
+
+JumpStart()					!! Top Page and 
+						!!	Top Line Col
+InputCharacterSize(1)
+
+end
+
+REM------------------------------------------------------------
+REM  Insert String
+REM------------------------------------------------------------
+sub StrInsert(%str,%cpos,%spacing)
+	%flg=0
+	%max=Len(%str)
+	for %ctr=1 to %max
+
+	 	%tmp=Mid(%str,%ctr,1)
+		if %tmp = "\" then	   !! why Mid'Ret is not "\n"
+			%flg=1
+		elseif %tmp = "n" and %flg = 1 then
+			%flg=0
+			InsertReturn(1)
+			ChangeLine(%spacing)
+			Column(%cpos)
+		else
+			Insert(%tmp)
+			%flg=0
+		end if
+	next
+
+end sub
+
+
+REM-------------------------------------------------------
+REM	Get Tyusyaku Infomation
+REM-------------------------------------------------------
+
+function GetTyuInform
+	GetTyuInform=GetCommentInformation()
+	CursorRight(1)
+end function
+
+
+REM---------------------------------------------------------------
+REM	Check Renban On Line    
+REM---------------------------------------------------------------
+function CheckTyu
+	Do
+   		%nowstr=GetCharacter()		!! Get Code
+		if %nowstr = NIL  then
+			CheckTyu = NIL     
+			exit do            
+		end if
+		%tmp = GetComment()
+		if %tmp <> NIL then
+			CheckTyu = %tmp
+			exit do
+		end if
+		CursorRight(1)			!! Cursor right
+	Loop
+end function
+
+REM---------------------------------------------------------------
+REM	Get Max Page
+REM----------------------------------------------------------------
+function GetMaxPageNum
+	JumpEnd()
+	%tline=GetRow()
+	Do
+		CursorLeft(1)
+		%tcol=GetColumn()
+		if GetComment() <> NIL then
+			JumpEnd()
+			InsertReturn(1)
+			exit do
+		end if
+		if %tline <> GetRow()  then 
+			exit do
+		elseif %tline = 1 and %tcol = 1  then
+			exit do
+		end if
+	Loop
+
+	GetMaxPageNum = GetPage()
+end function
+
+REM--------------------------------------------------------------
+REM     Get  Parameter
+REM-------------------------------------------------------------
+function  GetParameter
+	CreateDialog(%Dialog)
+	LocationDialog(%Dialog,10,5,47,3)
+	CreateFloatingField(%Dialog,"msize",25,1,10.8 )
+	SetControlTitle(%Dialog,"msize",1,1,"注釈文章文字サイズ")
+	CreateFloatingField(%Dialog,"ssize",25,2,10.8 )
+	SetControlTitle(%Dialog,"ssize",1,2,"注釈情報文字サイズ")
+        CreateRadioButton(%Dialog,"sstyle",25,3,{ {"注釈のみ","A/ﾁ"},{"情報併用","Z/ｼ"} },1,1)
+	SetControlTitle(%Dialog,"sstyle",1,3,"挿入書式")
+	GetParameter=DeleteAfterShowDialog (%Dialog)
+end function
+
+
+REM------------------------------------------------------------
+REM	Make Line and Cursor Set
+REM------------------------------------------------------------
+sub	MakeLine(%spacing)
+		EndOfLine(2)
+		InsertReturn(1)
+		ChangeLine(%spacing)
+		Column($LastColumn)
+end sub
+
+REM-----------------------------------------------------
+REM	Change Line	Spacing
+REM-----------------------------------------------------
+sub ChangeLine(%point)
+	RangeMode(2)
+	RangeStart()
+	RangeEnd(1,1)
+	LineSpacing(8,%point*0.3514,1)
+end  sub
+
+REM-------------------------------------------------------------
+REM    Store Last Cursor Position
+REM--------------------------------------------------------------
+sub StoreLastPosition
+	$LastLine   =GetRow()
+	$LastColumn =GetColumn()
+	$LastPage   =GetPage()
+end sub
+
+REM-------------------------------------------------------------
+REM    ReStore Last Cursor Position
+REM-------------------------------------------------------------
+sub RestoreLastPosition
+	Page($LastPage)
+	Row ($LastLine)
+	Column($LastColumn)
+end sub
+
+
+

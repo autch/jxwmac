@@ -1,0 +1,1155 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログログを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!　==================================================================
+!!　マクロ名:（ローンの計画）
+!!　見出し:（ローンの支払い計画書作成）
+!!　ファイル名:（PAYMENT.TXT）
+!!　==================================================================
+!!　作成日　：　1993. 3.XX
+!!　作成者　：　T.W
+!!　目的　　：　住宅ローン（固定金利）の返済計画をシミレーションします
+!!		住宅ローン以外にも利用できます
+!!
+!!  特記事項：　ステップ償還には対応していません
+!!		誤差は最終回に含めます
+!!		ボーナス払い月は６カ月毎とします（６月と１２月）
+!!		返済開始は翌年の１月とします
+!!		３０年程度の合計表／明細表作成にはかなり時間がかかります
+!!　==================================================================
+
+
+!!	==============================================================
+!!	メイン処理	==============================================
+!!	==============================================================
+
+	CALL   初期設定()
+
+	DO
+		SELECT CASE 処理選択()
+			CASE 1
+				if $num = 0
+					$num = 1
+					$num = 借入先数()	!! 借入先の数
+					CALL   借入設定()	!! 借入状況の設定
+					CALL   返済計算()	!! 返済金額の計算
+				else
+					$num2 = 借入先数()		!! 借入先の数
+					if $num2<>0 then
+						$num1=$num
+						$num=$num2
+						CALL   借入訂正()	!! 借入状況の訂正
+						CALL   返済計算()	!! 返済金額の計算
+					end if
+				end if
+			CASE 2
+				CALL   要約表作成()　!! 返済状況の要約表
+			CASE 3
+				CALL   合計表作成()　!! 返済状況の合計表
+			CASE 4
+				CALL   明細表作成()　!! 返済状況の明細表
+			CASE 5
+				DisplayMode 1
+				Guidance("ﾘﾀｰﾝ･ｷｰ / ESC･ｷｰ で ﾒﾆｭｰ に戻ります")
+				MoveCursor?
+				Guidance()
+			CASE 6
+				if $num = 0
+					message( $NoData )
+				else
+					SaveDocument?	!! 文書保存
+				end if
+			CASE 7
+				if $num = 0
+					message( $NoData )
+				else
+					PrintDocument?	!! 印刷
+				end if
+			CASE 8
+				if データ読込()
+					CALL 返済計算() !! 返済金額の計算
+					CALL 借入確認()
+				end if
+			CASE 9
+				CALL   データ書込()
+			CASE 10
+				System(,0)		!! MS-DOS へ
+			CASE 11
+				EXIT DO
+		END SELECT
+	LOOP
+
+	CALL	後始末()
+	STOP
+
+!!	==============================================================
+!!	処理選択	==============================================
+!!	==============================================================
+
+FUNCTION 処理選択
+	do
+		if $num=0 then
+			%MENU( 1) = { "借入状況設定", "A/ｱ" }
+			%MENU( 2) = { "要約表　作成", "B/ｲ" }
+			%MENU( 3) = { "合計表　作成", "C/ｳ" }
+			%MENU( 4) = { "明細表　作成", "D/ｴ" }
+			%MENU( 5) = { "・・・　確認", "E/ｵ" }
+			%MENU( 6) = { "・・・　保存", "F/ｶ" }
+			%MENU( 7) = { "・・・　印刷", "G/ｷ" }
+			%MENU( 8) = { "データ　読込", "H/ｸ" }
+			%MENU( 9) = { "・・・　書込", "I/ｹ" }
+			%MENU(10) = { "ＤＯＳ　へ　", "J/ｺ" }
+			%MENU(11) = { "　終　　了　", "Q/ｼ" }
+		else
+			%MENU( 1) = { "借入状況訂正", "A/ｱ" }
+			%MENU( 2) = { "要約表　作成", "B/ｲ" }
+			%MENU( 3) = { "合計表　作成", "C/ｳ" }
+			%MENU( 4) = { "明細表　作成", "D/ｴ" }
+			%MENU( 5) = { "・・・　確認", "E/ｵ" }
+			%MENU( 6) = { "・・・　保存", "F/ｶ" }
+			%MENU( 7) = { "・・・　印刷", "G/ｷ" }
+			%MENU( 8) = { "データ　読込", "H/ｸ" }
+			%MENU( 9) = { "・・・　書込", "I/ｹ" }
+			%MENU(10) = { "ＤＯＳ　へ　", "J/ｺ" }
+			%MENU(11) = { "　終　　了　", "Q/ｼ" }
+		end if
+
+		CreateDialog( %DL )
+		LocationDialog( %DL,32,3,16,11 )	!!　中央
+!!		LocationDialog( %DL, 1,3,16,11 )	!!　左端
+		CreateRadioButton( %DL,"CTL",2,1,%MENU,2,1 )
+		%a = DeleteAfterShowDialog(%DL)
+	loop until %a<>NIL
+
+	処理選択 = %a("CTL")
+END FUNCTION
+
+!!	==============================================================
+!!	初期設定	==============================================
+!!	==============================================================
+
+SUB 初期設定
+	CommandGuidance("ローンの返済計画")
+	ErrorBreakMode( 0,0,0 )		!! 初期設定
+
+	if IsMacroEdit()
+		message("マクロ編集では実行できません")
+		stop
+	end if
+
+	DeleteAll( 2 )		!! No を 選択したときには新たに起動する
+	if ErrorCode()
+		NewDocument()
+	end if
+	WarningMode( 0 )
+
+	$JW = GetJWEnvironment()
+	DocumentPaper( 14 )			!! A4 に 設定します
+	DocumentLineLength( 84,50,34,22 )
+
+	$TextHeight = CrtTextHeight()
+
+	$format  = "###,###,###"
+	$NoData  = "借入状況が設定されていません"
+	$WaitMsg = "しばらくお待ちください"
+
+						!! データファイル
+	%GOF=GetOptionFile()
+	%PATH=BreakDownPath(%GOF("ﾏｸﾛ"))
+	$DataFile = %PATH("DRIVE")&%PATH("DIRECTORY")&"PAYMENT.DAT"
+END SUB
+
+!!	==============================================================
+!!	後始末	======================================================
+!!	==============================================================
+
+SUB 後始末
+	Guidance()
+	RedisplayScreen( 2 )
+END SUB
+
+!!	==============================================================
+!!	データ入出力	==============================================
+!!	==============================================================
+
+FUNCTION データ読込
+	if ExistFile( $DataFile )
+		Open( 1,$DataFile,"Input" )
+		if missing(1)
+			message("データファイルがオープンできませんでした")
+		else
+			$最大年数 = 0
+			Input( 1,$num )
+
+			if $TextHeight<25			!! 件数の調整
+				$num = if( $num > 4, 4, $num )
+			else
+				$num = if( $num > 5, 5, $num )
+			end if
+
+			for %i = 1 to $num
+				Input( 1,$name(%i) )
+				MatInput( 1,$data(%i) )
+				if missing( 1 )
+					message("データの読み込みに失敗しました")
+					exit for
+				end if
+				if $最大年数 < $data(%i,3)
+					$最大年数 = $data(%i,3)
+				end if
+			next
+			Close 1
+		end if
+		close 1
+
+		データ読込=1
+	else
+		Message("データファイルがありません")
+		データ読込=0
+	end if
+END FUNCTION
+
+SUB データ書込
+	if $num = 0
+		message( $NoData )
+		exit sub
+	end if
+
+	Create( 1,$DataFile )
+	if missing(1)
+		message("データファイルが作成できませんでした")
+	else
+		print( 1, $num )
+		for %i = 1 to $num
+			Print( 1,$name(%i) )
+			MatPrint( 1,$data(%i) )
+			if missing( 1 )
+				message("データの書き込みに失敗しました")
+				close( 1 )
+				exit sub
+			end if
+		next
+		message("データ書込が終了しました")
+		close( 1 )
+	end if
+END SUB
+
+!!	===============================================================
+!!	借入先数の設定	===============================================
+!!	===============================================================
+
+FUNCTION 借入先数
+	if $TextHeight<25			!! 最大件数の調整
+		Guidance("借入先の数を入力して下さい（最大４）")
+		借入先数 = 整数入力( "借入先数",3,1,4,$num )
+	else
+		Guidance("借入先の数を入力して下さい（最大５）")
+		借入先数 = 整数入力( "借入先数",3,1,5,$num )
+	end if
+
+	Guidance()
+END FUNCTION
+
+!!	==============================================================
+!!	借入状況の設定	==============================================
+!!	==============================================================
+
+SUB 借入設定
+	Guidance($WaitMsg)
+
+	CreateDialog( %DL )
+	if ( $num<>4 and $TextHeight=20 ) or		\\
+		( $num<>5 and $TextHeight=25 ) or	\\
+			( $TextHeight > 25 )
+		LocationDialog( %DL,1,3,78,1+$num*4 )
+	else
+		LocationDialog( %DL,1,1,78,1+$num*4 )
+	end if
+	CreateStaticString(%DL,"MIDASHI",1,1,"借入状況を設定して下さい")
+	%返済方法 = { { "元利均等","A/ｱ" },{ "元金均等","B/ｲ" } }
+	%py  = 3
+	%px1 = 1
+	for %i = 1 to $num
+		%pyy = %i*4-1
+		CreateStaticLine( %DL,"CTRL0"&%i,1,%pyy-1,78,%pyy-1)
+
+		%nm0 = "C0" & %i	!! 借入先
+		%nm1 = "C1" & %i	!! 借入額
+		%nm2 = "C2" & %i	!! 借入額(ﾎﾞｰﾅｽ分)
+		%nm3 = "C3" & %i	!! 返済期間
+		%nm4 = "C4" & %i	!! 返済方法
+		%nm5 = "C5" & %i	!! 金利（％）
+
+		CreateTextField( %DL,%nm0,16,%pyy,10,10,,1)
+		CreateNumericField( %DL,%nm1,57,%pyy,  6,0,9999,,0 )
+		CreateNumericField( %DL,%nm2,57,%pyy+1,6,0,9999,,0 )
+		CreateNumericField( %DL,%nm3,20,%pyy+1,6,0,50,,0 )
+		CreateFloatingField(%DL,%nm5,20,%pyy+2 )
+		CreateRadioButton(  %DL,%nm4,46,%pyy+2, %返済方法 )
+		SetControlTitle( %DL,%nm0, 2,%pyy,  "借入先名" )
+		SetControlTitle( %DL,%nm1,44,%pyy,  "借入金額" )
+		SetControlTitle( %DL,%nm2,44,%pyy+1,"ﾎﾞｰﾅｽ 分" )
+		SetControlTitle( %DL,%nm3, 4,%pyy+1,"返済期間" )
+		SetControlTitle( %DL,%nm5, 4,%pyy+2,"金利(年率：％)" )
+		CreateStaticString( %DL,%nm1&%i,67,%pyy,  "万円" )
+		CreateStaticString( %DL,%nm2&%i,67,%pyy+1,"万円" )
+		CreateStaticString( %DL,%nm3&%i,30,%pyy+1,"年" )
+	next
+
+	Guidance()
+	%ANS = DeleteAfterShowDialog( %DL )
+	if %ANS = NIL
+		if Alert("処理を中止しますか？") = 1
+			message("処理は中止されました")
+			stop
+		end if
+		$num = 0
+	elseif データ設定( %ANS )
+		message("データが正しく設定されていません")
+		$num1=0
+		再設定( %ANS )
+	end if
+END SUB
+
+SUB 再設定 %a
+	do
+		Guidance($WaitMsg)
+
+		CreateDialog( %DL )
+		if ( $num<>4 and $TextHeight=20 ) or		\\
+			( $num<>5 and $TextHeight=25 ) or 	\\
+				( $TextHeight > 25 )
+			LocationDialog	%DL,1,3,78,1+$num*4
+		else
+			LocationDialog	%DL,1,1,78,1+$num*4
+		end if
+		CreateStaticString(%DL,"MIDASHI",1,1,		\\
+					"借入状況を訂正して下さい")
+		%返済方法 = { { "元利均等","A/ｱ" },{ "元金均等","B/ｲ" } }
+		%py  = 3
+		%px1 = 1
+		for %i = 1 to $num
+			%pyy = %i*4-1
+			CreateStaticLine( %DL, "CTRL0" & %i,	\\
+						1, %pyy-1, 78, %pyy-1 )
+
+			%nm0 = "C0" & %i	!! 借入先
+			%nm1 = "C1" & %i	!! 借入額
+			%nm2 = "C2" & %i	!! 借入額(ﾎﾞｰﾅｽ分)
+			%nm3 = "C3" & %i	!! 返済期間
+			%nm4 = "C4" & %i	!! 返済方法
+			%nm5 = "C5" & %i	!! 金利（％）
+
+			if Exist( %a(%nm0) )
+				CreateTextField( %DL,%nm0,	\\
+					16,%pyy,10,10,%a(%nm0),1)
+				CreateNumericField(%DL,%nm1,	\\
+					57,%pyy,  6,0,9999,%a(%nm1),0)
+				CreateNumericField(%DL,%nm2,	\\
+					57,%pyy+1,6,0,9999,%a(%nm2),0)
+				CreateNumericField(%DL,%nm3,	\\
+					20,%pyy+1,6,0,50,%a(%nm3),0 )
+				CreateFloatingField(%DL,%nm5,	\\
+					20,%pyy+2,%a(%nm5) )
+				CreateRadioButton(%DL,%nm4,	\\
+					46,%pyy+2,%返済方法,,%a(%nm4))
+				SetControlTitle( %DL,%nm0,	\\
+					 2,%pyy,  "借入先名" )
+				SetControlTitle( %DL,%nm1,	\\
+					44,%pyy,  "借入金額" )
+				SetControlTitle( %DL,%nm2,	\\
+					44,%pyy+1,"ﾎﾞｰﾅｽ 分" )
+				SetControlTitle( %DL,%nm3,	\\
+					 4,%pyy+1,"返済期間" )
+				SetControlTitle( %DL,%nm5,	\\
+					 4,%pyy+2,"金利(年率：％)" )
+				CreateStaticString( %DL,%nm1&%i, \\
+					67,%pyy,  "万円" )
+				CreateStaticString( %DL,%nm2&%i, \\
+					67,%pyy+1,"万円" )
+				CreateStaticString( %DL,%nm3&%i, \\
+					30,%pyy+1,"年" )
+			else
+				CreateTextField( %DL,%nm0,	\\
+					16,%pyy,10,10,,1)
+				CreateNumericField( %DL,%nm1,	\\
+					57,%pyy,  6,0,9999,,0 )
+				CreateNumericField( %DL,%nm2,	\\
+					57,%pyy+1,6,0,9999,,0 )
+				CreateNumericField( %DL,%nm3,	\\
+					20,%pyy+1,6,0,50,,0 )
+				CreateFloatingField(%DL,%nm5,20,%pyy+2 )
+				CreateRadioButton(  %DL,%nm4,	\\
+					46,%pyy+2, %返済方法 )
+				SetControlTitle( %DL,%nm0,	\\
+					 2,%pyy,  "借入先名" )
+				SetControlTitle( %DL,%nm1,	\\
+					44,%pyy,  "借入金額" )
+				SetControlTitle( %DL,%nm2,	\\
+					44,%pyy+1,"ﾎﾞｰﾅｽ 分" )
+				SetControlTitle( %DL,%nm3,	\\
+					 4,%pyy+1,"返済期間" )
+				SetControlTitle( %DL,%nm5,	\\
+					 4,%pyy+2,"金利(年率：％)" )
+				CreateStaticString( %DL,%nm1&%i, \\
+					67,%pyy,  "万円" )
+				CreateStaticString( %DL,%nm2&%i, \\
+					67,%pyy+1,"万円" )
+				CreateStaticString( %DL,%nm3&%i, \\
+					30,%pyy+1,"年" )
+			end if
+		next
+
+		Guidance()
+		%a = DeleteAfterShowDialog( %DL )
+		if %a = NIL
+			if Alert("処理を中止しますか？") = 1
+				message("処理は中止されました")
+				stop
+			else
+				$num=$num1
+				$num1=0
+				exit do
+			end if
+		end if
+		%stat=データ設定( %a )
+		if %stat=0 then
+			exit do
+		end if
+		message("データが正しく設定されていません")
+	loop
+END SUB
+
+FUNCTION データ設定 %ANS
+	%RET = 0
+	$最大年数 = 0
+	for %no = 1 to $num
+		%nm0 = "C0" & %no	!! 借入先名
+		%nm1 = "C1" & %no	!! 借入額(月払い分)
+		%nm2 = "C2" & %no	!! 借入額(ﾎﾞｰﾅｽ払い分)
+		%nm3 = "C3" & %no	!! 返済期間
+		%nm4 = "C4" & %no	!! 返済方法
+		%nm5 = "C5" & %no	!! 金利（％）
+
+		$name( %no )    = %ANS( %nm0 )
+		$data( %no, 1 ) = ( %ANS( %nm1 ) - %ANS( %nm2 ) ) * 10000
+		$data( %no, 2 ) = %ANS( %nm2 ) * 10000
+		$data( %no, 3 ) = %ANS( %nm3 )		    !! 年
+		$data( %no, 4 ) = %ANS( %nm3 ) * 12	    !! 月
+		$data( %no, 5 ) = %ANS( %nm4 )		    !! 返済方法
+		$data( %no, 6 ) = %ANS( %nm5 ) / 100	    !! 年利
+		$data( %no, 7 ) = %ANS( %nm5 ) / 100 / 12   !! 月利
+
+		if $data(%no,1)<=0 or $data(%no,3)<=0 or $data(%no,6)<=0
+			%RET = 1
+		end if
+		if $最大年数 < %ANS( %nm3 )
+			$最大年数 = %ANS( %nm3 )
+		end if
+	next
+
+	データ設定 = %RET
+END FUNCTION
+
+!!	==============================================================
+!!	借入状況の訂正	==============================================
+!!	==============================================================
+
+SUB 借入訂正
+	if $num = 0
+		exit sub
+	end if
+
+	Guidance($WaitMsg)
+
+	for %no = 1 to $num
+		%nm0 = "C0" & %no	!! 借入先名
+		%nm1 = "C1" & %no	!! 借入額(月払い分)
+		%nm2 = "C2" & %no	!! 借入額(ﾎﾞｰﾅｽ払い分)
+		%nm3 = "C3" & %no	!! 返済期間
+		%nm4 = "C4" & %no	!! 返済方法
+		%nm5 = "C5" & %no	!! 金利（％）
+
+		if exist( $name(%no) )
+			%ANS( %nm0 ) = $name( %no )
+			%ANS( %nm1 ) =				\\
+				 ( $data(%no,1) + $data(%no,2) ) / 10000
+			%ANS( %nm2 ) = $data( %no, 2 )/10000
+			%ANS( %nm3 ) = $data( %no, 3 ) 	      !! 年
+			%ANS( %nm4 ) = $data( %no, 5 )	      !! 返済方法
+			%ANS( %nm5 ) = $data( %no, 6 ) * 100  !! 年利
+		else
+			%ANS( %nm0 ) = ""
+			%ANS( %nm1 ), %ANS( %nm2 ), %ANS( %nm3 ) = 0
+			%ANS( %nm4 ) = 1
+			%ANS( %nm5 ) = 0
+		end if
+	next
+
+	再設定( %ANS )
+END SUB
+
+!!	==============================================================
+!!	返済金額の計算	==============================================
+!!	==============================================================
+
+SUB 返済計算
+	if $num = 0
+		exit sub
+	end if
+
+	Guidance( $WaitMsg & "　＜計算中です＞" )
+	for %i = 1 to $num
+		if $data( %i, 5 ) = 1
+			元利均等( %i )
+		else
+			元金均等( %i )
+		end if
+	next
+	Guidance()
+END SUB
+
+SUB 元利均等( %i )
+	%毎月返済  = $data( %i, 1 )
+	%ﾎﾞｰﾅｽ返済 = $data( %i, 2 )
+	%a = (1+$data(%i,7))^$data(%i,4)
+	%毎月金額  = TRUNC( %毎月返済 * ( $data(%i,7)*%a ) / (%a-1) )
+	%b = (1+$data(%i,6)/2)^($data(%i,3)*2)
+	%ﾎﾞｰﾅｽ金額 = TRUNC( %ﾎﾞｰﾅｽ返済 * (($data(%i,6)/2)*%b) / (%b-1) )
+	%月利      = $data( %i, 7 )
+	%回数      = $data( %i, 4 )
+
+	for %月 = 1 to %回数
+		if %月 = %回数			!! 最終回で誤差を調整する
+			%毎月金額 = %毎月返済
+			$毎月返済額(%i,1,%月), %c = %毎月金額
+			$毎月返済額(%i,2,%月), %b = 	\\
+				TRUNC( 金利計算(%毎月返済,%月利,1) )
+			$毎月返済額(%i,3,%月)     = %b + %c
+		else
+			$毎月返済額(%i,3,%月), %a = %毎月金額
+			$毎月返済額(%i,2,%月), %b = 	\\
+				TRUNC( 金利計算(%毎月返済,%月利,1) )
+			$毎月返済額(%i,1,%月), %c = %a - %b
+		end if
+		%毎月返済 = %毎月返済 - %c
+
+		if ( %月 mod 6 ) = 0		!! 半年毎
+			%no = %月/6
+			if %月 = %回数		!! 最終回で誤差を調整する
+				%ﾎﾞｰﾅｽ金額 = %ﾎﾞｰﾅｽ返済
+				$ﾎﾞｰﾅｽ返済額(%i,1,%no), %c = %ﾎﾞｰﾅｽ金額
+				$ﾎﾞｰﾅｽ返済額(%i,2,%no), %b =	\\
+				    TRUNC( 金利計算(%ﾎﾞｰﾅｽ返済,%月利,6) )
+				$ﾎﾞｰﾅｽ返済額(%i,3,%no)     = %c + %b
+			else
+				$ﾎﾞｰﾅｽ返済額(%i,3,%no), %a = %ﾎﾞｰﾅｽ金額
+				$ﾎﾞｰﾅｽ返済額(%i,2,%no), %b =	\\
+				    TRUNC( 金利計算(%ﾎﾞｰﾅｽ返済,%月利,6) )
+				$ﾎﾞｰﾅｽ返済額(%i,1,%no), %c = %a - %b
+			end if
+			%ﾎﾞｰﾅｽ返済 = %ﾎﾞｰﾅｽ返済 - %c
+		end if
+	next
+END SUB
+
+
+SUB 元金均等( %i )
+	%毎月返済  = $data( %i, 1 )
+	%ﾎﾞｰﾅｽ返済 = $data( %i, 2 )
+	%毎月均等  = TRUNC( %毎月返済 / $data( %i, 4 ) )
+	%ﾎﾞｰﾅｽ均等 = TRUNC( %ﾎﾞｰﾅｽ返済 / ( $data( %i, 3 ) * 2 ) )
+	%月利      = $data( %i, 7 )
+	%回数      = $data( %i, 4 )
+
+	for %月 = 1 to %回数
+		if %月 = %回数			!! 最終回で誤差を調整する
+			%毎月均等 = %毎月返済
+		end if
+		$毎月返済額(%i,1,%月), %a = %毎月均等
+		$毎月返済額(%i,2,%月), %b =			\\
+				TRUNC( 金利計算(%毎月返済,%月利,1) )
+		$毎月返済額(%i,3,%月)     = %a + %b
+		%毎月返済 = %毎月返済 - %毎月均等
+
+		if ( %月 mod 6 ) = 0		!! 半年毎
+			if %月 = %回数		!! 最終回で誤差を調整する
+				%ﾎﾞｰﾅｽ均等 = %ﾎﾞｰﾅｽ返済
+			end if
+			%no = %月/6
+			$ﾎﾞｰﾅｽ返済額(%i,1,%no), %a = %ﾎﾞｰﾅｽ均等
+			$ﾎﾞｰﾅｽ返済額(%i,2,%no), %b = 		\\
+				TRUNC( 金利計算(%ﾎﾞｰﾅｽ返済,%月利,6) )
+			$ﾎﾞｰﾅｽ返済額(%i,3,%no) = %a + %b
+			%ﾎﾞｰﾅｽ返済 = %ﾎﾞｰﾅｽ返済 - %ﾎﾞｰﾅｽ均等
+		end if
+	next
+END SUB
+
+FUNCTION 金利計算 %元金, %月利, %月数		!! １カ月毎の複利計算
+	%金利 = 1 + ( %月利 * %月数 )
+	%金額 = %元金 * %金利
+	金利計算 = %金額 - %元金
+END FUNCTION
+
+!!	==============================================================
+!!	要約表作成	==============================================
+!!	==============================================================
+
+SUB 要約表作成
+	if $num = 0
+		message( $NoData )
+		exit sub
+	end if
+
+	DisplayMode( 0 )			!! 初期設定
+	DeleteAll( 1 )
+	DocumentPaper( 14 )			!! A4 に 設定します
+	DocumentLineLength( 84,50,34,22 )
+
+	Guidance( $WaitMsg & "　＜要約表を作成中です＞")
+
+	for %no = 1 to $num
+		要約枠作成( %no )
+	next
+
+	JumpStart()
+	DisplayMode( 1 )
+	RedisplayScreen( 2 )
+	Guidance()
+END SUB
+
+SUB 要約枠作成 %no
+	%kind = { 2, 4, 1, 2 }				!! 罫線の線種
+
+	%pg = GetPage()
+	%cm = GetColumn()
+	%rw = GetRow()
+
+	KeisenMode( 2,2 )				!! 罫線枠設定
+	KeisenStart()
+
+	for %i=1 to size(%kind)
+		CursorDown()
+		KeisenPartition( %kind(%i) )
+	next
+	CursorRight( 11 )
+	KeisenPartition( 1 )
+	for %i=1 to 6
+		if %i=2 or %i=4
+			KeisenPartition( 2 )
+		else
+			KeisenPartition( 1 )
+		end if
+		CursorRight( 12 )
+	next
+	KeisenEnd()
+	Keisen( 1,2,1 )
+	CancelMode()
+
+	Jump( %pg, %rw, %cm )
+	CursorDown()
+	RightCell()
+
+	if $data( %no, 5 ) = 1
+		Insert( $name(%no) & "＜元利均等＞" )
+		%毎月返済  = $data( %no, 1 )
+		%ﾎﾞｰﾅｽ返済 = $data( %no, 2 )
+		%a = (1+$data(%no,7))^$data(%no,4)
+		%毎月金額  = TRUNC(%毎月返済*($data(%no,7)*%a)/(%a-1))
+		%b = (1+$data(%no,6)/2)^($data(%no,3)*2)
+		%ﾎﾞｰﾅｽ金額 = TRUNC(%ﾎﾞｰﾅｽ返済*(($data(%no,6)/2)*%b)/(%b-1))
+		%月利      = $data( %no, 7 )
+		%回数      = $data( %no, 4 )
+		%item = { " 毎回の金額", " 支払い回数",		\\
+			  "支 払 合 計", "支 払 元 金", "支 払 利 息" }
+	else
+		Insert $name(%no) & "＜元金均等＞"
+		%毎月返済  = $data( %no, 1 )
+		%ﾎﾞｰﾅｽ返済 = $data( %no, 2 )
+		%毎月金額  = TRUNC( %毎月返済 / $data( %no, 4 ) )
+		%ﾎﾞｰﾅｽ金額 = TRUNC( %ﾎﾞｰﾅｽ返済 / ( $data(%no,3) * 2 ) )
+		%月利      = $data( %no, 7 )
+		%回数      = $data( %no, 4 )
+
+		%item = { " 毎回の元金", " 支払い回数",		\\
+			  "支 払 合 計", "支 払 元 金", "支 払 利 息" }
+	end if
+
+	for %i=1 to size(%item)
+		RightCell()
+		Insert( %item(%i) )
+	next
+	%合計１, %合計２ = 0
+
+	CursorDown()
+	StartOfLine()
+	Insert( "　毎　月　返済分" )
+	if %毎月金額
+		RightCell()
+		Insert( Using( $format, %毎月金額 ) )
+		RightCell()
+		Insert( Using( $format, %回数 ) )
+		RightCell()
+		%合計１ = 合計計算( $毎月返済額, %no, %回数 )
+		Insert( Using( $format, %合計１ ) )
+		RightCell()
+		Insert( Using( $format, %毎月返済 ) )
+		RightCell()
+		Insert( Using( $format, %合計１ - %毎月返済 ) )
+	end if
+
+	CursorDown()
+	StartOfLine()
+	Insert( "　ボーナス返済分" )
+	if %ﾎﾞｰﾅｽ金額
+		RightCell()
+		Insert Using( $format, %ﾎﾞｰﾅｽ金額 )
+		RightCell()
+		Insert Using( $format, %回数/6 )
+		RightCell()
+		%合計２ = 合計計算( $ﾎﾞｰﾅｽ返済額, %no, %回数/6 )
+		Insert( Using( $format, %合計２ ) )
+		RightCell()
+		Insert( Using( $format, %ﾎﾞｰﾅｽ返済 ) )
+		RightCell()
+		Insert( Using( $format, %合計２ - %ﾎﾞｰﾅｽ返済 ) )
+	end if
+
+	CursorDown()
+	StartOfLine()
+	Insert( "総合計＜金利：" & using("##.# ",%月利*12*100 ) & "%＞" )
+	RightCell( 3 )
+	Insert( Using( $format, %合計１+%合計２ ) )
+	RightCell()
+	Insert( Using( $format, %毎月返済+%ﾎﾞｰﾅｽ返済 ) )
+	RightCell()
+	Insert( Using( $format,%合計１+%合計２-(%毎月返済+%ﾎﾞｰﾅｽ返済)) )
+
+	CursorDown()
+	StartOfLine()
+END SUB
+
+FUNCTION 合計計算( %明細, %no, %回数 )
+	%金額 = 0
+	for %i=1 to %回数
+		%金額 = %金額 + %明細( %no, 3, %i )
+	next
+	合計計算 = %金額
+END FUNCTION
+
+!!	==============================================================
+!!	合計表作成	==============================================
+!!	==============================================================
+
+SUB 合計表作成
+	if $num = 0
+		message( $NoData )
+		exit sub
+	end if
+
+	Guidance( $WaitMsg & "　＜枠線を作成中です＞")
+
+	CALL 枠作成( $最大年数 )
+	for %no=1 to 5
+		RightCell
+		if $num >= %no
+			Insert $name(%no)
+		end if
+	next
+	RightCell()
+	Insert( "　合 　計" )
+	DownCell()
+	StartOfLine()
+
+	%nen = Mid( ThisDate(), 3, 2 )
+	%回数 = 0					!! 金額設定
+	for %i=1 to 2
+		for %j=1 to 6
+			%縦計(%i,%j) = 0
+		next
+	next
+	for %i=1 to $最大年数
+		for %j = 1 to 12
+			%回数 = %回数 + 1
+			Guidance( $WaitMsg & "  ＜"			\\
+				& Using( " ### / ### ＞　［合計表］", \\
+				%回数, $最大年数*12) )
+			insert( Using( "####", %回数 ) )
+			RightCell()
+								!! 年月
+			insert( Using( "##/##",((%nen+%i) mod 100),%j) )
+
+			%横計 = 0
+			for %no = 1 to 5
+				RightCell()
+				if $num >= %no and $data( %no,3 ) >= %i
+					%小計 = 金額挿入( %no,%回数 )
+					%横計 = %横計 + %小計
+					%縦計(1,%no) = %縦計(1,%no)+%小計
+				end if
+			next
+
+			RightCell()
+			Insert( Using( $format, %横計 ) )
+			%縦計( 1, 6 ) = %縦計( 1, 6 ) + %横計
+			DownCell()
+			StartOfLine()
+		next
+
+		insert( "小計" )
+		RightCell()
+						!! 年月
+		for %no = 1 to 6
+			RightCell()
+			if ( $num>=%no and $data(%no,3)>=%i ) or %no=6
+				Insert( Using( $format, %縦計(1,%no) ) )
+				%縦計(2,%no) = %縦計(2,%no)+%縦計(1,%no)
+				%縦計(1,%no) = 0
+			end if
+		next
+		DownCell()
+		StartOfLine()
+	next
+
+	insert( "合計" )
+	RightCell()
+						!! 年月
+	for %no = 1 to 6
+		RightCell()
+		if $num >= %no or %no = 6
+			Insert( Using( $format, %縦計(2,%no) ) )
+		end if
+	next
+
+	JumpStart()
+	DisplayMode ( 1 )
+	RedisplayScreen( 2 )
+	Guidance()
+END SUB
+
+SUB 枠作成 %年数
+	DisplayMode( 0 )			!! 初期設定
+	DeleteAll( 1 )
+	DocumentPaper( 14 )			!! A4 に 設定します
+	DocumentLineLength( 84,50,34,22 )
+
+	KeisenMode( 2,2 )			!! 罫線枠設定
+	KeisenStart()
+
+	%cnt = 0
+	for %i=1 to %年数
+		CursorDown()
+		KeisenPartition( 2 )
+		%cnt = %cnt + 1
+		if %cnt > 6
+			CALL 枠作成サブ()
+			%cnt = 0
+		end if
+		for %j = 1 to 11
+			CursorDown()
+			KeisenPartition( 4 )
+		next
+		CursorDown()
+		KeisenPartition( 1 )
+	next
+
+	CursorDown()
+	KeisenPartition( 2 )
+	CursorDown()
+	CursorRight( 5 )
+	KeisenPartition( 1 )
+	CursorRight( 6 )
+	for %i = 1 to 6
+		if %i = 1 or %i = 6
+			KeisenPartition( 2 )
+		else
+			KeisenPartition( 1 )
+		end if
+		CursorRight( 12 )
+	next
+	KeisenEnd()
+	Keisen( 1,2,1 )
+	CancelMode()
+
+	JumpStart()
+	CursorDown()
+	RightCell()
+	Insert( "回数" )
+	RightCell()
+	Insert( "年/月" )
+END SUB
+
+SUB 枠作成サブ
+	CursorRight( 5 )
+	KeisenPartition( 1 )
+	CursorRight( 6 )
+	for %i = 1 to 6
+		if %i = 1 or %i = 6
+			KeisenPartition( 2 )
+		else
+			KeisenPartition( 1 )
+		end if
+		CursorRight( 12 )
+	next
+	KeisenEnd()
+	Keisen( 1,2,1 )
+	CancelMode()
+
+	Column( 1 )
+	KeisenMode( 2,2 )
+	KeisenStart()
+END SUB
+
+FUNCTION 金額挿入 %no, %回数
+	if ( %回数 mod 6 )
+		%金額 = $毎月返済額( %no,3,%回数 )
+	else
+		%金額 = $毎月返済額( %no,3,%回数 )		\\
+					+ $ﾎﾞｰﾅｽ返済額(%no,3,%回数/6 )
+	end if
+	Insert( Using( $format, %金額 ) )
+	金額挿入 = %金額
+END FUNCTION
+
+!!	==============================================================
+!!	明細表作成	==============================================
+!!	==============================================================
+
+SUB 明細表作成
+	if $num = 0
+		message( $NoData )
+		exit sub
+	elseif $num = 1
+		%no = 1				!! １個の時は明らか
+	else
+		%no = 明細選択()		!! 複数から選択する
+		if %no = 0
+			exit sub		!! キャンセル時
+		end if
+	end if
+
+	Guidance( $WaitMsg & "　＜枠線を作成中です＞")
+
+	CALL 枠作成( $data( %no, 3 ) )
+
+	RightCell()
+	Insert( "返 済 合 計" )
+	RightCell()
+	Insert( " 月払い元金" )
+	RightCell()
+	Insert( " 月払い利息" )
+	RightCell()
+	Insert( "ﾎﾞｰﾅｽ払元金" )
+	RightCell()
+	Insert( "ﾎﾞｰﾅｽ払利息" )
+	RightCell()
+	Insert( "元 金 残 高" )
+
+	DownCell()
+	StartOfLine()
+
+	%nen = Mid( ThisDate(), 3, 2 )
+	%回数 = 0					!! 金額設定
+	%元金 = $data( %no, 1 ) + $data( %no, 2 )
+	for %i=1 to 2
+		for %j=1 to 6
+			%縦計(%i,%j) = 0
+		next
+	next
+	for %i=1 to $data( %no, 3 )
+		for %j = 1 to 12
+			%回数 = %回数 + 1
+			Guidance( $WaitMsg & "  ＜"		\\
+				& Using( " ### / ### ＞　［明細表］", \\
+				%回数, $data(%no,3)*12) )
+			insert( Using( "####", %回数 ) )
+			RightCell()
+								!! 年月
+			insert( Using( "##/##",((%nen+%i) mod 100),%j) )
+
+			%横計 = 0
+			RightCell()
+			for %k = 1 to 4
+				RightCell()
+				%小計 = 明細挿入( %no,%k,%回数 )
+				%横計 = %横計 + %小計
+				%縦計( 1, %k ) = %縦計( 1, %k ) + %小計
+				if %k mod 2
+					%元金 = %元金 - %小計
+				end if
+			next
+
+			RightCell()			!! 元金残高
+			Insert( Using( $format, %元金 ) )
+
+			LeftCell( 6 )			!! 横計
+			Insert( Using( $format, %横計 ) )
+			%縦計( 1, 6 ) = %縦計( 1, 6 ) + %横計
+			DownCell()
+			StartOfLine()
+		next
+
+		insert "小計"
+
+		RightCell( 2 )
+		Insert( Using( $format, %縦計(1,6) ) )
+		%縦計(2,6) = %縦計(2,6) + %縦計(1,6)
+		%縦計(1,6) = 0
+
+		for %k = 1 to 4
+			RightCell()
+			Insert( Using( $format, %縦計(1,%k) ) )
+			%縦計(2,%k) = %縦計(2,%k) + %縦計(1,%k)
+			%縦計(1,%k) = 0
+		next
+		DownCell()
+		StartOfLine()
+	next
+
+	insert( "合計" )			!! 合計
+	RightCell( 2 )
+	Insert( Using( $format, %縦計(2,6) ) )
+	for %k = 1 to 4
+		RightCell()
+		Insert( Using( $format, %縦計(2,%k) ) )
+	next
+
+	JumpStart
+	Insert "借入先名　：　" & $name(%no)
+	DisplayMode( 1 )
+	RedisplayScreen( 2 )
+	Guidance()
+END SUB
+
+FUNCTION 明細選択
+	%ITEM(1) = { "１", "A/ｱ" }
+	%ITEM(2) = { "２", "B/ｲ" }
+	%ITEM(3) = { "３", "C/ｳ" }
+	%ITEM(4) = { "４", "D/ｴ" }
+	%ITEM(5) = { "５", "E/ｵ" }
+	for %no = 1 to $num
+		%MENU(%no)   = %ITEM(%no)
+		%MENU(%no,1) = $name(%no)
+		%gaku(%no,1) = Using("###,###,###,###",		\\
+					$data(%no,1)+$data(%no,2) )
+		%gaku(%no,2) = Using("###",$data(%no,3) )
+	next
+
+	CreateDialog( %DL )
+	LocationDialog( %DL,18,3,44,$num+2 )
+	CreateStaticString( %DL,"TX1",6,1,			\\
+				"借入先名    　 　借入金額  　返済期間" )
+	CreateStaticLine(  %DL,"CTL0",1,2,44,2 )
+	CreateRadioButton( %DL,"CTL",4,3,%MENU,2,1 )
+	for %no = 1 to $num
+		CreateStaticString( %DL,"TXA"&%no,15,2+%no,%gaku(%no,1))
+		CreateStaticString( %DL,"TXB"&%no,32,2+%no,"円" )
+		CreateStaticString( %DL,"TXC"&%no,37,2+%no,%gaku(%no,2))
+		CreateStaticString( %DL,"TXD"&%no,41,2+%no,"年" )
+	next
+	Guidance("対象を選択してください")
+	%a = DeleteAfterShowDialog(%DL)
+	if %a = NIL
+		if Alert("処理を中止しますか？") = 1
+			message("処理は中止されました")
+			stop
+		else
+			明細選択 = 0
+		end if
+	else
+		明細選択 = %a("CTL")
+	end if
+
+	Guidance()
+END FUNCTION
+
+FUNCTION 明細挿入 %no, %i, %回数
+	%金額 = 0
+	if (  %i <= 2 )
+		%金額 = $毎月返済額( %no,%i,%回数 )
+		Insert Using( $format, %金額 )
+	elseif not ( %回数 mod 6 )
+		%金額 = $ﾎﾞｰﾅｽ返済額( %no,%i-2,%回数/6 )
+		Insert Using( $format, %金額 )
+	end if
+	明細挿入 = %金額
+END FUNCTION
+
+!!	==============================================================
+!!	借入状況の確認	==============================================
+!!	==============================================================
+
+SUB 借入確認
+	CreateDialog( %DL )
+	if ( $num<>4 and $JW("ScreenMode") = 1 ) or		\\
+			( $num<>5 and $JW("ScreenMode") = 2 )
+		LocationDialog( %DL,1,3,78,1+$num*4 )
+	else
+		LocationDialog( %DL,1,1,78,1+$num*4 )
+	end if
+	CreateStaticString(%DL,"MIDASHI",1,1,"読み込んだ借入状況は以下の通りです")
+	%返済方法 = { { "元利均等","A/ｱ" },{ "元金均等","B/ｲ" } }
+	%py  = 3
+	%px1 = 1
+	for %i = 1 to $num
+		%pyy = %i*4-1
+		CreateStaticLine( %DL,"CTRL0"&%i,1,%pyy-1,78,%pyy-1)
+
+		%nm0 = "C0" & %i	!! 借入先
+		%nm1 = "C1" & %i	!! 借入額
+		%nm2 = "C2" & %i	!! 借入額(ﾎﾞｰﾅｽ分)
+		%nm3 = "C3" & %i	!! 返済期間
+		%nm4 = "C4" & %i	!! 返済方法
+		%nm5 = "C5" & %i	!! 金利（％）
+
+		CreateStaticString( %DL,%nm0,16,%pyy,$name(%i) )
+		CreateStaticString( %DL,%nm1,57,%pyy,($data(%i,1)+$data(%i,2))/10000 )
+		CreateStaticString( %DL,%nm2,57,%pyy+1,$data(%i,2)/10000 )
+		CreateStaticString( %DL,%nm3,20,%pyy+1,$data(%i,3) )
+		CreateStaticString( %DL,%nm5,20,%pyy+2,$data(%i,6)*100)
+		if $data(%i,5)=1 then
+			CreateStaticString( %DL,%nm4,46,%pyy+2,"元利均等" )
+		else
+			CreateStaticString( %DL,%nm4,46,%pyy+2,"元金均等" )
+		end if
+		CreateStaticString( %DL,%nm0&%i&%i, 2,%pyy,  "借入先名" )
+		CreateStaticString( %DL,%nm1&%i&%i,44,%pyy,  "借入金額" )
+		CreateStaticString( %DL,%nm2&%i&%i,44,%pyy+1,"ﾎﾞｰﾅｽ 分" )
+		CreateStaticString( %DL,%nm3&%i&%i, 4,%pyy+1,"返済期間" )
+		CreateStaticString( %DL,%nm5&%i&%i, 4,%pyy+2,"金利(年率：％)" )
+		CreateStaticString( %DL,%nm1&%i,67,%pyy,  "万円" )
+		CreateStaticString( %DL,%nm2&%i,67,%pyy+1,"万円" )
+		CreateStaticString( %DL,%nm3&%i,30,%pyy+1,"年" )
+!!		CreateStaticString( %DL,%nm5&%i,30,%pyy+2,"％" )
+	next
+	Beep()
+	DeleteAfterShowDialog( %DL )
+END SUB
+

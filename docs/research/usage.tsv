@@ -1,0 +1,358 @@
+code	english	japanese	category	occurrences	files
+R1b	IF		予約語	3601	70
+R12	END		予約語	2763	72
+R1c	THEN		予約語	1523	67
+R18	SUB		予約語	1232	66
+R29	CASE		予約語	697	35
+R17	FUNCTION		予約語	688	46
+R2b	EXIT		予約語	564	65
+R1a	CALL		予約語	511	45
+R1e	ELSE		予約語	509	63
+9001	Insert	挿入	編集	486	38
+8160	Message	ﾒｯｾｰｼﾞ	ﾒｯｾｰｼﾞ関数	467	66
+R1f	FOR		予約語	434	51
+813c	CreateStaticString		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	430	43
+R22	NEXT		予約語	420	52
+R11	DO		予約語	411	62
+R20	TO		予約語	409	52
+8135	SetControlTitle		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	404	44
+R0c	NIL		予約語	392	52
+a301	Guidance		ﾒｯｾｰｼﾞ関数	356	43
+R28	SELECT		予約語	270	35
+813a	CreateTextField		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	259	37
+R30	TRUE		予約語	233	37
+9b0d	Column	列	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	227	24
+R26	LOOP		予約語	193	62
+R0e	OR		予約語	184	39
+R0f	AND		予約語	182	37
+R31	FALSE		予約語	182	29
+0404	DeleteAfterShowDialog		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	181	57
+8139	CreateRadioButton		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	176	37
+R1d	ELSEIF		予約語	164	36
+R2c	STOP		予約語	164	56
+8122	LocationDialog		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	163	57
+8120	CreateDialog		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	159	57
+9b05	Row	行	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	147	22
+813b	CreateNumericField		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	130	22
+0040	ErrorCode		ｼｽﾃﾑ制御関数	125	43
+9100	RangeMode	範囲ﾓｰﾄﾞ	範囲設定	107	30
+9101	RangeStart	範囲始点	範囲設定	107	30
+9102	RangeEnd	範囲終点	範囲設定	107	30
+9b15	Jump	ｼﾞｬﾝﾌﾟ	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	107	15
+0216	Zen		文字列関数	100	19
+900e	CursorRight	右	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	99	25
+8162	Alert	確認ﾒｯｾｰｼﾞ	ﾒｯｾｰｼﾞ関数	92	34
+0208	Len		文字列関数	90	33
+9012	RightCell	右ｾﾙ	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	88	6
+0108	Int		算術関数	77	18
+9b00	JumpStart	文書頭	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	73	22
+900d	CursorDown	下	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	71	17
+021d	LenB		文字列関数	71	13
+0300	Missing		ﾌｧｲﾙ操作関数	71	23
+0207	Left		文字列関数	70	28
+8022	ErrorBreakMode		ｼｽﾃﾑ制御関数	68	65
+8082	Close		ﾌｧｲﾙ操作関数	67	28
+9000	InsertMode	挿入ﾓｰﾄﾞ	編集	66	24
+8024	DisplayMode		ｼｽﾃﾑ制御関数	63	14
+0200	Char		文字列関数	61	7
+0324	ExistFile		ﾌｧｲﾙ操作関数	60	23
+0210	Right		文字列関数	59	24
+0218	Using		文字列関数	57	6
+a300	CancelMode	ｷｬﾝｾﾙ	その他	54	24
+813d	CreateStaticLine		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	53	17
+0012	Exist		配列関数	50	16
+9003	InsertReturn	改行	編集	49	7
+0202	Code		文字列関数	48	7
+R15	MOD		予約語	46	17
+9019	StartOfLine	行頭	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	46	12
+020b	Mid		文字列関数	44	19
+813e	CreatePushButton		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	44	7
+9808	Keisen	罫線	罫線	42	12
+8080	Open		ﾌｧｲﾙ操作関数	42	26
+021f	MidB		文字列関数	42	9
+1b03	GetColumn		ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	40	18
+a107	JWEnvironment		ｳｨﾝﾄﾞｳ制御関数	39	19
+1b02	GetRow		ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	39	18
+0213	ThisTime		日付関数	38	17
+9801	KeisenStart	罫線始点	罫線	38	12
+a306	CommandGuidance		ﾒｯｾｰｼﾞ関数	38	11
+9807	KeisenEnd	罫線終点	罫線	37	12
+021e	LenC		文字列関数	37	8
+R21	STEP		予約語	35	14
+9502	DeleteAll	全削除	編集	34	23
+011b	Rand		算術関数	34	12
+0330	BreakDownPath		ﾌｧｲﾙ操作関数	34	24
+R27	UNTIL		予約語	32	17
+8140	CreateListBox		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	32	12
+0010	Size		配列関数	32	12
+R23	FOREACH		予約語	32	9
+a002	Quit	終了	終了	31	22
+1b01	GetPage		ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	31	13
+9204	NewDocument	新規文書	ﾌｧｲﾙ	30	26
+900f	CursorLeft	左	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	29	14
+9802	KeisenPartition	罫線中罫	罫線	29	4
+8103	AddMenuItem		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	29	5
+8026	WarningMode		ｼｽﾃﾑ制御関数	28	16
+0013	Remove		配列関数	28	3
+0212	ThisDate		日付関数	27	14
+9800	KeisenMode	罫線ﾓｰﾄﾞ	罫線	27	12
+R16	DIV		予約語	27	11
+8087	MatInput		ﾌｧｲﾙ操作関数	27	14
+R24	CONTINUE		予約語	27	11
+808c	Write		ﾌｧｲﾙ操作関数	27	3
+900c	CursorUp	上	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	25	10
+9f01	OptionSystem	ｵﾌﾟｼｮﾝｼｽﾃﾑ	ｵﾌﾟｼｮﾝ	24	12
+R25	WHILE		予約語	23	14
+0203	Decimal		文字列関数	22	4
+1f02	GetOptionFile		ｵﾌﾟｼｮﾝ	22	19
+8081	Create		ﾌｧｲﾙ操作関数	22	15
+R13	IN		予約語	22	9
+9200	LoadDocument	文書読込	ﾌｧｲﾙ	22	7
+0204	Exact		文字列関数	21	11
+900b	NextLine	次行	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	21	10
+808a	LinePrint		ﾌｧｲﾙ操作関数	21	7
+a108	GetJWEnvironment		ｳｨﾝﾄﾞｳ制御関数	20	20
+8086	LineInput		ﾌｧｲﾙ操作関数	20	9
+0502	CRTTextHeight		ｳｨﾝﾄﾞｳ制御関数	19	15
+9706	ScreenItem	画面表示	画面	19	10
+9002	Tab	ﾀﾌﾞ	編集	19	2
+1e05	IsMacroEdit		ﾏｸﾛ	18	18
+1002	GetInsertMode		編集	18	13
+8141	LinkListBox		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	18	7
+a205	InputFile	ﾌｧｲﾙ名入力	簡易ﾀﾞｲｱﾛｸﾞ関数	18	14
+813f	CreateCheckBox		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	18	7
+8029	Beep		ｼｽﾃﾑ制御関数	18	6
+0214	Trim		文字列関数	18	7
+0205	Find		文字列関数	18	6
+8154	SelectListBox	ﾘｽﾄ選択	簡易ﾀﾞｲｱﾛｸﾞ関数	18	5
+9900	Underline	ｱﾝﾀﾞｰﾗｲﾝ	飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	18	4
+0114	DayOfWeek		日付関数	17	6
+0031	IsBlank		論理関数	17	12
+9b01	JumpEnd	文書末	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	17	10
+9f00	OptionDisplay	ｵﾌﾟｼｮﾝ画面	ｵﾌﾟｼｮﾝ	16	7
+8142	CreateFloatingField		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	16	8
+9014	DownCell	次ｾﾙ	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	16	5
+2404	GetString		編集	15	7
+9b04	Page	ﾍﾟｰｼﾞ	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	15	8
+901f	JumpLockField	ﾛｯｸ枠ｼﾞｬﾝﾌﾟ	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	15	3
+0113	Trunc		算術関数	14	1
+9c1d	Sidenote	ｻｲﾄﾞﾉｰﾄ	特殊	13	4
+808b	MatPrint		ﾌｧｲﾙ操作関数	13	8
+9401	FormatRight	右寄せ	書式	13	5
+8232	Deposit		連携関数	13	2
+9814	DiagonalStart	斜線始点	罫線	12	4
+1f01	GetOptionSystem		ｵﾌﾟｼｮﾝ	12	12
+902d	MoveCursor?		ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	12	11
+9104	PointingMode	位置ﾓｰﾄﾞ	範囲設定	12	11
+9105	Pointing	実行位置	範囲設定	12	11
+9a00	SearchString	文字検索	検索	12	6
+020e	Repeat		文字列関数	12	5
+0011	MaxSize		配列関数	12	6
+9815	DiagonalEnd	斜線終点	罫線	11	4
+9816	Diagonal	斜線	罫線	11	4
+9c21	SidenoteItem	ｻｲﾄﾞﾉｰﾄ表示形式	特殊	11	3
+990e	Font	ﾌｫﾝﾄ	飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	11	6
+990c	CharacterSize	文字ｻｲｽﾞ	飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	11	9
+901b	EndOfLine	行末	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	11	6
+9216	LoadDocument?	文書読込?	ﾌｧｲﾙ	11	8
+0223	RightB		文字列関数	11	3
+0211	RTrim		文字列関数	11	3
+021b	LeftB		文字列関数	11	6
+1001	GetCharacterType		編集	10	6
+9907	Reverse	反転	飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	10	4
+9c1f	SidenoteArea	ｻｲﾄﾞﾉｰﾄｴﾘｱ	特殊	10	4
+1c11	GetSidenoteArea		特殊	10	4
+9707	ImageEdit	ｲﾒｰｼﾞ編集	画面	10	5
+9307	DocumentLineLength	印刷文字数	印刷	10	6
+8089	Print		ﾌｧｲﾙ操作関数	10	5
+1200	GetDocumentName		ﾌｧｲﾙ	10	6
+921b	SaveDocument?	文書保存?	ﾌｧｲﾙ	10	7
+R32	ON		予約語	10	1
+9109	Range?		範囲設定	9	8
+8084	Seek		ﾌｧｲﾙ操作関数	9	6
+0215	Upper		文字列関数	9	5
+9300	PrintDocument	印刷	印刷	9	7
+9718	RedisplayScreen	再表示	画面	9	4
+9503	Clear	ｸﾘｱ	編集	8	3
+1703	GetScreenItem	画面表示取得	画面	8	8
+8020	Wait		ｼｽﾃﾑ制御関数	8	3
+2400	GetCharacter		編集	8	5
+0325	GetFileList		ﾌｧｲﾙ操作関数	8	6
+9903	Pattern	網掛け	飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	8	4
+011c	Randomize		算術関数	7	7
+f02e	GetCursorArea		編集	7	2
+1a01	SearchStringResult		検索	7	3
+0014	ArrayIndex		配列関数	7	3
+a305	System		連携関数	7	5
+0015	FindElement		配列関数	7	1
+8085	Input		ﾌｧｲﾙ操作関数	7	4
+R33	OFF		予約語	7	1
+0219	FindB		文字列関数	7	2
+9708	ScreenMode	画面ﾓｰﾄﾞ	画面	6	4
+9813	DiagonalMode	斜線ﾓｰﾄﾞ	罫線	6	4
+1f00	GetOptionDisplay		ｵﾌﾟｼｮﾝ	6	6
+9301	DocumentPaper	印刷用紙	印刷	6	4
+0209	Lower		文字列関数	6	3
+940d	LineSpacing	改行幅	書式	6	4
+9506	Paste	ﾍﾟｰｽﾄ	編集	6	6
+1101	GetRange		範囲設定	6	6
+8100	CreateMenu		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	6	5
+8102	LocationMenu		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	6	5
+0403	DeleteAfterShowMenu		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	6	5
+8136	SetControlValue		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	6	1
+0206	Hex		文字列関数	6	1
+9909	Color	文字色	飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	5	4
+0410	GetKey		入力制御関数	5	5
+010b	Max		算術関数	5	3
+R10	NOT		予約語	5	5
+9009	InsertLine	行挿入	編集	5	4
+8010	Common		連携関数	5	5
+0320	DeleteFile		ﾌｧｲﾙ操作関数	5	4
+9306	DocumentMargin	印刷ﾏｰｼﾞﾝ	印刷	5	3
+020d	Proper		文字列関数	5	3
+1409	GetLineSpacingType		書式	5	1
+140a	GetLineSpacing		書式	5	1
+9500	Cut	ｶｯﾄ	編集	5	5
+8152	SelectItem	項目選択	簡易ﾀﾞｲｱﾛｸﾞ関数	5	5
+a109	WindowType		ｳｨﾝﾄﾞｳ制御関数	5	4
+900a	DeleteLine	行削除	編集	5	4
+a207	InputDirectory	ﾃﾞｨﾚｸﾄﾘ名入力	簡易ﾀﾞｲｱﾛｸﾞ関数	5	4
+9005	Delete	削除	編集	4	3
+0119	Ip		算術関数	4	3
+a104	WindowSize		ｳｨﾝﾄﾞｳ制御関数	4	2
+0021	Zer		配列関数	4	2
+1911	GetFontList		飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	4	4
+190c	GetCharacterPoint		飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	4	2
+0321	MoveFile		ﾌｧｲﾙ操作関数	4	2
+0217	Han		文字列関数	4	3
+1306	GetDocumentLineLength		印刷	4	3
+9504	Clip	ｸﾘｯﾌﾟ	編集	4	4
+9e01	RunSystemMacro	ｼｽﾃﾑﾏｸﾛ実行	ﾏｸﾛ	4	1
+021c	LeftC		文字列関数	4	2
+0301	Ask		ﾌｧｲﾙ操作関数	4	3
+a103	GetWindowType		ｳｨﾝﾄﾞｳ制御関数	4	4
+0118	Fp		算術関数	4	1
+1e07	GetMacroTag		ﾏｸﾛ	4	2
+0221	ReplaceB		文字列関数	4	2
+0201	Clean		文字列関数	4	2
+0500	DriveType		ﾌｧｲﾙ操作関数	4	3
+9410	Ruby	ﾙﾋﾞ	書式	4	1
+1c1a	GetRevisionInformation		特殊	4	2
+0023	Nul		配列関数	4	1
+010d	Pi		算術関数	3	1
+990b	ClearStyle	飾り消去	飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	3	2
+901e	JumpSidenote	ｻｲﾄﾞﾉｰﾄｼﾞｬﾝﾌﾟ	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	3	2
+190b	GetCharacterSize		飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	3	2
+9302	DocumentCharacterSize	印刷文字ｻｲｽﾞ	印刷	3	2
+9303	DocumentLayout	印刷ﾚｲｱｳﾄ	印刷	3	3
+9a02	ContinueSearch	検索継続	検索	3	1
+9402	FormatLeft	左寄せ	書式	3	3
+9904	Bold	強調	飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	3	3
+9e00	AddMacro		ﾏｸﾛ	3	1
+032d	IsEffectiveDrive		ﾌｧｲﾙ操作関数	3	2
+9400	FormatCenter	ｾﾝﾀﾘﾝｸﾞ	書式	3	3
+8231	CheckDeposit		連携関数	3	2
+8233	Withdraw		連携関数	3	2
+9201	SaveDocument	文書保存	ﾌｧｲﾙ	3	2
+8151	InputNumber	整数入力	簡易ﾀﾞｲｱﾛｸﾞ関数	3	2
+1c10	GetSidenote		特殊	3	1
+990d	InputCharacterSize	入力ｻｲｽﾞ	飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	3	1
+910c	SelectRangeName	範囲名選択	範囲設定	3	1
+0110	Sin		算術関数	2	1
+9209	ChangeDocumentName	文書名変更	ﾌｧｲﾙ	2	2
+0411	IsKeyPressed		入力制御関数	2	2
+010c	Min		算術関数	2	2
+f01d	NextCharacter	次文字	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	2	1
+9f03	OptionInputMode	ｵﾌﾟｼｮﾝ入力ﾓｰﾄﾞ	ｵﾌﾟｼｮﾝ	2	1
+1704	GetScreenMode		画面	2	2
+1705	IsImageEdit		画面	2	2
+9304	DocumentHeader	印刷ﾍｯﾀﾞ	印刷	2	2
+9305	DocumentFooter	印刷ﾌｯﾀ	印刷	2	2
+9025	NextScreen	次画面	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	2	2
+8088	Read		ﾌｧｲﾙ操作関数	2	2
+010a	Log		算術関数	2	2
+020f	Replace		文字列関数	2	2
+130f	GetPageLineLength		印刷	2	2
+1e01	CountMacros		ﾏｸﾛ	2	2
+910a	Point?		範囲設定	2	2
+1201	GetFileDisplayFormat		ﾌｧｲﾙ	2	2
+9e27	DuplicateMacro		ﾏｸﾛ	2	1
+0322	GetFileState		ﾌｧｲﾙ操作関数	2	2
+8200	ATOKMode		ATOK制御関数	2	1
+1800	GetLineType		罫線	2	1
+981c	KeisenUndoStart	罫線始点取消	(ヘルプ無)	2	1
+0329	GetCurrentDirectory		ﾌｧｲﾙ操作関数	2	2
+9905	Slant	斜体	飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	2	2
+9013	LeftCell	左ｾﾙ	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	2	2
+a308	GuidanceAlert		ﾒｯｾｰｼﾞ関数	2	2
+9713	SidenoteType	ｻｲﾄﾞﾉｰﾄ形式	画面	2	1
+1305	GetDocumentMargin		印刷	2	1
+0224	RightC		文字列関数	2	1
+9908	Rotate	回転	飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	2	2
+9203	OpenDocument	起動読込	ﾌｧｲﾙ	2	2
+1900	GetUnderlineType		飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	2	1
+1c17	GetRevision		特殊	2	1
+1901	GetStrikeThroughType		飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	2	1
+8083	Erase		ﾌｧｲﾙ操作関数	2	2
+1c18	GetComment		特殊	2	1
+a105	GetWindowSize		ｳｨﾝﾄﾞｳ制御関数	1	1
+1c12	GetSidenoteItem		特殊	1	1
+1c0f	GetSidenoteNumber		特殊	1	1
+190e	GetFont		飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	1	1
+9110	ReviveAdvancedRange	範囲先指定復活	範囲設定	1	1
+1f03	GetOptionInputMode		ｵﾌﾟｼｮﾝ	1	1
+0504	CRTGraphHeight		ｳｨﾝﾄﾞｳ制御関数	1	1
+9421	EntryParagraphStyle	段落書式登録	書式	1	1
+9420	ParagraphStyle	段落書式	書式	1	1
+1307	GetDocumentCharacterSpacing		印刷	1	1
+1a00	GetLatestSearchString		検索	1	1
+0501	CRTTextWidth		ｳｨﾝﾄﾞｳ制御関数	1	1
+8150	InputString	文字入力	簡易ﾀﾞｲｱﾛｸﾞ関数	1	1
+1e04	GetMacroList		ﾏｸﾛ	1	1
+0326	MakeDirectory		ﾌｧｲﾙ操作関数	1	1
+9e2a	StoreMacro		ﾏｸﾛ	1	1
+9212	PrintMergeFilename	差込ﾌｧｲﾙ	ﾌｧｲﾙ	1	1
+9319	PrintTack	ﾀｯｸ印刷	印刷	1	1
+9710	ViewReturnMark	改行ﾏｰｸ表示	画面	1	1
+R2a	IS		予約語	1	1
+032b	GetVolumeLabel		ﾌｧｲﾙ操作関数	1	1
+032e	GetDiskSpace		ﾌｧｲﾙ操作関数	1	1
+032f	GetDiskFreeSpace		ﾌｧｲﾙ操作関数	1	1
+020a	LTrim		文字列関数	1	1
+0100	Abs		算術関数	1	1
+9825	ProtectlineReleaseMode	保護行解除ﾓｰﾄﾞ	罫線	1	1
+9826	ProtectlineReleaseStart	保護行解除始点	罫線	1	1
+9827	ProtectlineReleaseEnd	保護行解除終点	罫線	1	1
+9828	ProtectlineRelease	保護行解除	罫線	1	1
+8101	SetMenuType		ﾕｰｻﾞｰﾀﾞｲｱﾛｸﾞ関数	1	1
+8161	Pause		ｼｽﾃﾑ制御関数	1	1
+9716	Magnification	倍率	画面	1	1
+9308	DocumentCharacterSpacing	印刷文字送り	印刷	1	1
+931b	PrintDocument?	印刷?	印刷	1	1
+1c14	GetRank		特殊	1	1
+1c00	GetNumbering		特殊	1	1
+140c	GetRuby		書式	1	1
+9024	PreviousScreen	前画面	ｶｰｿﾙ移動(ｼﾞｬﾝﾌﾟ)	1	1
+9c65	PreviousCard	前ｶｰﾄﾞ	特殊	1	1
+9c64	NextCard	次ｶｰﾄﾞ	特殊	1	1
+1303	GetDocumentHeader		印刷	1	1
+1304	GetDocumentFooter		印刷	1	1
+1302	GetDocumentLayout		印刷	1	1
+9a06	SelectString	文字選択	検索	1	1
+9901	StrikeThrough	取消ﾗｲﾝ	飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	1	1
+9902	CharacterBorder	文字囲	飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	1	1
+9906	OpenFace	中抜き	飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	1	1
+990a	PrinterFont	ﾌﾟﾘﾝﾀﾌｫﾝﾄ	飾り･ｻｲｽﾞ･ﾌｫﾝﾄ	1	1
+941c	BlockField	矩形ﾌﾞﾛｯｸ化	書式	1	1
+9c2e	RevisionInsert	添削挿入	特殊	1	1
+9c30	RevisionDelete	添削削除	特殊	1	1
+9c32	RevisionCorrect	添削訂正	特殊	1	1
+9c33	CancelRevision	添削取消	特殊	1	1
+9c36	SearchRevision		特殊	1	1
+1c1d	GetCommentInformation		特殊	1	1
+942c	DeleteRangeName	範囲名削除	書式	1	1
+941f	RangeName	範囲名	書式	1	1
+1000	IsModify		編集	1	1
+9403	EvenlySpacingArea	均等領域	書式	1	1
+9108	AreaEnd	領域終点	範囲設定	1	1
+9404	EvenlySpacing	均等	書式	1	1

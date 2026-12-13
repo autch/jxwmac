@@ -1,0 +1,321 @@
+!!                  *************Attention************
+!!‚¨‹q—l‚ÍA‚±‚Ìƒ}ƒNƒƒTƒ“ƒvƒ‹ƒvƒƒOƒ‰ƒ€‚ðŒ»ó‚Ì‚Ü‚Ü‚ÅA‚à‚µ‚­‚Í‰ü•Ï‚µ‚½
+!!ƒvƒƒOƒ‰ƒ€‚ð‘æŽOŽÒ‚É”z•z‚·‚é‚±‚Æ‚ª‚Å‚«‚Ü‚·B                          
+!!
+!!‚½‚¾‚µA‚±‚ÌƒvƒƒOƒ‰ƒ€‚ÍŠ”Ž®‰ïŽÐƒWƒƒƒXƒgƒVƒXƒeƒ€‚ªì¬‚µ‚½‚Ì‚à‚Ì‚Å‚ ‚èA
+!!‚±‚ÌƒvƒƒOƒ‰ƒ€‚Ì’˜ìŒ ‚ÍAŠ”Ž®‰ïŽÐƒWƒƒƒXƒgƒVƒXƒeƒ€‚É‹A‘®‚µ‚Ü‚·B
+!!]‚¢‚Ü‚µ‚ÄAˆÈ‰º‚ÌðŒ‚É“¯ˆÓA…Žç‚µ‚Ä‚¢‚½‚¾‚¢‚½ã‚Å‚²—˜—p‰º‚³‚¢‚Ü‚·‚æ
+!!‚¤‚¨Šè‚¢‚¢‚½‚µ‚Ü‚·B
+!!
+!!‡@‚±‚ÌƒvƒƒOƒ‰ƒ€‹y‚Ñ‚¨‹q—l‚ª‰ü•Ï‚µ‚½ƒvƒƒOƒ‰ƒ€‚ð”z•z‚·‚éê‡‚ÍA–³ž‚É
+!!‚Äs‚Á‚Ä‰º‚³‚¢B
+!!
+!!‡A‚¨‹q—l‚ª‰ü•Ï‚µ‚½ƒvƒƒOƒ‰ƒ€‚ÍA‚¨‹q—l‚ÆŠ”Ž®‰ïŽÐƒWƒƒƒXƒgƒVƒXƒeƒ€‚Ì‹¤“¯
+!!‚Ì’˜ì•¨‚Æ‚È‚è‚Ü‚·B]‚Á‚ÄA‰ü•Ï‚µ‚½ƒvƒƒOƒ‰ƒ€‚É‚ÍAˆÈ‰º‚Ì•\Ž¦‚ð‰ü•Ï‚µ
+!!‚½ƒvƒƒOƒ‰ƒ€‚Ì–`“ª‚És‚Á‚Ä‰º‚³‚¢B
+!!u‚±‚ÌƒvƒƒOƒ‰ƒ€‚ÍAŠ”Ž®‰ïŽÐƒWƒƒƒXƒgƒVƒXƒeƒ€‚©‚ç’ñ‹Ÿ‚³‚ê‚½ƒvƒƒOƒ‰ƒ€‚ð
+!!—˜—p‚µ‚Äì¬‚µ‚½‚à‚Ì‚Å‚·Bv
+!!
+!!‡B‚±‚ÌƒvƒƒOƒ‰ƒ€‹y‚Ñ‚¨‹q—l‚ª‰ü•Ï‚µ‚½ƒvƒƒOƒ‰ƒ€‚ÉŠÖ‚·‚é‚¨–â‚¢‡‚í‚¹‚É‚ÍA
+!!•¾ŽÐ‚ÍˆêØ‚¨“š‚¦‚¢‚½‚µ‚Ü‚¹‚ñB
+!!
+!!‡C•¾ŽÐ‚ÍA‚±‚ÌƒvƒƒOƒ‰ƒ€‚ª‚¨‹q—l‚ÌŽg—p–Ú“I‚É“K‡‚·‚é‚±‚Æ‚Ì•ÛØ‚Ís‚¢‚Ü
+!!‚¹‚ñB‚±‚ÌƒvƒƒOƒ‰ƒ€‚ÌŽg—pŒ‹‰Ê‚É‚Â‚«‚Ü‚µ‚Ä‚ÍA‚¨‹q—l‚ÌÓ”C‚Æ‚³‚¹‚Ä‚¢‚½
+!!‚¾‚«‚Ü‚·B
+!!
+!!**********************************************************************
+!!@i‚bj@1993@Š”Ž®‰ïŽÐƒWƒƒƒXƒgƒVƒXƒeƒ€ 
+!!**********************************************************************
+
+!!ƒ}ƒNƒ–¼i—¯Žç”Ôj
+!!Œ©o‚µi•sÝŽž‚Ì“`Œ¾ŠÇ—j
+!!ƒtƒ@ƒCƒ‹–¼iRUSU.TXTj
+!!-------------------------------------------------------------------
+!!@@@@—¯ Žç ”Ô ‘¾ ˜Y
+!!
+!!	@šì‹Æ“r’†‚Ìuˆê‘¾˜Yv‚É‘ã‚í‚Á‚ÄA•sÝŽž‚Ì“`Œ¾‚ðŠÇ—‚µ‚Ü‚·
+!!                             		                   by  nami2
+!!-------------------------------------------------------------------
+!!•â‘«@
+!!  –“`Œ¾‚Í‚P‚O–¼‚Ü‚Å“ü—Í‰Â”\‚Å‚·
+!!  –—¯Žç˜^‚ª¶ÚÝÄÃÞ¨Ú¸ÄØ‚É‚È‚¢ê‡‚ÍŽ©“®“I‚Éì¬‚³‚êA
+!!    ‚ ‚éê‡‚ÍV‚½‚È“`Œ¾‚ª’Ç‰Á‚³‚ê‚Ü‚·
+!!===================================================================
+
+!!†®†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†²
+!!†¤    main                                            †¤
+!!†¶†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†º
+ErrorBreakMode 0,0,0
+Message "—¯Žç”Ô‘¾˜Y‚Å‚·",0
+
+$mode=CRTTextHeight       !!‰æ–ÊÓ°ÄÞ’²¸
+
+call Žg—p‘
+do
+	call ƒƒbƒZ[ƒW“ü—Í
+	if $Ò¯¾°¼Þ•¶Žš—ñ("place")=5 and len($Ò¯¾°¼Þ•¶Žš—ñ("rest"))=0
+		Message "‚¿‚å‚Á‚Æ‘Ò‚Á‚ÄIs‚«æ‚¾‚¯‚Å‚à‹³‚¦‚Ä‰º‚³‚¢",1
+	else
+		exit do
+	end if
+loop
+$count=1
+do
+	call ƒ{[ƒh•\Ž¦
+	if $“`Œ¾•¶Žš—ñ($count,"end")=2 !!‚½‚¾‚¢‚ÜÎÞÀÝ‚ª‰Ÿ‚³‚ê‚½
+		if len($Ò¯¾°¼Þ•¶Žš—ñ("name"))<>0 then
+			if alert ($Ò¯¾°¼Þ•¶Žš—ñ("name") & "‚³‚ñH",1)=1
+				exit do
+			end if
+		else 
+			if alert( "‚²–{l‚Å‚·‚©H", 1 ) = 1
+				exit do
+			end if
+		end if
+	elseif len($“`Œ¾•¶Žš—ñ($count,"dengon"))<>0 or len($“`Œ¾•¶Žš—ñ($count,"name"))<>0 then                        !!“`Œ¾‚ ‚è
+		$“`Œ¾Žž($count) = ThisTime
+		$count=$count+1
+		Message "ƒƒbƒZ[ƒW‚ð‚ ‚è‚ª‚Æ‚¤B‚¨“`‚¦‚µ‚Ü‚·B",0
+	end if
+loop
+
+call “`Œ¾ˆê——•\Ž¦
+
+Guidance ""
+
+!!†®†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†²
+!!†¤    Žg—p‘                                          †¤
+!!†¶†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†º
+sub Žg—p‘
+
+	Guidance "—¯ Žç ”Ô ‘¾ ˜Y"
+
+	CreateDialog %•¶Žš—ñ
+	if $mode=20 then 		!!Ó°ÄÞÝ’è
+		%bottom=3
+	else
+		%bottom=5
+	end if
+	LocationDialog %•¶Žš—ñ,1,%bottom,78,14
+
+	CreateStaticString %•¶Žš—ñ,"m1",1,2," ‚±‚ñ‚È‚Ó‚¤‚ÉŽg‚Á‚Ä‚Ë¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥šØÀ°Ý·°Fà–¾I—¹"
+	CreateStaticString %•¶Žš—ñ,"m2",3,4,"šÈ‚ð—§‚Â‘O‚É¥¥¥Ò¯¾°¼ÞÎÞ°ÄÞ‚ÉAs‚«æA‹A‚éŽž‚È‚Ç‚ð‹L“ü‚µ‚ÄA"
+	CreateStaticString %•¶Žš—ñ,"m3",3,5,"@@@@@@@@ ØÀ°Ý·°‚ð‰Ÿ‚µ‚Ü‚·B"
+	CreateStaticString %•¶Žš—ñ,"m4",3,6,"@@@@@@@@ uo‚©‚¯‚Ä‚¢‚Ü‚·vÎÞ°ÄÞ‚ªo‚Ä‚­‚é‚Æ¾¯ÄŠ®—¹‚Å‚·B"
+	CreateStaticString %•¶Žš—ñ,"m5",3,7,"™‚¨o‚©‚¯’†‚Í¥¥¥–K‚ê‚½l‚â“d˜b‚ðŽó‚¯‚½l‚É“`Œ¾‚ð“ü‚ê‚Ä‚à‚ç‚¢‚Ü‚·B"
+	CreateStaticString %•¶Žš—ñ,"m7",3,8,"š‹A‚Á‚Ä‚«‚½‚ç¥¥¥‰E‰º‚Ìu‚½‚¾‚¢‚ÜvÎÞÀÝ‚ð‰Ÿ‚µ‚Ä‰º‚³‚¢B"
+	CreateStaticString %•¶Žš—ñ,"m8",3,9,"@@@@@@@@ –{l‚Å‚ ‚é‚±‚Æ‚ðŠm”F‚·‚é‚ÆA“`Œ¾‚Ìˆê——‚ª•\Ž¦‚³‚ê‚Ü‚·B"
+	CreateStaticString %•¶Žš—ñ,"m10",3,10,"™“`Œ¾‚ðT‚¦‚é¥¥¥Žc‚µ‚Ä‚¨‚«‚½‚¢“`Œ¾‚ðÁª¯¸‚µ‚Ä‰º‚³‚¢B"
+	CreateStaticString %•¶Žš—ñ,"m11",1,11,"@@@@@@@   ¼½ÃÑÏ¸ÛÌ§²Ù‚Ì‚ ‚éÃÞ¨Ú¸ÄØ‚Ì—¯Žç˜^Ì§²ÙiRUSUROKU.TXTj"
+	CreateStaticString %•¶Žš—ñ,"m12",1,12,"@@@@@@@@ ‚É•Û‘¶‚³‚ê‚Ü‚·B                      @@  ((("
+	CreateStaticString %•¶Žš—ñ,"m13",1,13,"                                                             @_@"
+	CreateStaticString %•¶Žš—ñ,"m14",1,14,"¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥¥  .   taro"                                                               
+	$Žg—p‘•¶Žš—ñ=DeleteAfterShowDialog (%•¶Žš—ñ)
+
+	if ErrorCode()=201 then !!´½¹°Ìß·°‚Å‹­§I—¹
+		Guidance ""
+		stop
+	end if
+
+end sub
+
+!!†®†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†²
+!!†¤@@ƒƒbƒZ[ƒW“ü—Í@@@@@@@@@@@@@@@@@†¤
+!!†¶†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†º
+sub ƒƒbƒZ[ƒW“ü—Í
+
+	CreateDialog %•¶Žš—ñ
+	LocationDialog %•¶Žš—ñ,10,4,55,11
+	CreateStaticString %•¶Žš—ñ,"board",5,1,"@@›–›– ƒƒbƒZ[ƒWEƒ{[ƒh–›–›"
+	CreateTextField %•¶Žš—ñ,"name",15,3,12,,,1
+	CreateRadioButton %•¶Žš—ñ,"place",15,4,{{"‰ï‹c¥¥¥¥¥•”‰®¨ ","M/Ó"},{"—ˆ‹q¥¥¥¥¥•”‰®¨","G/·"},{"ŠOo","O/×"},{"HŽ–","E/²"},{"‚»‚Ì‘¼¥¥¥¥¥¥¥¥¨","T/¶"}},2
+	CreateTextField %•¶Žš—ñ,"room",33,4,12,,,1
+	CreateTextField %•¶Žš—ñ,"room2",33,5,12,,,1
+	CreateTextField %•¶Žš—ñ,"rest",33,8,20,,,1
+	CreateTextField %•¶Žš—ñ,"time",15,9,12,,,1
+	CreateTextField %•¶Žš—ñ,"mess",15,10,40,,,1
+	CreateTextField %•¶Žš—ñ,"mess2",15,11,40,,,1
+	SetControlTitle %•¶Žš—ñ,"name",1,3,"‚¨ –¼ ‘O"
+	SetControlTitle %•¶Žš—ñ,"place",1,4,"s ‚« æ"
+	SetControlTitle %•¶Žš—ñ,"time",1,9,"‹A‚éŽžŠÔ"
+	CreateStaticString %•¶Žš—ñ,"about",33,9," "
+	SetControlTitle %•¶Žš—ñ,"mess",1,10,"“`@@Œ¾"
+
+	$Ò¯¾°¼Þ•¶Žš—ñ=DeleteAfterShowDialog (%•¶Žš—ñ)
+
+	if ErrorCode()=201 then !!´½¹°Ìß·°‚Å‹­§I—¹
+		Guidance ""
+		stop
+	end if
+end sub
+
+!!†®†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†²
+!!†¤@@ƒ{[ƒh•\Ž¦@@@@@@@@@@@@@@@@@@@†¤
+!!†¶†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†º
+sub ƒ{[ƒh•\Ž¦
+do
+	CreateDialog %•¶Žš—ñ
+	if $mode=20 then 
+		LocationDialog %•¶Žš—ñ,3,3,70,12
+	else
+		LocationDialog %•¶Žš—ñ,5,5,70,14
+	end if
+	CreateStaticString %•¶Žš—ñ,"mes",1,1,"  tttttttttttt o‚©‚¯‚Ä‚¢‚Ü‚· ssssssssssss"
+	%x=lenc($Ò¯¾°¼Þ•¶Žš—ñ("name"))
+	if %x<>NIL then
+		CreateStaticString  %•¶Žš—ñ,"nusi",4,3,$Ò¯¾°¼Þ•¶Žš—ñ("name")
+		CreateStaticString %•¶Žš—ñ,"mes0",%x+10,3,"‚ÍA"
+	end if
+
+	CreateStaticString %•¶Žš—ñ,"mes1",%x+15,3,"‚½‚¾¡ "
+	%aim=$Ò¯¾°¼Þ•¶Žš—ñ("place")
+	select case %aim
+	case 1
+		CreateStaticString %•¶Žš—ñ,"where",%x+22,3,"‰ï‹c’†‚Å‚·"
+		if len($Ò¯¾°¼Þ•¶Žš—ñ("room"))<>NIL then
+			CreateStaticString  %•¶Žš—ñ,"room",%x+34,3,$Ò¯¾°¼Þ•¶Žš—ñ("room")
+			CreateStaticString  %•¶Žš—ñ,"mes2",%x+34+LenC($Ò¯¾°¼Þ•¶Žš—ñ("room"))+2,3,"‚É‚¢‚Ü‚·"
+		end if
+	case 2
+		CreateStaticString %•¶Žš—ñ,"where",%x+22,3,"—ˆ‹q’†‚Å‚·"
+		if len($Ò¯¾°¼Þ•¶Žš—ñ("room2"))<>NIL then
+			CreateStaticString  %•¶Žš—ñ,"room2",%x+34,3,$Ò¯¾°¼Þ•¶Žš—ñ("room2")
+			CreateStaticString  %•¶Žš—ñ,"mes2",%x+34+LenC($Ò¯¾°¼Þ•¶Žš—ñ("room2"))+2,3,"‚É‚¢‚Ü‚·"
+		end if
+	case 3
+		CreateStaticString %•¶Žš—ñ,"where",%x+22,3,"ŠOo’†‚Å‚·"
+	case 4
+		CreateStaticString %•¶Žš—ñ,"where",%x+22,3,"HŽ–’†‚Å‚·"
+	case 5
+		CreateStaticString %•¶Žš—ñ,"rest",%x+22,3,$Ò¯¾°¼Þ•¶Žš—ñ("rest")@
+		CreateStaticString %•¶Žš—ñ,"masu",%x+42,3,"‚É‚¢‚Ü‚·"
+
+	case else
+		Guidance ""
+		stop
+	end select
+
+
+	if len($Ò¯¾°¼Þ•¶Žš—ñ("mess"))<>NIL then
+		CreateStaticString  %•¶Žš—ñ,"mess",15,4,$Ò¯¾°¼Þ•¶Žš—ñ("mess")
+	end if
+
+	if len($Ò¯¾°¼Þ•¶Žš—ñ("mess2"))<>NIL then
+		CreateStaticString  %•¶Žš—ñ,"mess2",15,5,$Ò¯¾°¼Þ•¶Žš—ñ("mess2")
+	end if
+
+	if len($Ò¯¾°¼Þ•¶Žš—ñ("time"))<>NIL then
+		CreateStaticString %•¶Žš—ñ,"time",10,6,$Ò¯¾°¼Þ•¶Žš—ñ("time")
+		CreateStaticString %•¶Žš—ñ,"mes3",23,6," –ß‚è‚Ü‚·"
+	end if
+	
+ 	CreateStaticString %•¶Žš—ñ,"mes4",10,7,"“`Œ¾‚ª‚ ‚è‚Ü‚µ‚½‚çA‚¨Šè‚¢‚µ‚Ü‚·"
+	CreateTextField %•¶Žš—ñ,"dengon",10,8,50,,,1
+	CreateTextField %•¶Žš—ñ,"name",10,9,16,,,1
+	CreateStaticString %•¶Žš—ñ,"from",32,9,"‚æ‚è"
+	CreateStaticString %•¶Žš—ñ,"attention",10,10,"¦‘‚«I‚í‚Á‚½‚çØÀ°ÝE·°‚ð‰Ÿ‚µ‚Ä‰º‚³‚¢"
+
+	if $count>10 then
+		CreateStaticString %•¶Žš—ñ,"over",10,10,"¦ÎÞ°ÄÞ‚ª‚¢‚Á‚Ï‚¢‚Å‚·B“`Œ¾‚Í‘‚«ž‚ß‚Ü‚¹‚ñ"
+	end if
+
+	CreateStaticLine %•¶Žš—ñ,"line",1,11,60,11
+	CreateRadioButton %•¶Žš—ñ,"end",40,12,{{"~~~~","X/»"},{"‚½‚¾‚¢‚Ü","T/¶"}},1,1
+	$“`Œ¾•¶Žš—ñ($count)=DeleteAfterShowDialog(%•¶Žš—ñ)
+	if Maxsize($“`Œ¾•¶Žš—ñ($count))<>NIL
+		Exit@Do
+	End if
+loop
+end sub
+
+!!†®†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†²
+!!†¤@@“`Œ¾ˆê——•\Ž¦@@@@@@@@@@@@@@@@@@†¤
+!!†¶†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†º
+sub “`Œ¾ˆê——•\Ž¦
+
+	%mess= {"a","b","c","d","e","f","g","h","i","j"}!!ºÝÄÛ°Ù–¼‚Ì”z—ñ
+	%name= {"aa","bb","cc","dd","ee","ff","gg","hh","ii","jj"} 
+	$mark= {"aaa","bbb","ccc","ddd","eee","fff","ggg","hhh","iii","jjj"} 
+
+	if $count <= 1 then@@			!!“`Œ¾‚ª‚È‚©‚Á‚½ê‡
+		message "‚¨E‚©E‚¦E‚èE‚ÈE‚³E‚¢",0
+	else							!!“`Œ¾•\Ž¦
+
+		CreateDialog %•¶Žš—ñ
+	if $mode=20 then 
+		%height=15                 
+	else
+		%height=20
+	end if
+		LocationDialog %•¶Žš—ñ,1,3,80,%height
+		CreateStaticstring %•¶Žš—ñ,"mes",5,1,"ŸžŸžŸžŸžŸ‚¨‚©‚¦‚è‚È‚³‚¢!!“`Œ¾‚ð‚¨“Ç‚Ý‰º‚³‚¢ŸžŸžŸžŸžŸ  "
+		CreateStaticString %•¶Žš—ñ,"headline",1,3,"Time       From           Message"
+		CreateStaticLine %•¶Žš—ñ,"stat1",1,4,77,4
+
+		do
+			%i = %i + 1
+			CreateCheckBox %•¶Žš—ñ,$mark(%i),1,%i+4,$“`Œ¾Žž(%i),0
+			CreateStaticString %•¶Žš—ñ,%name(%i),12,%i+4,$“`Œ¾•¶Žš—ñ(%i,"name")
+			CreateStaticString %•¶Žš—ñ,%mess(%i),27,%i+4,$“`Œ¾•¶Žš—ñ(%i,"dengon")
+
+		loop until %i = $count-1
+
+		CreateStaticString %•¶Žš—ñ,"end",1,%height,"ž—¯Žç˜^Ì§²ÙiRUSUROKU.TXTj‚É•Û‘¶F½Íß°½·°‚Å‘I‘ðŒã,ØÀ°Ý·°ŸI—¹FØÀ°ÝE·°ž"
+		$•Ô’l•¶Žš—ñ=DeleteAfterShowDialog(%•¶Žš—ñ)
+		if ErrorCode()=201 then !!´½¹°Ìß·°‚Å‹­§I—¹
+			Guidance ""
+			stop
+		end if
+
+		call “`Œ¾•Û‘¶(%FILE)
+		if $flag=NIL then
+	                message "—¯Žç”Ô‚ÍI‚í‚è!!ˆê‘¾˜Y‚ðŒÄ‚ñ‚Å‚«‚Ü‚·",0
+		elseif Missing(1)<>NIL then
+			message "ˆê‘¾˜Y‚ª—¯Žç˜^iRUSUROKU.TXTj‚ð“Ç‚ñ‚Å‚¢‚Ä‘‚«ž‚ß‚È‚©‚Á‚½‚æAºÞÒÝÅ»²",1
+			message "‚±‚ê‚©‚ç‚Í—¯Žç˜^‚ðI‚í‚ç‚¹‚Ä‚©‚çŒÄ‚ñ‚Å‚Ë",0
+	        else
+			message "ƒGƒbƒwƒ“A‚¿‚á‚ñ‚ÆT‚¦‚½‚æB‚ ‚Æ‚Å“Ç‚ñ‚Å‚Ë",0
+			message "—¯Žç˜^i"&%FILE&"j‚¾‚©‚ç‚Ë",1
+		end if
+	end if
+
+end sub
+
+!!†®†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†²
+!!†¤@@“`Œ¾•Û‘¶@@@@@@@@@@@@@@@@@@@@†¤
+!!†¶†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†¢†º
+sub “`Œ¾•Û‘¶(%FILE)
+
+	%GOF=GetOptionFile()
+	%PATH=BreakDownPath(%GOF("Ï¸Û"))
+	%FILE=%PATH("drive")&%PATH("directory")&"RUSUROKU.TXT"
+
+	if ExistFile(%FILE)=NIL then
+		Create 1,%FILE
+		Open 1,%FILE
+		LinePrint 1,"–––––– —¯Žç”Ô‘¾˜Y‚Ì“`Œ¾ƒŠƒXƒg‚Å‚· ––––––"
+		Lineprint 1,""
+		Lineprint 1, "@@@@@@@@@                 –“ú•tAŽžŠÔA–¼‘OAÒ¯¾°¼Þ‚Ì‡"
+		Lineprint 1,""
+	else
+		Open 1,%FILE
+		Seek 1,"END"
+	end if
+
+	$flag=NIL	!!‘‚«ž‚ÝÌ×¸Þ
+	$“`Œ¾“úŽž = ThisDate
+	do
+		%i = %i + 1
+		if $•Ô’l•¶Žš—ñ($mark(%i))<>NIL then
+			Matprint 1,$“`Œ¾“úŽž
+			Matprint 1,$“`Œ¾Žž(%i)
+			Matprint 1,$“`Œ¾•¶Žš—ñ(%i,"name")
+			Matprint 1,$“`Œ¾•¶Žš—ñ(%i,"dengon")
+			Lineprint 1,""
+			$flag=1
+		end if
+	loop until %i = $count-1
+	Close 1
+
+end sub
+

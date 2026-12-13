@@ -1,0 +1,320 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!ファイル名（HAGAKI.TXT）
+!!マクロ名（葉書印刷）
+!!見出し（葉書の表書きを行う）
+
+!! 【本マクロ使用上の注意】
+!! １．縦書用定型ファイル"HAGAKI.JTW"、及び横書用定型ファイル
+!!     "HAGAKI2.JTW"が必要です。
+!! ２．差込ファイルは以下のように１件あたり４行の形式となっています。
+!!	７００－００
+!!	谷山市本中町３－３１
+!!	イートア山町ビル４Ｆ
+!!	田和珠弘
+!! ３．縦書き印刷には次のような特徴があります。
+!!　　 ・郵便番号も含めて葉書に縦書き印刷します。
+!! 　　・住所に含まれるアラビア数字は漢数字に変換します。
+!! 　　・名前には「様」をつけてから均等割付します。
+!! ４．定型フォーマットを独自に編集する場合は、改行幅、各マージンを細か
+!! 　　く（ｍｍ単位）調整して下さい。プリンタによってはマージン最小値な
+!! 　　どが違いますから再調整を要します。
+
+Message "葉書印刷マクロ",0
+$a = GetJWEnvironment()
+$b = GetWindowType()
+$c = GetScreenItem()
+$d = GetOptionSystem()
+WarningMode 0
+ErrorBreakMode 0,0,0
+if isMacroEdit()
+	Message "マクロ編集では実行できません"
+	stop
+end if
+DeleteAll()
+$newdocflag = 0
+%a = ErrorCode()
+if %a <> 0 then
+	if %a = 201 then			!! for ESC
+		Message "葉書印刷マクロを中止します",0
+		stop
+	end if
+	NewDocument()
+	$newdocflag = 1
+end if
+CommandGuidance "葉書印刷マクロを実行中です"
+call Init
+
+!! (1) 葉書定型ファイルの読み込み
+CreateDialog(%a)
+LocationDialog(%a,12,5,57,8)
+CreateStaticString(%a,"ctrl1",10,1,\\
+	"<<葉書印刷用・定型ファイル指定画面>>")
+CreateStaticString(%a,"ctrl2",3,3,\\
+	"－葉書印刷用定型ファイルは、縦書き用または横書き用の")
+CreateStaticString(%a,"ctrl3",3,4,\\
+	"  いずれか一方を指定できます")
+CreateStaticString(%a,"ctrl4",3,5,\\
+	"－縦書き用は、市販の葉書フォーマットに準処しています")
+CreateStaticString(%a,"ctrl5",3,6,\\
+	"－横書き用は、暫定フォーマットを使用しています")
+CreateRadioButton(%a,"ans",20,8,\\
+	{{"縦書き","V/ﾋ"},{"横書き","H/ｸ"}},1,1)
+%ret = DeleteAfterShowDialog(%a)
+if(%ret = NIL) then
+	Message "葉書印刷マクロを中止します",0
+	call endproc
+	stop
+end if
+if(%ret("ans") = 1) then
+	$form = "HAGAKI.JTW"
+else
+	$form = "HAGAKI2.JTW"
+end if
+$file = $form
+if ExistFile($form) then		 !! ｶﾚﾝﾄﾃﾞｨﾚｸﾄﾘ探索
+	LoadDocument $form
+	%err = ErrorCode
+else                                     !! ｼｽﾃﾑﾏｸﾛﾃﾞｨﾚｸﾄﾘ探索
+	$GOF = GetOptionFile()
+	$path = BreakDownPath($GOF("ﾏｸﾛ"))
+	$drive = $path("drive")
+	$dir = $path("directory")
+	$file = $drive & $dir & $form
+	if ExistFile($file) = True then
+		LoadDocument $file
+		%err = ErrorCode
+	else
+		Guidance $form&"がありません、ファイルを指定して下さい"
+		$file = InputFile("",$form)
+		%err = ErrorCode
+		if (%err=0) then
+			LoadDocument $file
+			%err = ErrorCode
+		end if
+		Guidance ""
+	end if
+end if
+if(%err<>0) then
+	Message "葉書印刷マクロを中止します",0
+	Guidance ""
+	call endproc
+	stop
+end if
+do
+	ImageEdit 0
+	!! イメージ編集倍率を「印字全面」とする
+	ScreenItem .倍率=11
+	JumpStart
+	RangeMode 4	!! １ページまるごと
+	RangeStart
+	RangeEnd
+	Cut
+
+	!! 差込ファイルの指定
+	Guidance "差込ファイル（テキスト住所録）を指定してください"
+	$path = InputFile("","*.LST")
+	%err = ErrorCode
+	if(%err<>0) then
+		Message "葉書印刷マクロを中止します",0
+		Guidance ""
+		call endproc
+		stop
+	end if
+	Guidance ""
+	Open 1, $path, "INPUT"
+	if Missing(1) then
+		Message "差込ファイルを読み込めませんでした"
+		call endproc
+		stop
+	end if
+
+	!! 住所データを順に読み込んで差込印刷処理
+	do
+		LineInput(1, $ZIP)
+		if Missing(1) then
+			Exit do
+		end if
+		LineInput(1, $JUSHO1)
+		if Missing(1) then
+			Exit do
+		end if
+		LineInput(1, $JUSHO2)
+		if Missing(1) then
+			Exit do
+		end if
+		LineInput(1, $NAME)
+		if Missing(1) then
+			Exit do
+		end if
+		PointingMode
+		Pointing
+		Paste
+		call PrintHagaki
+		JumpEnd
+	Loop
+	Close(1)
+	文書頭
+	ImageEdit 1
+	%Ans = Alert("印刷してもよいですか？")
+	if(%Ans = 1) then
+		Message "葉書をセットして下さい"
+		PrintDocument
+	end if
+	%Ans = Alert("別の葉書表書き印刷を続けますか？")
+	%err = ErrorCode
+	if(%Ans <> 1) then
+		exit do
+	end if
+	if(%err<>0) then
+		Message "葉書印刷マクロを中止します",0
+		Guidance ""
+		call endproc
+		stop
+	end if
+	LoadDocument($file)
+	%err = ErrorCode
+	if(%err<>0) then
+		Message "葉書印刷マクロを中止します",0
+		Guidance ""
+		call endproc
+		stop
+	end if
+loop
+Message "葉書印刷マクロを終了します",0
+if $newdocflag = 1 then
+	Message "終わり（何かキーを押してください）"
+	Quit
+end if
+JWEnvironment($a)
+WindowType($b)
+ScreenItem($c)
+OptionSystem($d)
+end
+
+!! 差込データをロック枠に流し込んで印刷する
+sub PrintHagaki
+	!! 郵便番号を５個の数字にばらす
+	call ConvertZIP
+	!! 名前に「様」をつける
+	call ConvertNAME
+	if($form = "HAGAKI.JTW") then
+		!! 住所のアラビア数字を漢数字に変換
+		$JUSHO1 = ConvertJUSHO($JUSHO1)
+		$JUSHO2 = ConvertJUSHO($JUSHO2)
+		%array(1) = $CZIP(5)
+		%array(2) = $CZIP(4)
+		%array(3) = $JUSHO1
+		%array(4) = $CZIP(3)
+		%array(5) = $JUSHO2
+		%array(6) = $CZIP(2)
+		%array(7) = $CZIP(1)
+		%array(8) = $NAME
+	else
+		if($CZIP(4)<>NIL) then
+		    %array(1) = "〒" & $CZIP(1) & $CZIP(2) & \\
+			$CZIP(3) & "－" & HAN($CZIP(4)) & HAN($CZIP(5))
+		else
+		    %array(1) = "〒" & $CZIP(1) & $CZIP(2) & $CZIP(3)
+		end if
+		%array(2) = $JUSHO1
+		%array(3) = $JUSHO2
+		%array(4) = $NAME
+	end if
+	ForEach %field in %array
+		JumpLockField
+		Insert %field
+	Next
+end sub
+
+!! 郵便番号を５個の数字にばらす
+sub ConvertZIP
+	For %i = 1 to 5
+		$CZIP(%i) = ""
+	Next
+	if $ZIP = "" then
+		Exit sub
+	end if
+	!! 全角変換
+	$ZIP = Zen($ZIP)
+	%j = 1
+	For %i = 1 to 6
+		%c = Mid($ZIP, %i, 1)
+		if ("０" <= %c and %c <= "９") then
+			$CZIP(%j) = %c
+			%j = %j + 1
+		end if
+	Next
+end sub
+
+!! 住所のアラビア数字を漢数字に変換
+function ConvertJUSHO(%jusho)
+	if %jusho = "" then
+		Exit Function
+	end if
+	%jusho = Zen(%jusho)
+	%max = Len(%jusho)
+	For %i = 1 to %max
+		%c = Mid(%jusho, %i, 1)
+		if ("０" <= %c and %c <= "９") then
+			%jusho = Replace(%jusho, %i, 1, $KANJI(%c))
+		end if
+	Next
+	ConvertJUSHO = %jusho
+end function
+	
+!! 名前に「様」をつける
+sub ConvertNAME
+	$NAME = $NAME & "様"
+end sub
+
+sub Init
+	$KANJI("０") = "〇"
+	$KANJI("１") = "一"
+	$KANJI("２") = "二"
+	$KANJI("３") = "三"
+	$KANJI("４") = "四"
+	$KANJI("５") = "五"
+	$KANJI("６") = "六"
+	$KANJI("７") = "七"
+	$KANJI("８") = "八"
+	$KANJI("９") = "九"
+end sub
+
+sub endproc
+	JWEnvironment($a)
+	WindowType($b)
+	ScreenItem($c)
+	OptionSystem($d)
+	if $newdocflag = 1 then
+		Quit
+	end if
+end sub
+

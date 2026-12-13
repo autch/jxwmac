@@ -1,0 +1,184 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!*********************************************************************
+!!マクロ名（簡易辞書・登録）
+!!見出し　（簡易辞書・登録サブマクロ）
+!!ファイル名（ETY_DIC.TXT）
+!!
+!!  		スペルチェック用簡易辞書登録
+!!						1993.01.19　TF
+!!						1993.03.17  TF
+!!
+!!　指定の語を辞書ファイル（$dir & $file）に登録する。
+!!  
+!!*********************************************************************
+
+common $dictionary
+
+if $dictionary = ""
+	message("簡易辞書を実行してください")
+	stop
+end if
+
+!!*****************************************************
+!!グローバル変数
+!!	$etystr		:登録する語
+!!	$etymean	:登録する意味
+!!	$dir		:辞書ファイルのディレクトリ
+!!	$file		:辞書ファイル名
+!!*****************************************************
+
+
+!!***************************
+!!◆メイン
+!!***************************
+
+%tmp = BreakDownPath( $dictionary)
+$dir = %tmp("drive") & %tmp("directory")
+$file = %tmp("file")
+
+
+!!文字列入力
+IF InputEtyStr() =  FALSE THEN
+	STOP
+END IF
+
+!!検索
+IF SearchEtyStr() = FALSE THEN
+	STOP
+END IF
+
+!!登録
+IF EntryEtyStr() = FALSE THEN
+	STOP
+END IF
+
+end
+!!***************************
+!!◆文字列入力
+!!***************************
+FUNCTION InputEtyStr
+	InputEtyStr = TRUE
+	CreateDialog %ETYINF
+	LocationDialog %ETYINF, 10, 4, 60, 3
+	CreateTextField %ETYINF, "estr", 10, 2, 50,,,1
+	SetControlTitle %ETYINF, "estr", 1,  2, "語"
+	CreateTextField %ETYINF, "emean", 10, 3, 50,,,1
+	SetControlTitle %ETYINF, "emean", 1,  3, "意味"
+	CreateStaticString %ETYINF, "msg", 1, 1, "指定の語を登録します"
+	%INF = DeleteAfterShowDialog( %ETYINF )
+	IF IsBlank(%INF) = TRUE THEN
+		InputEtyStr = FALSE
+		EXIT FUNCTION
+	END IF
+!!	IF %INF("__SYS_DIALOG") = FALSE THEN
+!!		InputEtyStr = FALSE
+!!		EXIT FUNCTION
+!!	END IF
+	$etystr = %INF( "estr" )
+	$etymean = %INF( "emean" )
+	IF len($etystr) = 0 THEN
+		Message "語が設定されていません"
+		InputEtyStr = FALSE
+		EXIT FUNCTION
+	END IF
+	IF len($etymean) = 0 THEN
+		Message "意味が設定されていません"
+		InputEtyStr = FALSE
+		EXIT FUNCTION
+	END IF
+END FUNCTION
+
+!!***************************
+!!◆検索
+!!***************************
+FUNCTION SearchEtyStr
+	%hit = 0
+	open 1, $dir & $file, "INPUT"
+	IF MISSING(1)=TRUE THEN
+		Message $dir & $file & " をオープン出来ませんでした"
+		SearchEtyStr = FALSE
+		EXIT FUNCTION
+	END IF
+	DO
+		MATINPUT 1, %tmp
+		IF MISSING(1)=TRUE THEN
+			EXIT DO
+		END IF
+		IF %tmp(1) = "" THEN
+			EXIT DO
+		END IF
+		IF EXACT( $etystr, %tmp(1)) = TRUE THEN
+			%hit = 1
+			EXIT DO
+		END IF
+	LOOP
+	CLOSE 1
+	IF %hit <> 0 THEN
+		Message "既に登録されています"
+		SearchEtyStr = FALSE
+		EXIT FUNCTION
+	ELSE
+		SearchEtyStr = TRUE
+	END IF
+END FUNCTION
+                       
+
+!!***************************
+!!◆登録
+!!***************************
+FUNCTION EntryEtyStr
+	EntryEtyStr = TRUE
+	%code = NIL
+	open 1, $dir & $file, "OUTIN"
+	IF MISSING(1)=TRUE THEN
+		Message $dir & $file & " をオープン出来ませんでした"
+		EntryEtyStr = FALSE
+		EXIT FUNCTION
+	END IF
+	%fl_size = Ask(1, "SIZE")
+	IF %fl_size = 0 THEN
+	ELSE
+		Seek 1, %fl_size - 1
+		Read 1, 1, %code
+	END IF
+	IF Code(%code) = &H1A THEN	!! ファイルの最後に ^Z 有り
+		Seek 1, %fl_size - 1
+		Print 1, $etystr, $etymean
+		Write 1, 1, %code
+	ELSE				!! ファイルの最後に ^Z 無し
+!!		Seek 1, %fl_size
+		Print 1, $etystr, $etymean
+	END IF
+	CLOSE 1
+	Message "登録しました"
+end FUNCTION
+
+

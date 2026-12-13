@@ -1,0 +1,228 @@
+// PlayRite の値と型変換。
+//
+// 型: 数値・文字列・論理値・NIL・配列 (連想配列) と、ダイアログ/メニューのハンドル。
+// 配列は値として扱う (代入・値渡しで複製する)。
+
+import { PRError } from "./errors.ts";
+import { sjisCode } from "./sjis.ts";
+
+export type Key = number | string;
+
+/**
+ * 配列 (連想配列)。添字は数値か文字列。
+ * 文字列の添字は大文字小文字・全角半角を区別しない (`%GOF("ﾏｸﾛ")` で "マクロ" を引く例がある)。
+ * 数字だけの文字列は数値の添字と同じに扱う。
+ */
+export class PRArray {
+  /** 正規化した添字 -> [元の添字, 値] */
+  readonly m = new Map<Key, [Key, Value]>();
+
+  static from(items: Value[]): PRArray {
+    const a = new PRArray();
+    items.forEach((v, i) => a.set(i + 1, v));
+    return a;
+  }
+
+  static fromRecord(rec: Record<string, Value>): PRArray {
+    const a = new PRArray();
+    for (const [k, v] of Object.entries(rec)) a.set(k, v);
+    return a;
+  }
+
+  get size(): number {
+    return this.m.size;
+  }
+
+  get(k: Key): Value | undefined {
+    return this.m.get(normKey(k))?.[1];
+  }
+
+  set(k: Key, v: Value): void {
+    const nk = normKey(k);
+    const cur = this.m.get(nk);
+    if (cur) cur[1] = v;
+    else this.m.set(nk, [k, v]);
+  }
+
+  has(k: Key): boolean {
+    return this.m.has(normKey(k));
+  }
+
+  delete(k: Key): boolean {
+    return this.m.delete(normKey(k));
+  }
+
+  values(): Value[] {
+    return [...this.m.values()].map((e) => e[1]);
+  }
+
+  keys(): Key[] {
+    return [...this.m.values()].map((e) => e[0]);
+  }
+
+  entries(): [Key, Value][] {
+    return [...this.m.values()].map((e) => [e[0], e[1]]);
+  }
+
+  clone(): PRArray {
+    const a = new PRArray();
+    for (const [nk, [k, v]] of this.m) a.m.set(nk, [k, copyValue(v)]);
+    return a;
+  }
+}
+
+/** ダイアログ・メニュー変数の中身。 */
+export class Handle {
+  readonly kind: "dialog" | "menu";
+  readonly data: unknown;
+  constructor(kind: "dialog" | "menu", data: unknown) {
+    this.kind = kind;
+    this.data = data;
+  }
+}
+
+export type Value = number | string | boolean | null | PRArray | Handle;
+
+function normKey(k: Key): Key {
+  if (typeof k === "number") return k;
+  const t = k.normalize("NFKC");
+  if (/^-?\d+$/.test(t.trim())) return Number(t);
+  return t.toLowerCase();
+}
+
+export function toKey(v: Value): Key {
+  if (typeof v === "number") return v;
+  if (typeof v === "string") return v;
+  if (typeof v === "boolean") return v ? 1 : 0;
+  if (v === null) throw new PRError(216);
+  throw new PRError(212);
+}
+
+export function copyValue(v: Value): Value {
+  return v instanceof PRArray ? v.clone() : v;
+}
+
+export function typeName(v: Value): string {
+  if (v === null) return "NIL";
+  if (typeof v === "number") return "数値";
+  if (typeof v === "string") return "文字列";
+  if (typeof v === "boolean") return "論理値";
+  if (v instanceof PRArray) return "配列";
+  return v.kind === "dialog" ? "ダイアログ" : "メニュー";
+}
+
+/** 数値として読める文字列か。前後の空白を許す。 */
+function parseNumber(s: string): number | undefined {
+  const t = s.normalize("NFKC").trim();
+  if (t === "") return undefined;
+  if (/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t)) return Number(t);
+  if (/^&h[0-9a-f]+$/i.test(t)) return parseInt(t.slice(2), 16);
+  return undefined;
+}
+
+export function toNumber(v: Value): number {
+  if (typeof v === "number") return v;
+  if (v === null) return 0;
+  if (typeof v === "boolean") return v ? 1 : 0;
+  if (typeof v === "string") {
+    if (v.trim() === "") return 0;
+    const n = parseNumber(v);
+    if (n === undefined) throw new PRError(212, `数値ではありません: ${JSON.stringify(v)}`);
+    return n;
+  }
+  throw new PRError(212, `${typeName(v)}は数値として使えません`);
+}
+
+export function toInt(v: Value): number {
+  return Math.trunc(toNumber(v));
+}
+
+export function formatNumber(n: number): string {
+  if (Number.isInteger(n) && Math.abs(n) < 1e15) return String(n);
+  if (!Number.isFinite(n)) throw new PRError(232);
+  const s = String(Number(n.toPrecision(15)));
+  return s.replace(/e\+?/, "E");
+}
+
+export function toStr(v: Value): string {
+  if (typeof v === "string") return v;
+  if (typeof v === "number") return formatNumber(v);
+  if (v === null) return "";
+  if (typeof v === "boolean") return v ? "TRUE" : "FALSE";
+  throw new PRError(212, `${typeName(v)}は文字列として使えません`);
+}
+
+export function truthy(v: Value): boolean {
+  if (typeof v === "boolean") return v;
+  if (v === null) return false;
+  if (typeof v === "number") return v !== 0;
+  if (typeof v === "string") {
+    if (v === "") return false;
+    const n = parseNumber(v);
+    return n === undefined ? true : n !== 0;
+  }
+  return true;
+}
+
+/** SJIS のコード順で文字列を比較する。 */
+export function compareStrings(a: string, b: string): number {
+  const ca = Array.from(a);
+  const cb = Array.from(b);
+  const n = Math.min(ca.length, cb.length);
+  for (let i = 0; i < n; i++) {
+    if (ca[i] === cb[i]) continue;
+    const x = sjisCode(ca[i]) ?? 0x10000 + ca[i].codePointAt(0)!;
+    const y = sjisCode(cb[i]) ?? 0x10000 + cb[i].codePointAt(0)!;
+    return x < y ? -1 : 1;
+  }
+  return ca.length - cb.length === 0 ? 0 : ca.length < cb.length ? -1 : 1;
+}
+
+/**
+ * 比較。NIL は相手の型の「空」の値として扱う ("" / 0 / FALSE)。
+ * (MUSIC.TXT は Mid の結果 "" を `= nil` で判定している)
+ * 数値と文字列は、文字列が数値として読めれば数値で比較する。
+ */
+export function compare(a: Value, b: Value): number {
+  if (a === null && b === null) return 0;
+  if (a === null) return emptyOf(b) === null ? -1 : compare(emptyOf(b), b);
+  if (b === null) return emptyOf(a) === null ? 1 : compare(a, emptyOf(a));
+  if (typeof a === "number" && typeof b === "number") return a < b ? -1 : a > b ? 1 : 0;
+  if (typeof a === "boolean" || typeof b === "boolean") {
+    const x = truthy(a) ? 1 : 0;
+    const y = truthy(b) ? 1 : 0;
+    return x - y;
+  }
+  if (typeof a === "string" && typeof b === "string") return compareStrings(a, b);
+  if (typeof a === "number" && typeof b === "string") {
+    const n = parseNumber(b);
+    if (n !== undefined) return a < n ? -1 : a > n ? 1 : 0;
+    return compareStrings(formatNumber(a), b);
+  }
+  if (typeof a === "string" && typeof b === "number") return -compare(b, a);
+  if (a instanceof PRArray && b instanceof PRArray) return arraysEqual(a, b) ? 0 : 1;
+  return a === b ? 0 : 1;
+}
+
+function emptyOf(v: Value): Value {
+  if (typeof v === "number") return 0;
+  if (typeof v === "boolean") return false;
+  if (typeof v === "string") return "";
+  return null;
+}
+
+export function equals(a: Value, b: Value): boolean {
+  if ((a === null && (b instanceof PRArray || b instanceof Handle)) || (b === null && (a instanceof PRArray || a instanceof Handle))) {
+    return false;
+  }
+  return compare(a, b) === 0;
+}
+
+function arraysEqual(a: PRArray, b: PRArray): boolean {
+  if (a.size !== b.size) return false;
+  for (const [k, [, v]] of a.m) {
+    const w = b.m.get(k);
+    if (w === undefined || !equals(v, w[1])) return false;
+  }
+  return true;
+}

@@ -1,0 +1,1846 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!ファイル名（DMAKE.TXT）
+!!マクロ名（ダイアログ作成）
+!!見出し（ﾀﾞｲｱﾛｸﾞｿｰｽを自動生成する）
+WarningMode(0)
+ErrorBreakMode(0,0,0)
+CommandGuidance("ダイアログ作成")
+$AlphaKana={"A/ﾁ","B/ｺ","C/ｿ","D/ｼ","E/ｲ","F/ﾊ","G/ｷ","H/ｸ",\\
+	"I/ﾆ","J/ﾏ","K/ﾉ","L/ﾘ","M/ﾓ","N/ﾐ","O/ﾗ","P/ｾ","Q/ﾀ",\\
+	"R/ｽ","S/ﾄ","T/ｶ","U/ﾅ","V/ﾋ","W/ﾃ","X/ｻ","Y/ﾝ","Z/ﾂ"}
+$a = GetJWEnvironment
+if CRTTextHeight() < 25
+	JWEnvironment(2)
+end if
+call RadioItemInit
+%data = initIdata()			!! 変数の初期化
+do
+	%itemName = execItem(%data)	!! 項目の実行
+	select case %itemName
+		case "END"
+			exit do
+	end select
+loop
+JWEnvironment($a)
+end
+!!「このマクロの使い方」表示
+sub forUser()
+	CreateDialog(%a)
+	LocationDialog(%a,15,2,50,20)
+	CreateStaticString(%a,"CTR1",10,1,\\
+		"ダイアログ作成マクロ")
+	CreateStaticString(%a,"CTR2",8,3,\\
+		"－－－　このマクロの使い方　－－－")
+	CreateStaticString(%a,"CTR3",6,5,\\
+		"１．新規のマクロ編集状態にする")
+	CreateStaticString(%a,"CTR4",6,6,\\
+		"２．ダイアログ作成マクロを起動する")
+	CreateStaticString(%a,"CTR5",6,7,\\
+		"３．ダイアログの位置／サイズを決める")
+	CreateStaticString(%a,"CTR6",6,8,\\
+		"４．ダイアログ内のレイアウトを決める")
+	CreateStaticString(%a,"CTR7",6,9,\\
+		"５．マクロ作成を選択実行する")
+	CreateStaticString(%a,"CTR8",3,11,\\
+		"<<注意事項>>")
+	CreateStaticString(%a,"CTR9",6,13,\\
+		"※一部パラメータは、自動設定します。")
+	CreateStaticString(%a,"CTR10",6,14,\\
+	    	"※範囲外の入力パラメータは、受け付けないか")
+	CreateStaticString(%a,"CTR11",6,15,\\
+		"  または、自動補正する場合があります。")
+	CreateStaticString(%a,"CTR12",6,16,\\
+		"※パラメータ入力に制限があります。")
+	CreateStaticString(%a,"CTR13",6,17,\\
+		"※レイアウト構成途中に、ダイアログサイズを変")
+	CreateStaticString(%a,"CTR15",6,18,\\
+		"  更しないで下さい。")
+	CreateStaticString(%a,"CTR16",6,19,\\
+		"※処理の部分は、別途記述する必要があります。")
+	%ret = DeleteAfterShowDialog(%a)
+end sub
+!!項目の実行
+function execItem(%data)
+	CreateDialog       (%a)
+	LocationDialog     (%a,20,3,34,15)
+	CreateStaticString (%a,"T1",3,1,"*** ダイアログ作成マクロ ***")
+	CreateRadioButton  (%a,"R1",5,3,{			\\
+		{"　このマクロの使い方",	"A/ﾁ"},		\\
+		{"  チェックボックス",		"B/ｺ"},		\\
+		{"  プッシュボタン",		"C/ｿ"},		\\
+		{"  直線スタティック",		"D/ｼ"},		\\
+		{"　文字列スタティック",	"E/ｲ"},		\\
+		{"　数値フィールド",		"F/ﾊ"},		\\
+		{"　文字フィールド",		"G/ｷ"},		\\
+		{"　ラジオボタン",		"H/ｸ"},		\\
+		{"　ダイアログ変更",		"I/ﾆ"},		\\
+		{"　表示確認",			"J/ﾏ"},		\\
+		{"　項目変更・削除",		"K/ﾉ"},		\\
+		{"　マクロ生成",		"L/ﾘ"},		\\
+		{"　終了",			"N/ﾐ"}		\\
+	},2,$CurListPos)
+	%ret = DeleteAfterShowDialog(%a)
+	if(%ret = NIL) then			!! 終了選択
+		execItem = "END"
+		exit function
+	end if
+	$CurListPos = %ret("R1")
+	select case %ret("R1")
+		case 1
+			call forUser()			!! 使い方
+		case 2
+			%data = setCheckBox(%data)  !! for check box
+		case 3
+			%data = setPushBtn(%data)   !! for push button
+		case 4
+			%data = setStaticLine(%data)!! for static line
+		case 5
+			%data = setStrStatic(%data) !! 文字列スタティック
+		case 6
+			%data = setNumField(%data)  !! 数値フィールド
+		case 7
+			%data = setStrField(%data)  !! 文字フィールド
+		case 8
+			%data = setRadioButton(%data)!! ラジオボタン
+		case 9
+			%data = changeDlogInfo(%data)!! ダイアログ変更
+		case 10
+			call showTmpDlog(%data)	     !! 表示確認
+		case 11
+			%data = changeDlogItem(%data)!! 項目変更・削除
+		case 12
+			%src = makeSource(%data)	!! マクロ生成
+			if (%src("RESULT") <> 0) then
+				Message ("作成を中止しました")
+			end if
+		case else
+			execItem = "END"
+			exit function
+	end select
+	execItem = "NORMAL"
+end function
+!!項目変更・削除
+function changeDlogItem(%data)
+	%i =	%data("ITEM_NUM","CHECK_BOX")	+ \\
+		%data("ITEM_NUM","PUSH_BTN")	+ \\
+		%data("ITEM_NUM","LINES")	+ \\
+		%data("ITEM_NUM","STRINGS")	+ \\
+		%data("ITEM_NUM","NUM_FLD")	+ \\
+		%data("ITEM_NUM","STR_FLD")	+ \\
+		%data("ITEM_NUM","RADIO_BTN")
+	if(%i = 0)
+		Message("項目が設定されていません")
+		%data("RESULT") = 1
+		changeDlogItem = %data
+		exit function
+	end if
+	%dlogx	=  5
+	%dlogy	=  5
+	%dlogw	= 70
+	%dlogh	= 12
+	%x	=  1
+	%y	=  1
+	%ctNum	=  1
+	%chgNum	=  1
+	CreateDialog(%a)
+!! 変更・削除指定処理
+	for %i = 1 to %data("ITEM_NUM","CHECK_BOX")
+		CreateStaticString(%a,"CTN" & %ctNum,%x,%y,	\\
+			"チェックボックス (" & %i & ") = ")
+		%ctNum = %ctNum + 1
+		CreateStaticString(%a,"CTN" & %ctNum,%x+20,%y,	\\
+			LeftC(%data("CHECK_BOX",%i,"MSG"),18))
+		%ctNum = %ctNum + 1
+		CreateRadioButton (%a,"CHN" & %chgNum,%x+40,%y,{\\
+			{"変更する","Y/ﾝ"},{"しない","N/ﾐ"},    \\
+			{"削除","D/ｼ"}},1,2)
+		%chgNum = %chgNum + 1
+		%y = %y + 1
+	next
+	for %i = 1 to %data("ITEM_NUM","PUSH_BTN")
+		CreateStaticString(%a,"CTN" & %ctNum,%x,%y,	\\
+			"プッシュボタン (" & %i & ") = ")
+		%ctNum = %ctNum + 1
+		CreateStaticString(%a,"CTN" & %ctNum,%x+20,%y,	\\
+			LeftC(%data("PUSH_BTN",%i,"MSG"),18))
+		%ctNum = %ctNum + 1
+		CreateRadioButton (%a,"CHN" & %chgNum,%x+40,%y,{\\
+			{"変更する","Y/ﾝ"},{"しない","N/ﾐ"},	\\
+			{"削除","D/ｼ"}},1,2)
+		%chgNum = %chgNum + 1
+		%y = %y + 1
+	next
+	for %i = 1 to %data("ITEM_NUM","LINES")
+		CreateStaticString(%a,"CTN" & %ctNum,%x,%y,	\\
+			"直線スタティック (" & %i & ")")
+		%ctNum = %ctNum + 1
+		CreateRadioButton (%a,"CHN" & %chgNum,%x+40,%y,{\\
+			{"変更する","Y/ﾝ"},{"しない","N/ﾐ"},	\\
+			{"削除","D/ｼ"}},1,2)
+		%chgNum = %chgNum + 1
+		%y = %y + 1
+	next
+	for %i = 1 to %data("ITEM_NUM","STRINGS")
+		CreateStaticString(%a,"CTN" & %ctNum,%x,%y,	\\
+			"文字列ｽﾀﾃｨｯｸ  (" & %i & ") = ")
+		%ctNum = %ctNum + 1
+		CreateStaticString(%a,"CTN" & %ctNum,%x+20,%y,	\\
+			LeftC(%data("STRINGS",%i,"MSG"),18))
+		%ctNum = %ctNum + 1
+		CreateRadioButton (%a,"CHN" & %chgNum,%x+40,%y,{\\
+			{"変更する","Y/ﾝ"},{"しない","N/ﾐ"},	\\
+			{"削除","D/ｼ"}},1,2)
+		%chgNum = %chgNum + 1
+		%y = %y + 1
+	next
+	for %i = 1 to %data("ITEM_NUM","NUM_FLD")
+		CreateStaticString(%a,"CTN" & %ctNum,%x,%y,	\\
+			"数値フィールド(" & %i & ") = ")
+		%ctNum = %ctNum + 1
+		CreateStaticString(%a,"CTN" & %ctNum,%x+20,%y,	\\
+			%data("NUM_FLD",%i,"CTL_TTL"))
+		%ctNum = %ctNum + 1
+		CreateRadioButton (%a,"CHN" & %chgNum,%x+40,%y,{\\
+			{"変更する","Y/ﾝ"},{"しない","N/ﾐ"},	\\
+			{"削除","D/ｼ"}},1,2)
+		%y = %y + 1
+		%chgNum = %chgNum + 1
+	next
+	for %i = 1 to %data("ITEM_NUM","STR_FLD")
+		CreateStaticString(%a,"CTN" & %ctNum,%x,%y,	\\
+			"文字フィールド(" & %i & ") = ")
+		%ctNum = %ctNum + 1
+		CreateStaticString(%a,"CTN" & %ctNum,%x+20,%y,	\\
+			%data("STR_FLD",%i,"CTL_TTL"))
+		%ctNum = %ctNum + 1
+		CreateRadioButton (%a,"CHN" & %chgNum,%x+40,%y,{\\
+			{"変更する","Y/ﾝ"},{"しない","N/ﾐ"},	\\
+			{"削除","D/ｼ"}},1,2)
+		%y = %y + 1
+		%chgNum = %chgNum + 1
+	next
+	for %i = 1 to %data("ITEM_NUM","RADIO_BTN")
+		CreateStaticString(%a,"CTN" & %ctNum,%x,%y,	\\
+			"ラジオボタン(" & %i & ")")
+		%ctNum = %ctNum + 1
+		%ctNum = %ctNum + 1
+		CreateRadioButton (%a,"CHN" & %chgNum,%x+40,%y,{\\
+			{"変更する","Y/ﾝ"},{"しない","N/ﾐ"},	\\
+			{"削除","D/ｼ"}},1,2)
+		%y = %y + 1
+		%chgNum = %chgNum + 1
+	next
+	LocationDialog(%a,%dlogx,%dlogy,%dlogw,%dlogh,)
+	%ret = DeleteAfterShowDialog(%a)
+	if(%ret = NIL) then
+		%data("RESULT") = 1
+		changeDlogItem = %data
+		exit function
+	end if
+	%chgNum	= 1			!! 各項目変更・削除処理
+	for %i = 1 to %data("ITEM_NUM","CHECK_BOX")
+		select case (%ret("CHN" & %chgNum))
+			case 1		!! チェックボックス変更処理
+				%data = chgCheckBox(%data,%i)
+			case 3		!! チェックボックス削除処理
+				%data = deleteItem("チェックボックス",\\
+					%data,"CHECK_BOX",%i)
+		end select
+		%chgNum = %chgNum + 1
+	next
+	%data = resetCheckBox(%data)
+	for %i = 1 to %data("ITEM_NUM","PUSH_BTN")
+		select case (%ret("CHN" & %chgNum))
+			case 1		!! プッシュボタン変更処理
+				%data = chgPushBtn(%data,%i)
+			case 3		!! プッシュボタン削除処理
+				%data = deleteItem("プッシュボタン",\\
+					%data,"PUSH_BTN",%i)
+		end select
+		%chgNum = %chgNum + 1
+	next
+	%data = resetPushBtn(%data)
+	for %i = 1 to %data("ITEM_NUM","LINES")
+		select case (%ret("CHN" & %chgNum))
+			case 1		!! 直線スタティック変更処理
+				%data = chgStaticLine(%data,%i)
+			case 3		!! 直線スタティック削除処理
+				%data = deleteItem("直線スタティック",\\
+					%data,"LINES",%i)
+		end select
+		%chgNum = %chgNum + 1
+	next
+	%data = resetSLine(%data)
+	for %i = 1 to %data("ITEM_NUM","STRINGS")
+		select case (%ret("CHN" & %chgNum))
+			case 1		!! 文字列スタティック変更処理
+				%data = chgStrStatic(%data,%i)
+			case 3		!! 文字列スタティック削除処理
+			    %data = deleteItem("文字列スタティック",\\
+				%data,"STRINGS",%i)
+		end select
+		%chgNum = %chgNum + 1
+	next
+	%data = resetStrStatic(%data)
+	for %i = 1 to %data("ITEM_NUM","NUM_FLD")
+		select case (%ret("CHN" & %chgNum))
+			case 1		!! 数値フィールド変更処理
+				%data = chgNumField(%data,%i)
+			case 3		!! 数値フィールド削除処理
+				%data = deleteItem("数値フィールド",\\
+					%data,"NUM_FLD",%i)
+		end select
+		%chgNum = %chgNum + 1
+	next
+	%data = resetNumField(%data)
+	for %i = 1 to %data("ITEM_NUM","STR_FLD")
+		select case (%ret("CHN" & %chgNum))
+			case 1		!! 文字フィールド変更処理
+				%data = chgStrField(%data,%i)
+			case 3		!! 文字フィールド削除処理
+				%data = deleteItem("文字フィールド",\\
+					%data,"STR_FLD",%i)
+		end select
+		%chgNum = %chgNum + 1
+	next
+	%data = resetStrField(%data)
+	for %i = 1 to %data("ITEM_NUM","RADIO_BTN")
+		select case (%ret("CHN" & %chgNum))
+			case 1		!! ラジオボタン変更処理
+				%data = chgRadioBtn(%data,%i)
+			case 3		!! ラジオボタン削除処理
+				%data = deleteItem("ラジオボタン",\\
+					%data,"RADIO_BTN",%i)
+		end select
+		%chgNum = %chgNum + 1
+	next
+	%data = resetRadioBtn(%data)
+	%data("RESULT") = 0
+	changeDlogItem = %data
+end function
+!!チェックボックスの変更
+function chgCheckBox(%data,%i)
+	%a = makeCheckBox(%data("CHECK_BOX",%i,"X_POS"),\\
+		%data("CHECK_BOX",%i,"Y_POS"),		\\
+		%data("CHECK_BOX",%i,"MSG"),		\\
+		%data("CHECK_BOX",%i,"STATUS"))
+	%ret  = DeleteAfterShowDialog(%a)
+	%z    = AreYouSure?("チェックボックス" & "(" & %i & ")",1)
+	%retz = DeleteAfterShowDialog(%z)
+	if((%ret = NIL)or(%retz("Ans") = 2))
+		Message("変更しません")
+		%data("RESULT") = 1
+		chgCheckBox = %data
+		exit function
+	end if
+	if(%ret("MSG") = NIL) then
+		Message("表示文字列が入力されていません")
+		%data("RESULT") = 1
+		chgCheckBox = %data
+		exit function
+	end if
+	%ret = checkCoord(%ret,%data,1)
+	%ret("CTL_NAME") = %data("CHECK_BOX",%i,"CTL_NAME")
+	%data("CHECK_BOX",%i) = %ret
+	%data("RESULT") = 0
+	chgCheckBox = %data
+end function
+!!プッシュボタンの変更
+function chgPushBtn(%data,%i)
+	%a = makePushBtn(\\
+	    %data("PUSH_BTN",%i,"X_POS"),%data("PUSH_BTN",%i,"Y_POS"),\\
+	    %data("PUSH_BTN",%i,"MSG"),  %data("PUSH_BTN",%i,"UChar"))
+	%ret  = DeleteAfterShowDialog(%a)
+	%z    = AreYouSure?("プッシュボタン" & "(" & %i & ")",1)
+	%retz = DeleteAfterShowDialog(%z)
+	if((%ret = NIL)or(%retz("Ans") = 2))
+		Message("変更しません")
+		%data("RESULT") = 1
+		chgPushBtn = %data
+		exit function
+	end if
+	if(%ret("MSG") = NIL) then
+		Message("表示文字列が入力されていません")
+		%data("RESULT") = 1
+		chgPushBtn = %data
+		exit function
+	end if
+	if(%ret("UChar") = NIL) then
+		Message("頭文字が入力されていません")
+		%data("RESULT") = 1
+		chgPushBtn = %data
+		exit function
+	end if
+	if(IsAlpha(%ret("UChar")) = 0) then
+		Message("頭文字が英字（半角）ではありません")
+		%data("RESULT") = 1
+		chgPushBtn = %data
+		exit function
+	end if
+	%ret = checkCoord(%ret,%data,2)
+	%ret("UChar") = A2AK(%ret("UChar"))
+	%ret("CTL_NAME") = %data("PUSH_BTN",%i,"CTL_NAME")
+	%ret("BTN_NO") = %data("PUSH_BTN",%i,"BTN_NO")
+	%data("PUSH_BTN",%i) = %ret
+	%data("RESULT") = 0
+	chgPushBtn = %data
+end function
+!!直線スタティックの変更
+function chgStaticLine(%data,%i)
+	%a = makeStaticLine(\\
+		%data("LINES",%i,"X_POS1"),%data("LINES",%i,"Y_POS1"),\\
+		%data("LINES",%i,"X_POS2"),%data("LINES",%i,"Y_POS2"),\\
+		%data("LOCATION","WIDTH"), %data("LOCATION","HEIGHT"))
+	%ret  = DeleteAfterShowDialog(%a)
+	%z    = AreYouSure?("直線スタティック" & "(" & %i & ")",1)
+	%retz = DeleteAfterShowDialog(%z)
+	if((%ret = NIL)or(%retz("Ans") = 2))
+		Message("変更しません")
+		%data("RESULT") = 1
+		chgStaticLine = %data
+		exit function
+	end if
+	%ret("CTL_NAME") = %data("LINES",%i,"CTL_NAME")
+	%data("LINES",%i) = %ret
+	%data("RESULT") = 0
+	chgStaticLine = %data
+end function
+!!文字列スタティックの変更
+function chgStrStatic(%data,%i)
+	%a = makeStrStatic(%data("STRINGS",%i,"X_POS"),	\\
+		%data("STRINGS",%i,"Y_POS"),%data("STRINGS",%i,"MSG"))
+	%ret  = DeleteAfterShowDialog(%a)
+	%z    = AreYouSure?("文字列スタティック" & "(" & %i & ")",1)
+	%retz = DeleteAfterShowDialog(%z)
+	if((%ret = NIL)or(%retz("Ans") = 2))
+		Message("変更しません")
+		%data("RESULT") = 1
+		chgStrStatic = %data
+		exit function
+	end if
+	if(%ret("MSG") = NIL) then
+		Message("表示文字列が入力されていません")
+		%data("RESULT") = 1
+		chgStrStatic = %data
+		exit function
+	end if
+	%ret = checkCoord(%ret,%data,0)
+	%ret("CTL_NAME") = %data("STRINGS",%i,"CTL_NAME")
+	%data("STRINGS",%i) = %ret
+	%data("RESULT") = 0
+	chgStrStatic = %data
+end function
+!!数値フィールドの変更
+function chgNumField(%data,%i)
+	%a = makeNumField(%data("NUM_FLD",%i,"X_POS"),\\
+	 %data("NUM_FLD",%i,"Y_POS"),%data("NUM_FLD",%i,"NUM_LEN"),\\
+	 %data("NUM_FLD",%i,"NUM_MIN"),%data("NUM_FLD",%i,"NUM_MAX"),\\
+	 %data("NUM_FLD",%i,"NUM_INIT"),%data("NUM_FLD",%i,"CTL_TTL"),\\
+	 %data("NUM_FLD",%i,"CTLX_POS"),%data("NUM_FLD",%i,"CTLY_POS"))
+	%ret  = DeleteAfterShowDialog(%a)
+	%z    = AreYouSure?("数値フィールド" & "(" & %i & ")",1)
+	%retz = DeleteAfterShowDialog(%z)
+	if((%ret = NIL)or(%retz("Ans") = 2))
+		Message("変更しません")
+		%data("RESULT") = 1
+		chgNumField = %data
+		exit function
+	end if
+	%max = 9
+	for %j=1 to %ret("NUM_LEN")-1
+		%max = %max * 10 + 9
+	next
+	%min = -INT(%max/10)
+	if(%ret("NUM_MAX") > %max)
+		%data("RESULT") = -1
+		chgNumField = %data
+		Message("最大値が大き過ぎます")
+		exit function
+	end if
+	if(%ret("NUM_MIN") < %min)
+		%data("RESULT") = -1
+		chgNumField = %data
+		Message("最小値が小さ過ぎます")
+		exit function
+	end if
+	if(%ret("NUM_INIT") > %ret("NUM_MAX"))
+		%data("RESULT") = -1
+		chgNumField = %data
+		Message("初期値が大き過ぎます")
+		exit function
+	end if
+	if(%ret("NUM_INIT") < %ret("NUM_MIN"))
+		%data("RESULT") = -1
+		chgNumField = %data
+		Message("初期値が小さ過ぎます")
+		exit function
+	end if
+	%ret = checkCoord2(%ret,%data,"N")
+	%ret("CTL_NAME") = %data("NUM_FLD",%i,"CTL_NAME")
+	%data("NUM_FLD",%i) = %ret
+	%data("RESULT") = 0
+	chgNumField = %data
+end function
+!!文字フィールドの変更
+function chgStrField(%data,%i)
+	%a = makeStrField(%data("STR_FLD",%i,"X_POS"),\\
+	 %data("STR_FLD",%i,"Y_POS"),%data("STR_FLD",%i,"STR_LEN"),\\
+	%data("STR_FLD",%i,"STR_MLEN"),%data("STR_FLD",%i,"STR_INIT"),\\
+	 %data("STR_FLD",%i,"CTL_TTL"),%data("STR_FLD",%i,"CTLX_POS"),\\
+	 %data("STR_FLD",%i,"CTLY_POS"),%data("STR_FLD",%i,"ATOK_MODE"))
+	%ret  = DeleteAfterShowDialog(%a)
+	%z    = AreYouSure?("文字フィールド" & "(" & %i & ")",1)
+	%retz = DeleteAfterShowDialog(%z)
+	if((%ret = NIL)or(%retz("Ans") = 2))
+		Message("変更しません")
+		%data("RESULT") = 1
+		chgStrField = %data
+		exit function
+	end if
+	if(%ret("STR_INIT") = "") then
+		%ret("STR_INIT") = NIL
+	else
+		if(%ret("STR_LEN") < LenC(%ret("STR_INIT"))) then
+			%ret("STR_LEN") = LenC(%ret("STR_INIT")) 
+		end if
+	end if
+	if(%ret("STR_LEN") > %ret("STR_MLEN")) then
+		%ret("STR_MLEN") = %ret("STR_LEN")
+	end if
+	%ret = checkCoord2(%ret,%data,"S")
+	%ret("CTL_NAME") = %data("STR_FLD",%i,"CTL_NAME")
+	%data("STR_FLD",%i) = %ret
+	%data("RESULT") = 0
+	chgStrField = %data
+end function
+!!ラジオボタンの変更
+function chgRadioBtn(%data,%i)
+	%items("ITEM1")  = %data("RADIO_BTN",%i,"CTL_TTL1")
+	%items("ITEM2")  = %data("RADIO_BTN",%i,"CTL_TTL2")
+	%items("ITEM3")  = %data("RADIO_BTN",%i,"CTL_TTL3")
+	%items("ITEM4")  = %data("RADIO_BTN",%i,"CTL_TTL4")
+	%items("UCHAR1") = LEFT(%data("RADIO_BTN",%i,"CTL_UCH1"),1)
+	%items("UCHAR2") = LEFT(%data("RADIO_BTN",%i,"CTL_UCH2"),1)
+	%items("UCHAR3") = LEFT(%data("RADIO_BTN",%i,"CTL_UCH3"),1)
+	%items("UCHAR4") = LEFT(%data("RADIO_BTN",%i,"CTL_UCH4"),1)
+	%xpos            = %data("RADIO_BTN",%i,"X_POS")
+	%ypos            = %data("RADIO_BTN",%i,"Y_POS")
+	%direct          = %data("RADIO_BTN",%i,"DIRECT")
+	%select          = %data("RADIO_BTN",%i,"SELECT")
+	%a = makeRadioButton(%items,%xpos,%ypos,%direct,%select)
+	%ret  = DeleteAfterShowDialog(%a)
+	%z    = AreYouSure?("ラジオボタン" & "(" & %i & ")",1)
+	%retz = DeleteAfterShowDialog(%z)
+	if((%ret = NIL)or(%retz("Ans") = 2))
+		Message("変更しません")
+		%data("RESULT") = 1
+		chgRadioBtn = %data
+		exit function
+	end if
+	%limit = 4
+	%ctr = 0
+	for %j=1 to %limit
+		if((%ret("CTL_TTL"&%j)=NIL)AND(%ret("CTL_UCH"&%j)=NIL))
+			%ctr = %ctr + 1
+		end if
+	next
+	if(%ctr = %limit)
+		Message("項目が未入力です")
+		%data("RESULT") = 1
+		chgRadioBtn = %data
+		exit function
+	end if
+	%strlen = 0
+	%strmax = 0
+	for %j=1 to %limit
+		if((%ret("CTL_TTL"&%j)<>NIL)AND(%ret("CTL_UCH"&%j)=NIL))
+			Message("頭文字が入力されていません")
+			%data("RESULT") = 1
+			chgRadioBtn = %data
+			exit function
+		end if
+		if((%ret("CTL_UCH"&%j) <> NIL) AND \\
+		   (IsAlpha(%ret("CTL_UCH"&%j)) = 0)) then
+			Message("頭文字が英字（半角）ではありません")
+			%data("RESULT") = 1
+			chgRadioBtn = %data
+			exit function
+		end if
+		if(%ret("CTL_TTL"&%j)<>NIL) then
+			%strlen = %strlen+LENC(%ret("CTL_TTL"&%j))
+			if(LENC(%ret("CTL_TTL"&%j))>%strmax) then
+				%strmax = LENC(%ret("CTL_TTL"&%j))
+			end if
+		end if
+	next
+	%strnum = %limit - %ctr
+	if(%ret("SELECT") > %strnum)
+		Message("初期選択項目が範囲外です")
+		%data("RESULT") = 1
+		chgRadioBtn = %data
+		exit function
+	end if
+	%ret = checkCoord3(%ret,%data,%strnum,%strmax,%strlen)
+	%ret("CTL_UCH1") = A2AK(%ret("CTL_UCH1"))
+	%ret("CTL_UCH2") = A2AK(%ret("CTL_UCH2"))
+	%ret("CTL_UCH3") = A2AK(%ret("CTL_UCH3"))
+	%ret("CTL_UCH4") = A2AK(%ret("CTL_UCH4"))
+	%ret("CTL_NAME") = %data("RADIO_BTN",%i,"CTL_NAME")
+	%data("RADIO_BTN",%i) = %ret
+	%data("RESULT") = 0
+	chgRadioBtn = %data
+end function
+!!表示確認
+sub showTmpDlog(%data)
+	%i = %data("ITEM_NUM","CHECK_BOX")	\\
+	    +%data("ITEM_NUM","PUSH_BTN")+%data("ITEM_NUM","LINES")\\
+	    +%data("ITEM_NUM","STRINGS")+%data("ITEM_NUM","NUM_FLD")\\
+	    +%data("ITEM_NUM","STR_FLD")+%data("ITEM_NUM","RADIO_BTN")
+	if(%i = 0)
+		Message("項目が設定されていません")
+		exit sub
+	end if
+	CreateDialog(%a)
+	LocationDialog(%a,%data("LOCATION","X_POS"),	\\
+		%data("LOCATION","Y_POS"),%data("LOCATION","WIDTH"),\\
+		%data("LOCATION","HEIGHT"))
+!! (1) チェックボックス表示
+	for %i = 1 to %data("ITEM_NUM","CHECK_BOX")
+		CreateCheckBox(%a,%data("CHECK_BOX",%i,"CTL_NAME"), \\
+			%data("CHECK_BOX",%i,"X_POS"),    \\
+			%data("CHECK_BOX",%i,"Y_POS"),    \\
+			%data("CHECK_BOX",%i,"MSG"),	  \\
+			%data("CHECK_BOX",%i,"STATUS"))
+	next
+!! (2) プッシュボタン表示
+	for %i = 1 to %data("ITEM_NUM","PUSH_BTN")
+		CreatePushButton(%a,%data("PUSH_BTN",%i,"CTL_NAME"), \\
+			%data("PUSH_BTN",%i,"X_POS"),    \\
+			%data("PUSH_BTN",%i,"Y_POS"),    \\
+			%data("PUSH_BTN",%i,"MSG"),	 \\
+			%data("PUSH_BTN",%i,"UChar"),    \\
+			%data("PUSH_BTN",%i,"BTN_NO"))
+	next
+!! (3) 直線スタティック表示
+	for %i = 1 to %data("ITEM_NUM","LINES")
+		CreateStaticLine(%a,%data("LINES",%i,"CTL_NAME"), \\
+			%data("LINES",%i,"X_POS1"),   \\
+			%data("LINES",%i,"Y_POS1"),   \\
+			%data("LINES",%i,"X_POS2"),   \\
+			%data("LINES",%i,"Y_POS2"))
+	next
+!! (4) ストリングスタティック表示
+	for %i = 1 to %data("ITEM_NUM","STRINGS")
+		CreateStaticString(%a,%data("STRINGS",%i,"CTL_NAME"),\\
+			%data("STRINGS",%i,"X_POS"),   \\
+			%data("STRINGS",%i,"Y_POS"),   \\
+			%data("STRINGS",%i,"MSG"))
+	next
+!! (5) 数値フィールド表示
+	for %i = 1 to %data("ITEM_NUM","NUM_FLD")
+		CreateNumericField(%a,%data("NUM_FLD",%i,"CTL_NAME"),\\
+			%data("NUM_FLD",%i,"CTLX_POS"),	\\
+			%data("NUM_FLD",%i,"CTLY_POS"),	\\
+			%data("NUM_FLD",%i,"NUM_LEN"),	\\
+			%data("NUM_FLD",%i,"NUM_MIN"),	\\
+			%data("NUM_FLD",%i,"NUM_MAX"),	\\
+			%data("NUM_FLD",%i,"NUM_INIT"))
+		SetControlTitle(%a,%data("NUM_FLD",%i,"CTL_NAME"),\\
+			%data("NUM_FLD",%i,"X_POS"),	\\
+			%data("NUM_FLD",%i,"Y_POS"),	\\
+			%data("NUM_FLD",%i,"CTL_TTL"))
+	next
+!! (6) ストリングフィールド表示
+	for %i = 1 to %data("ITEM_NUM","STR_FLD")
+		CreateTextField(%a,%data("STR_FLD",%i,"CTL_NAME"),\\
+			%data("STR_FLD",%i,"CTLX_POS"),	\\
+			%data("STR_FLD",%i,"CTLY_POS"),	\\
+			%data("STR_FLD",%i,"STR_LEN"),	\\
+			%data("STR_FLD",%i,"STR_MLEN"),	\\
+			%data("STR_FLD",%i,"STR_INIT"),	\\
+			%data("STR_FLD",%i,"ATOK_MODE"))
+		SetControlTitle(%a,%data("STR_FLD",%i,"CTL_NAME"),\\
+			%data("STR_FLD",%i,"X_POS"),	\\
+			%data("STR_FLD",%i,"Y_POS"),	\\
+			%data("STR_FLD",%i,"CTL_TTL"))
+	next
+!! (7) ラジオボタンの表示
+	for %i = 1 to %data("ITEM_NUM","RADIO_BTN")
+	    %ctrl_rb = "ctrl_rb" & %i
+	    call RadioItemInit
+	    %ctr = 0
+	    for %j = 1 to 4
+	        if(%data("RADIO_BTN",%i,"CTL_TTL"&%j)=NIL) then
+		    continue for
+		else
+		    %ctr = %ctr + 1
+		end if
+	    next
+	    %max=4
+	    %k=1
+	    for %j = 1 to %max
+	      select case %ctr
+               	case 1
+		  if(%data("RADIO_BTN",%i,"CTL_TTL"&%j)<>NIL) then
+	     	    $RadioItem1(%k,1)=%data("RADIO_BTN",%i,"CTL_TTL"&%j)
+		    $RadioItem1(%k,2)=%data("RADIO_BTN",%i,"CTL_UCH"&%j)
+		    %RadioItem = $RadioItem1
+		    %k=%k+1
+		  end if
+        	case 2
+		  if(%data("RADIO_BTN",%i,"CTL_TTL"&%j)<>NIL) then
+		    $RadioItem2(%k,1)=%data("RADIO_BTN",%i,"CTL_TTL"&%j)
+		    $RadioItem2(%k,2)=%data("RADIO_BTN",%i,"CTL_UCH"&%j)
+		    %RadioItem = $RadioItem2
+		    %k=%k+1
+		  end if
+        	case 3
+		  if(%data("RADIO_BTN",%i,"CTL_TTL"&%j)<>NIL) then
+		    $RadioItem3(%k,1)=%data("RADIO_BTN",%i,"CTL_TTL"&%j)
+		    $RadioItem3(%k,2)=%data("RADIO_BTN",%i,"CTL_UCH"&%j)
+		    %RadioItem = $RadioItem3
+		    %k=%k+1
+		  end if
+        	case 4
+		  if(%data("RADIO_BTN",%i,"CTL_TTL"&%j)<>NIL) then
+		    $RadioItem4(%k,1)=%data("RADIO_BTN",%i,"CTL_TTL"&%j)
+		    $RadioItem4(%k,2)=%data("RADIO_BTN",%i,"CTL_UCH"&%j)
+		    %RadioItem = $RadioItem4
+		    %k=%k+1
+		  end if
+		end select
+	    next
+	    CreateRadioButton (%a,%ctrl_rb,\\
+	    	%data("RADIO_BTN",%i,"X_POS"),\\
+		%data("RADIO_BTN",%i,"Y_POS"),%RadioItem,\\
+	    	%data("RADIO_BTN",%i,"DIRECT"),\\
+		%data("RADIO_BTN",%i,"SELECT"))
+	next
+	%ret = DeleteAfterShowDialog(%a)
+end sub
+!!マクロ生成
+function makeSource(%data)
+	DisplayMode(1)
+	StartOfLine()
+	call insCreateDialog(%data)
+	call insLocationDialog(%data)
+	call insCreateCheckBox(%data)
+	call insCreatePushBtn(%data)
+	call insCreateSLine(%data)
+	call insCreateStaticString(%data)
+	call insCreateNumericField(%data)
+	call insCreateTextField(%data)
+	call insCreateRadioBtn(%data)
+	call insDeleteAfterShowDialog(%data)
+	call insAfterDlog(%data)
+	%ret("RESULT") = 0
+	makeSource = %ret
+end function
+!!「ダイアログ情報を作成」をソースに挿入
+function insCreateDialog(%data)
+	%str = '!! ----- start of DIALOG -----'
+	Insert(%str)
+	InsertReturn()
+	%str = 'CreateDialog(%' & %data("DNAME") & ')'
+	Insert(%str)
+	InsertReturn()
+	insCreateDialog = LenB(%str)
+end function
+!!「ダイアログ情報を作成」をソースに挿入
+function insLocationDialog(%data)
+	%str = 'LocationDialog(%' & %data("DNAME")		\\
+		& ',' & %data("LOCATION","X_POS")		\\
+		& ',' & %data("LOCATION","Y_POS") & ',' 	\\
+		& %data("LOCATION","WIDTH") & ',' & 		\\
+		%data("LOCATION","HEIGHT") & ')'
+	Insert(%str)
+	InsertReturn()
+	insLocationDialog = LenB(%str)
+end function
+!!「ダイアログ表示」をソースに挿入
+function insDeleteAfterShowDialog(%data)
+	%str = '%ret = DeleteAfterShowDialog(%' & %data("DNAME") & ')'
+	Insert(%str)
+	InsertReturn()
+	insDeleteAfterShowDialog = LenB(%str)
+end function
+!!（その他の処理）をソースに挿入
+function insAfterDlog(%data)
+	!! DIALOG error 対策
+	%str = 'if(%ret = NIL) then'
+	Insert(%str)
+	InsertReturn()
+	Tab()
+	%str = 'stop !! OR exit function OR exit sub'
+	Insert(%str)
+	InsertReturn()
+	%str = 'end if'
+	Insert(%str)
+	InsertReturn()
+	if(%data("OPTION","SELECT") = 1) then
+		call insSelect()
+	end if
+	%str = '!! ----- end of DIALOG -----'
+	Insert(%str)
+	InsertReturn()
+	insAfterDlog = 0
+end function
+!!「SELECT文」をソースに挿入
+function insSelect()
+	%str = 'select case %ret(' &\\
+		'"●適当なコントロール名に変えて下さい●")'
+	Insert(%str)
+	InsertReturn()
+	Tab()
+	%str = 'case ●適当な値に変えて下さい●'
+	Insert(%str)
+	InsertReturn()
+	Tab(2)
+	%str = '!! 処理'
+	Insert(%str)
+	InsertReturn()
+	Tab(2)
+	%str = '!! .....'
+	Insert(%str)
+	InsertReturn()
+	Tab()
+	%str = 'case else'
+	Insert(%str)
+	InsertReturn()
+	Tab(2)
+	%str = '!! ●処理を記述して下さい●'
+	Insert(%str)
+	InsertReturn()
+	%str = 'end select'
+	Insert(%str)
+	InsertReturn()
+end function
+!!「チェックボックス」をソースに挿入
+function insCreateCheckBox(%data)
+	for %i = 1 to %data("ITEM_NUM","CHECK_BOX")
+		%str = 'CreateCheckBox(%'		&	\\
+			%data("DNAME")			& ',"' &\\
+			%data("CHECK_BOX",%i,"CTL_NAME")& '",' &\\
+			%data("CHECK_BOX",%i,"X_POS")	& ','  &\\
+			%data("CHECK_BOX",%i,"Y_POS")	& ',"' &\\
+			%data("CHECK_BOX",%i,"MSG")	& '",' &\\
+			%data("CHECK_BOX",%i,"STATUS")  & ')'
+		Insert(%str)
+		InsertReturn()
+	next
+	insCreateCheckBox = 0
+end function
+!!「プッシュボタン」をソースに挿入
+function insCreatePushBtn(%data)
+	for %i = 1 to %data("ITEM_NUM","PUSH_BTN")
+		%str = 'CreatePushButton(%'		&	\\
+			%data("DNAME")			& ',"' &\\
+			%data("PUSH_BTN",%i,"CTL_NAME") & '",' &\\
+			%data("PUSH_BTN",%i,"X_POS")	& ','  &\\
+			%data("PUSH_BTN",%i,"Y_POS")	& ',"' &\\
+			%data("PUSH_BTN",%i,"MSG")	& '","'&\\
+			%data("PUSH_BTN",%i,"UChar")    & '",' &\\
+			%data("PUSH_BTN",%i,"BTN_NO")	& ')'
+		Insert(%str)
+		InsertReturn()
+	next
+	insCreatePushBtn = 0
+end function
+!!「直線スタティック」をソースに挿入
+function insCreateSLine(%data)
+	for %i = 1 to %data("ITEM_NUM","LINES")
+		%str = 'CreateStaticLine(%'	     &		\\
+			%data("DNAME")		     & ',"' &	\\
+			%data("LINES",%i,"CTL_NAME") & '",' & 	\\
+			%data("LINES",%i,"X_POS1")   & ','  &	\\
+			%data("LINES",%i,"Y_POS1")   & ','  & 	\\
+			%data("LINES",%i,"X_POS2")   & ','  &	\\
+			%data("LINES",%i,"Y_POS2")   & ')'
+		Insert(%str)
+		InsertReturn()
+	next
+	insCreateSLine = 0
+end function
+!!「文字列スタティック」をソースに挿入
+function insCreateStaticString(%data)
+	for %i = 1 to %data("ITEM_NUM","STRINGS")
+		%str = 'CreateStaticString(%'		&	\\
+			%data("DNAME")			& ',"'	&\\
+			%data("STRINGS",%i,"CTL_NAME")	& '",'	&\\
+			%data("STRINGS",%i,"X_POS")	& ','	&\\
+			%data("STRINGS",%i,"Y_POS")	& ',"'	&\\
+			%data("STRINGS",%i,"MSG")	& '")'
+		Insert(%str)
+		InsertReturn()
+	next
+	insCreateStaticString = 0
+end function
+!!「数値フィールド」をソースに挿入
+function insCreateNumericField(%data)
+	for %i = 1 to %data("ITEM_NUM","NUM_FLD")
+		%str = 'CreateNumericField(%' & 		\\
+			%data("DNAME")			& ',"'	&\\
+			%data("NUM_FLD",%i,"CTL_NAME")	& '",'	&\\
+			%data("NUM_FLD",%i,"CTLX_POS")	& ','	&\\
+			%data("NUM_FLD",%i,"CTLY_POS")	& ','	&\\
+			%data("NUM_FLD",%i,"NUM_LEN")	& ','	&\\
+			%data("NUM_FLD",%i,"NUM_MIN")	& ','	&\\
+			%data("NUM_FLD",%i,"NUM_MAX")	& ','	&\\
+			%data("NUM_FLD",%i,"NUM_INIT")	& ')'
+		Insert(%str)
+		InsertReturn()
+		%str = 'SetControlTitle(%'		&	\\
+			%data("DNAME")			& ',"'  &\\
+			%data("NUM_FLD",%i,"CTL_NAME")	& '",'	&\\
+			%data("NUM_FLD",%i,"X_POS")	& ','	&\\
+			%data("NUM_FLD",%i,"Y_POS")	& ',"'	&\\
+			%data("NUM_FLD",%i,"CTL_TTL")	& '")'
+		Insert(%str)
+		InsertReturn()
+	next
+	insCreateNumericField = 0
+end function
+!!「文字フィールド」をソースに挿入
+function insCreateTextField(%data)
+	for %i = 1 to %data("ITEM_NUM","STR_FLD")
+		%str = 'CreateTextField(%'		&	\\
+			%data("DNAME")			& ',"'	&\\
+			%data("STR_FLD",%i,"CTL_NAME")	& '",'	&\\
+			%data("STR_FLD",%i,"CTLX_POS")	& ','	&\\
+			%data("STR_FLD",%i,"CTLY_POS")	& ','	&\\
+			%data("STR_FLD",%i,"STR_LEN")	& ','	&\\
+			%data("STR_FLD",%i,"STR_MLEN")	& ',"'	&\\
+			%data("STR_FLD",%i,"STR_INIT")	& '",'	&\\
+			%data("STR_FLD",%i,"ATOK_MODE")	& ')'
+		Insert(%str)
+		InsertReturn()
+		%str = 'SetControlTitle(%'		&	\\
+			%data("DNAME")			& ',"'  &\\
+			%data("STR_FLD",%i,"CTL_NAME")	& '",'	&\\
+			%data("STR_FLD",%i,"X_POS")	& ','	&\\
+			%data("STR_FLD",%i,"Y_POS")	& ',"'	&\\
+			%data("STR_FLD",%i,"CTL_TTL")	& '")'
+		Insert(%str)
+		InsertReturn()
+	next
+	insCreateTextField = 0
+end function
+!!「ラジオボタン」をソースに挿入
+function insCreateRadioBtn(%data)
+	%max = 4
+	for %i = 1 to %data("ITEM_NUM","RADIO_BTN")
+		%str = 'CreateRadioButton(%'		&	\\
+			%data("DNAME")			& ',"'	&\\
+			%data("RADIO_BTN",%i,"CTL_NAME")& '",'	&\\
+			%data("RADIO_BTN",%i,"X_POS")	& ','	&\\
+			%data("RADIO_BTN",%i,"Y_POS")   & ',{'
+		for %j = 1 to %max
+			if(%data("RADIO_BTN",%i,"CTL_TTL"&%j)=NIL)
+				continue for
+			end if
+			%str = %str & '{"' & \\
+			    %data("RADIO_BTN",%i,"CTL_TTL"&%j)&'","'&\\
+			    %data("RADIO_BTN",%i,"CTL_UCH"&%j)&'"}'
+			if(%j<%max)
+			    if(%data("RADIO_BTN",%i,"CTL_TTL"&%j+1)<>NIL)
+			        %str = %str & ','
+			    end if
+			end if
+		next
+			%str = %str & '},' & \\
+			%data("RADIO_BTN",%i,"DIRECT")  & ','	&\\
+			%data("RADIO_BTN",%i,"SELECT")	& ')'
+		Insert(%str)
+		InsertReturn()
+	next
+	insCreateRadioBtn = 0
+end function
+!!変数の初期化
+function initIdata()
+	$CurListPos			= 1
+	%ret("LOCATION","X_POS")	= 10
+	%ret("LOCATION","Y_POS")	= 4
+	%ret("LOCATION","WIDTH")	= 60
+	%ret("LOCATION","HEIGHT")	= 10
+	%ret("ITEM_NUM","CHECK_BOX")	= 0
+	%ret("ITEM_NUM","PUSH_BTN")	= 0
+	%ret("ITEM_NUM","LINES")	= 0
+	%ret("ITEM_NUM","STRINGS")	= 0
+	%ret("ITEM_NUM","NUM_FLD")	= 0
+	%ret("ITEM_NUM","STR_FLD")	= 0
+	%ret("ITEM_NUM","RADIO_BTN")	= 0
+	%ret("CTL_ID","CHECK_BOX")	= "ctl_cb"
+	%ret("CTL_ID","PUSH_BTN")	= "ctl_pb"
+	%ret("CTL_ID","LINES")		= "ctl_ln"
+	%ret("CTL_ID","STRINGS")	= "ctl_st"
+	%ret("CTL_ID","NUM_FLD")	= "ctl_nf"
+	%ret("CTL_ID","STR_FLD")	= "ctL_sf"
+	%ret("CTL_ID","RADIO_BTN")	= "ctl_rb"
+	%ret("OPTION","SELECT")         = 2
+	%ret("DNAME")			= "DL_NAME"
+	initIdata = %ret
+end function
+!!チェックボックス設定画面
+function makeCheckBox(%xpos, %ypos, %msg, %stat)
+	CreateDialog      (%a)
+	LocationDialog    (%a,10,8,60,7)
+	CreateStaticString(%a,\\
+		"TITLE",18,1,"** チェックボックスの設定 **")
+	CreateTextField   (%a,"MSG",   22,3,30,60,%msg,1)
+	SetControlTitle   (%a,"MSG",    3,3,"表示メッセージ")
+	CreateNumericField(%a,"X_POS", 22,4,3,1,80,%xpos,1)
+	SetControlTitle   (%a,"X_POS",  3,4,"Ｘ座標")
+	CreateNumericField(%a,"Y_POS", 22,5,3,1,25,%ypos,1)
+	SetControlTitle   (%a,"Y_POS",  3,5,"Ｙ座標")
+	CreateNumericField(%a,"STATUS",22,6,2,0,1,%stat,1)
+	SetControlTitle   (%a,"STATUS", 3,6,"初期状態(0/1)")
+	makeCheckBox　= %a
+end function
+!!チェックボックス設定関数
+function setCheckBox(%data)
+	%a = makeCheckBox(1,1,NIL,0)	!!(%xpos,%ypos,%msg,%stat)
+	%ret = DeleteAfterShowDialog(%a)
+	if(%ret = NIL) then			!! 入力中止
+		%data("RESULT") = -1
+		setCheckBox = %data
+		exit function
+	end if
+	if(%ret("MSG") = NIL) then		!! 表示文字列のチェック
+		Message("表示文字列が入力されていません")
+		%data("RESULT") = 1
+		setCheckBox = %data
+		exit function
+	end if
+	%ret = checkCoord(%ret,%data,1)		!! 入力座標のチェック
+	%data("ITEM_NUM","CHECK_BOX") = %data("ITEM_NUM","CHECK_BOX")+1
+	%i = %data("ITEM_NUM","CHECK_BOX")
+	%ret("CTL_NAME") = %data("CTL_ID","CHECK_BOX") & \\
+		%data("ITEM_NUM","CHECK_BOX")
+	%data("CHECK_BOX",%i) = %ret
+	%data("RESULT") = 0
+	setCheckBox = %data
+end function
+!!プッシュボタン設定画面
+function makePushBtn(%xpos,%ypos,%msg,%upper)
+	CreateDialog      (%a)
+	LocationDialog    (%a,10,8,60,6)
+	CreateStaticString(%a,\\
+		"TITLE",18,1,"** プッシュボタンの設定 **")
+	CreateTextField   (%a,"MSG",   22,3,30,60,%msg,1)
+	SetControlTitle   (%a,"MSG",    3,3,"表示メッセージ")
+	CreateNumericField(%a,"X_POS", 22,4,3,1,80,%xpos,1)
+	SetControlTitle   (%a,"X_POS",  3,4,"Ｘ座標")
+	CreateNumericField(%a,"Y_POS", 22,5,3,1,25,%ypos,1)
+	SetControlTitle   (%a,"Y_POS",  3,5,"Ｙ座標")
+	CreateTextField   (%a,"UChar", 22,6,1,1,%upper,2)
+	SetControlTitle   (%a,"UChar",  3,6,"頭文字(英半角)")
+	makePushBtn　= %a
+end function
+!!プッシュボタン設定関数
+function setPushBtn(%data)
+	%a = makePushBtn(1,1,NIL,NIL)	!!(%xpos,%ypos,%msg,%upper)
+	%ret = DeleteAfterShowDialog(%a)		
+	if(%ret = NIL) then			!! 入力中止
+		%data("RESULT") = -1
+		setPushBtn = %data
+		exit function
+	end if
+	if(%ret("MSG") = NIL) then		!! 表示文字列のチェック
+		Message("表示文字列が入力されていません")
+		%data("RESULT") = 1
+		setPushBtn = %data
+		exit function
+	end if
+	if(%ret("UChar") = NIL) then		!! 頭文字のチェック
+		Message("頭文字が入力されていません")
+		%data("RESULT") = 1
+		setPushBtn = %data
+		exit function
+	end if
+	if(IsAlpha(%ret("UChar")) = 0) then
+		Message("頭文字が英字（半角）ではありません")
+		%data("RESULT") = 1
+		setPushBtn = %data
+		exit function
+	end if
+	%ret = checkCoord(%ret,%data,2)		!! 座標のチェック
+	%ret("UChar") = A2AK(%ret("UChar"))	!! 後処理
+	%data("ITEM_NUM","PUSH_BTN") = %data("ITEM_NUM","PUSH_BTN")+1
+	%ret("BTN_NO") = %data("ITEM_NUM","PUSH_BTN") + 1
+	%i = %data("ITEM_NUM","PUSH_BTN")
+	%ret("CTL_NAME") = %data("CTL_ID","PUSH_BTN") & \\
+		%data("ITEM_NUM","PUSH_BTN")
+	%data("PUSH_BTN",%i) = %ret
+	%data("RESULT") = 0
+	setPushBtn = %data
+end function
+!!直線スタティック設定画面
+function makeStaticLine(%xpos1,%ypos1,%xpos2,%ypos2,%xlim,%ylim)
+	CreateDialog      (%a)
+	LocationDialog    (%a,15,8,55,6)
+	CreateStaticString(%a,\\
+		"TITLE",13,1,"** スタティックラインの設定 **")
+	CreateNumericField(%a,"X_POS1",28,3,3,1,%xlim,%xpos1,1)
+	SetControlTitle   (%a,"X_POS1",13,3,"Ｘ座標(1)")
+	CreateNumericField(%a,"Y_POS1",28,4,3,1,%ylim,%ypos1,1)
+	SetControlTitle   (%a,"Y_POS1",13,4,"Ｙ座標(1)")
+	CreateNumericField(%a,"X_POS2",28,5,3,1,%xlim,%xpos2,1)
+	SetControlTitle   (%a,"X_POS2",13,5,"Ｘ座標(2)")
+	CreateNumericField(%a,"Y_POS2",28,6,3,1,%ylim,%ypos2,1)
+	SetControlTitle   (%a,"Y_POS2",13,6,"Ｙ座標(2)")
+	makeStaticLine　= %a
+end function
+!!直線スタティック設定関数
+function setStaticLine(%data)
+	%a = makeStaticLine(1,1,1,1,\\
+		%data("LOCATION","WIDTH"),%data("LOCATION","HEIGHT")) 
+	!!(%xpos1,%ypos1,%xpos2,%ypos2,%xlim,%ylim)
+	%ret = DeleteAfterShowDialog(%a)
+	if(%ret = NIL) then		!! 入力中止
+		%data("RESULT") = -1
+		setStaticLine = %data
+		exit function
+	end if
+	%data("ITEM_NUM","LINES") = %data("ITEM_NUM","LINES") + 1
+	%i = %data("ITEM_NUM","LINES")
+	%ret("CTL_NAME") = %data("CTL_ID","LINES") & \\
+		%data("ITEM_NUM","LINES")
+	%data("LINES",%i) = %ret
+	%data("RESULT") = 0
+	setStaticLine = %data
+end function
+!!「文字列スタティックの設定」画面の作成
+function makeStrStatic(%xpos,%ypos,%msg)
+	CreateDialog      (%a)
+	LocationDialog    (%a,10,8,60,6)
+	CreateStaticString(%a,\\
+		"TITLE",18,1,"** 文字列スタティックの設定 **")
+	CreateTextField   (%a,"MSG",22,3,30,60,%msg,1)
+	SetControlTitle   (%a,"MSG", 3,3,"表示メッセージ")
+	CreateNumericField(%a,"X_POS",22,5,3,1,100,%xpos,1)
+	SetControlTitle   (%a,"X_POS",3, 5,"Ｘ座標")
+	CreateNumericField(%a,"Y_POS",22,6,3,1,100,%ypos,1)
+	SetControlTitle   (%a,"Y_POS",3, 6,"Ｙ座標")
+	makeStrStatic　= %a
+end function
+!!文字列スタティックの設定
+function setStrStatic(%data)
+	%a = makeStrStatic(1,1,NIL)	!!(%xpos,%ypos,%msg)
+	%ret = DeleteAfterShowDialog(%a)
+	if(%ret = NIL) then		!! 入力中止
+		%data("RESULT") = -1
+		setStrStatic = %data
+		exit function
+	end if
+	if(%ret("MSG") = NIL) then	!! 表示文字列チェック
+		Message("表示文字列が入力されていません")
+		%data("RESULT") = 1
+		setStrStatic = %data
+		exit function
+	end if
+	%ret = checkCoord(%ret,%data,0)	!! 入力座標のチェック
+	%data("ITEM_NUM","STRINGS") = %data("ITEM_NUM","STRINGS") + 1
+	%i = %data("ITEM_NUM","STRINGS")
+	%ret("CTL_NAME") = %data("CTL_ID","STRINGS") & \\
+		%data("ITEM_NUM","STRINGS")
+	%data("STRINGS",%i) = %ret
+	%data("RESULT") = 0
+	setStrStatic = %data
+end function
+!!「数値フィールドの設定」画面の作成
+function makeNumField(%xpos,%ypos,%numLen,%numMin,	\\
+		%numMax,%numInit,%ctlTtl,%ctrxpos,%ctrypos)
+	CreateDialog      (%a)
+	LocationDialog    (%a,10,5,60,13)
+	CreateStaticString(%a,\\
+		"TITLE",18,1,"** 数値フィールドの設定 **")
+	CreateTextField   (%a,"CTL_TTL", 22, 3,10,10,%ctlTtl,1)
+	SetControlTitle   (%a,"CTL_TTL",  3, 3,"項目名")
+	CreateNumericField(%a,"X_POS",   22, 4,3,1,80,%xpos,1)
+	SetControlTitle   (%a,"X_POS",    3, 4,"項目名のＸ座標")
+	CreateNumericField(%a,"Y_POS",   22, 5,3,1,25,%ypos,1)
+	SetControlTitle   (%a,"Y_POS",    3, 5,"項目名のＹ座標")
+	CreateNumericField(%a,"CTLX_POS",22, 7,3,1,80,%ctrxpos,1)
+	SetControlTitle   (%a,"CTLX_POS", 3, 7,"入力欄のＸ座標")
+	CreateNumericField(%a,"CTLY_POS",22, 8,3,1,25,%ctrypos,1)
+	SetControlTitle   (%a,"CTLY_POS", 3, 8,"入力欄のＹ座標")
+	CreateNumericField(%a,"NUM_LEN", 22, 9,3,1,10,%numLen,1)
+	SetControlTitle   (%a,"NUM_LEN",  3, 9,"入力欄の長さ")
+	CreateNumericField(%a,"NUM_MIN", 22,10,9,,,%numMin,1)
+	SetControlTitle   (%a,"NUM_MIN",  3,10,"最小値")
+	CreateNumericField(%a,"NUM_MAX", 22,11,9,,,%numMax,1)
+	SetControlTitle   (%a,"NUM_MAX",  3,11,"最大値")
+	CreateNumericField(%a,"NUM_INIT",22,12,9,,,%numInit,1)
+	SetControlTitle   (%a,"NUM_INIT", 3,12,"初期値")
+	makeNumField = %a
+end function
+!!数値フィールドの設定
+function setNumField(%data)
+	%a = makeNumField(1,1,9,0,0,0,"項目名",14,1)
+	!!%a = makeNumField(%xpos,%ypos,%numLen,%numMin,	\\
+	!!	%numMax,%numInit,%ctlTtl,%ctrxpos,%ctrypos)
+	%ret = DeleteAfterShowDialog(%a)
+	if(%ret = NIL) then		      !! 入力中止
+		%data("RESULT") = -1
+		setNumField = %data
+		exit function
+	end if
+	%max = 9
+	for %i=1 to %ret("NUM_LEN")-1
+		%max = %max * 10 + 9
+	next
+	%min = -INT(%max/10)
+	if(%ret("NUM_MAX") > %max)	      !! 最大値のチェック
+		%data("RESULT") = -1
+		setNumField = %data
+		Message("最大値が大き過ぎます")
+		exit function
+	end if
+	if(%ret("NUM_MIN") < %min)	      !! 最小値のチェック
+		%data("RESULT") = -1
+		setNumField = %data
+		Message("最小値が小さ過ぎます")
+		exit function
+	end if
+	if(%ret("NUM_INIT") > %ret("NUM_MAX"))!! 初期値のチェック
+		%data("RESULT") = -1
+		setNumField = %data
+		Message("初期値が大き過ぎます")
+		exit function
+	end if
+	if(%ret("NUM_INIT") < %ret("NUM_MIN"))
+		%data("RESULT") = -1
+		setNumField = %data
+		Message("初期値が小さ過ぎます")
+		exit function
+	end if
+	%ret = checkCoord2(%ret,%data,"N")!! 入力座標のチェック
+	%data("ITEM_NUM","NUM_FLD") = %data("ITEM_NUM","NUM_FLD") + 1
+	%i = %data("ITEM_NUM","NUM_FLD")
+	%ret("CTL_NAME") = %data("CTL_ID","NUM_FLD") & \\
+		%data("ITEM_NUM","NUM_FLD")
+	%data("NUM_FLD",%i) = %ret
+	%data("RESULT") = 0
+	setNumField = %data
+end function
+!!「文字フィールドの設定」画面の作成
+function makeStrField(%xpos,%ypos,%strLen,%strMLen,%strInit,\\
+		%ctlTtl,%ctrxpos,%ctrypos,%atokMode)
+	CreateDialog      (%a)
+	LocationDialog    (%a,10,5,60,13)
+	CreateStaticString(%a,\\
+		"TITLE",18,1,"** 文字フィールドの設定 **")
+	CreateTextField   (%a,"CTL_TTL",  22, 3,10,10,%ctlTtl,1)
+	SetControlTitle   (%a,"CTL_TTL",   3, 3,"項目名")
+	CreateNumericField(%a,"X_POS",    22, 4,3,1,80,%xpos,1)
+	SetControlTitle   (%a,"X_POS",     3, 4,"項目名のＸ座標")
+	CreateNumericField(%a,"Y_POS",    22, 5,3,1,25,%ypos,1)
+	SetControlTitle   (%a,"Y_POS",     3, 5,"項目名のＹ座標")
+	CreateNumericField(%a,"CTLX_POS", 22, 7,3,1,80,%ctrxpos,1)
+	SetControlTitle   (%a,"CTLX_POS",  3, 7,"入力欄のＸ座標")
+	CreateNumericField(%a,"CTLY_POS", 22, 8,3,1,25,%ctrypos,1)
+	SetControlTitle   (%a,"CTLY_POS",  3, 8,"入力欄のＹ座標")
+	CreateNumericField(%a,"STR_LEN",  22, 9,3,1,80,%strLen,1)
+	SetControlTitle   (%a,"STR_LEN",   3, 9,"入力欄の長さ")
+	CreateNumericField(%a,"STR_MLEN", 22,10,3,1,80,%strMLen,1)
+	SetControlTitle   (%a,"STR_MLEN",  3,10,"最大長")
+	CreateTextField   (%a,"STR_INIT", 22,11,20,40,%strInit,1)
+	SetControlTitle   (%a,"STR_INIT",  3,11,"初期値")
+	CreateRadioButton (%a,"ATOK_MODE",22,12,	\\
+		{{"全角","A/ﾂ"},{"半角","B/ｺ"}},1,%atokMode)
+	SetControlTitle   (%a,"ATOK_MODE", 3,12,"ATOKﾓｰﾄﾞ")
+	makeStrField = %a
+end function
+!!文字フィールドの設定
+function setStrField(%data)
+	%a = makeStrField(1,1,10,20,NIL,"項目名",14,1,1)
+	!!%a = makeStrField(%xpos,%ypos,%strLen,%strMLen,%strInit,\\
+	!!	%ctlTtl,%ctrxpos,%ctrypos,%atokMode)
+	%ret = DeleteAfterShowDialog(%a)
+	if(%ret = NIL) then	!! 入力中止
+		%data("RESULT") = -1
+		setStrField = %data
+		exit function
+	end if
+!! (2)-2-1 初期文字列がない場合
+	if(%ret("STR_INIT") = "") then
+		%ret("STR_INIT") = NIL
+	else
+!! (2)-2-2 初期文字列長が入力欄の長さより大きい場合
+		if(%ret("STR_LEN") < LenC(%ret("STR_INIT"))) then
+			%ret("STR_LEN") = LenC(%ret("STR_INIT")) 
+		end if
+	end if
+!! (2)-2-3 入力欄の長さが最大長より大きい場合
+	if(%ret("STR_LEN") > %ret("STR_MLEN")) then
+		%ret("STR_MLEN") = %ret("STR_LEN")
+	end if
+	%ret = checkCoord2(%ret,%data,"S")!! 入力座標のチェック
+	%data("ITEM_NUM","STR_FLD") = %data("ITEM_NUM","STR_FLD") + 1
+	%i = %data("ITEM_NUM","STR_FLD")
+	%ret("CTL_NAME") = %data("CTL_ID","STR_FLD") & \\
+		%data("ITEM_NUM","STR_FLD")
+	%data("STR_FLD",%i) = %ret
+	%data("RESULT") = 0
+	setStrField = %data
+end function
+!!「ラジオボタンの設定」画面の作成
+function makeRadioButton(%items,%xpos,%ypos,%direct,%select)
+	CreateDialog      (%a)
+	LocationDialog    (%a,10,5,60,13)
+	CreateStaticString(%a,"TITLE",18,1,"** ラジオボタンの設定 **")
+	%komokux1 = 22
+	%haifunx1 = %komokux1 +  8
+	%upperx1  = %komokux1 + 10
+	%komokux2 = %komokux1 + 18
+	%haifunx2 = %komokux2 +  8
+	%upperx2  = %komokux2 + 10
+	%strlen = 6
+	%strnum = 6
+	CreateTextField   (%a,\\
+		"CTL_TTL1",%komokux1, 3,%strlen,%strnum,\\
+		%items("ITEM1"),1)
+	CreateStaticString(%a,\\
+		"HAIFUN1", %haifunx1, 3,"－")
+	CreateTextField   (%a,\\
+		"CTL_UCH1",%upperx1,  3,1,1,%items("UCHAR1"),2)
+	CreateTextField   (%a,\\
+		"CTL_TTL2",%komokux2, 3,%strlen,%strnum,\\
+		%items("ITEM2"),1)
+	CreateStaticString(%a,\\
+		"HAIFUN2", %haifunx2, 3,"－")
+	CreateTextField   (%a,\\
+		"CTL_UCH2",%upperx2,  3,1,1,%items("UCHAR2"),2)
+	CreateTextField   (%a,\\
+		"CTL_TTL3",%komokux1, 4,%strlen,%strnum,\\
+		%items("ITEM3"),1)
+	CreateStaticString(%a,\\
+		"HAIFUN3", %haifunx1, 4,"－")
+	CreateTextField   (%a,\\
+		"CTL_UCH3",%upperx1,  4,1,1,%items("UCHAR3"),2)
+	CreateTextField   (%a,\\
+		"CTL_TTL4",%komokux2, 4,%strlen,%strnum,\\
+		%items("ITEM4"),1)
+	CreateStaticString(%a,\\
+		"HAIFUN4", %haifunx2, 4,"－")
+	CreateTextField   (%a,\\
+		"CTL_UCH4",%upperx2,  4,1,1,%items("UCHAR4"),2)
+	SetControlTitle   (%a,"CTL_TTL1", 3, 3,"項目名－頭文字")
+	CreateNumericField(%a,"X_POS",22, 6,3,1,80,%xpos,1)
+	SetControlTitle   (%a,"X_POS", 3, 6,"Ｘ座標")
+	CreateNumericField(%a,"Y_POS",22, 7,3,1,25,%ypos,1)
+	SetControlTitle   (%a,"Y_POS", 3, 7,"Ｙ座標")
+	CreateRadioButton (%a,"DIRECT",  22, 9,	\\
+		{{"横","Y/ﾝ"},{"縦","T/ｶ"}},1,%direct)
+	SetControlTitle   (%a,"DIRECT",   3, 9,"方向")
+	CreateRadioButton (%a,"SELECT",  22,11,\\
+		{{"項目１","A/ﾇ"},{"項目２","B/ﾝ"},\\
+		 {"項目３","C/ｱ"},{"項目４","D/ｳ"}},1,%select)
+	SetControlTitle   (%a,"SELECT",   3,11,"初期選択")
+	CreateStaticString(%a,"ATTENTION",3,13,\\
+		"【注意】 項目は、順に、途中を空けずに入力して下さい")
+	makeRadioButton = %a
+end function
+!!ラジオボタン設定
+function setRadioButton(%data)
+	%items("ITEM1") = "項目１"
+	%items("ITEM2") = "項目２"
+	%items("ITEM3") = "項目３"
+	%items("ITEM4") = "項目４"
+	%items("UCHAR1") = "A"
+	%items("UCHAR2") = "B"
+	%items("UCHAR3") = "C"
+	%items("UCHAR4") = "D"
+	%xpos = 1
+	%ypos = 1
+	%direct = 1	!! デフォルトは横方向
+	%select = 1	!! デフォルトは先頭項目
+	%a = makeRadioButton(%items,%xpos,%ypos,%direct,%select)
+	%ret = DeleteAfterShowDialog(%a)
+	if(%ret = NIL) then		!! 入力中止
+		%data("RESULT") = -1
+		setRadioButton = %data
+		exit function
+	end if
+	%limit = 4	!! 項目のチェック（全部未入力の場合はエラー）
+	%ctr = 0
+	for %i=1 to %limit
+		if((%ret("CTL_TTL"&%i)=NIL)AND(%ret("CTL_UCH"&%i)=NIL))
+			%ctr = %ctr + 1
+		end if
+	next
+	if(%ctr=%limit)
+		Message("項目が未入力です")
+		%data("RESULT") = 1
+		setRadioButton = %data
+		exit function
+	end if
+	%strlen = 0
+	%strmax = 0
+	for %i=1 to %limit		!! 頭文字のチェック
+		if((%ret("CTL_TTL"&%i)<>NIL)AND(%ret("CTL_UCH"&%i)=NIL))
+			Message("頭文字が入力されていません")
+			%data("RESULT") = 1
+			setRadioButton = %data
+			exit function
+		end if
+		if((%ret("CTL_UCH"&%i) <> NIL) AND \\
+		   (IsAlpha(%ret("CTL_UCH"&%i)) = 0)) then
+			Message("頭文字が英字（半角）ではありません")
+			%data("RESULT") = 1
+			setRadioButton = %data
+			exit function
+		end if
+		if(%ret("CTL_TTL"&%i)<>NIL) then
+			%strlen = %strlen+LENC(%ret("CTL_TTL"&%i))
+			if(LENC(%ret("CTL_TTL"&%i))>%strmax) then
+				%strmax = LENC(%ret("CTL_TTL"&%i))
+			end if
+		end if
+	next
+	%strnum = %limit - %ctr			!! 初期選択値のチェック
+	if(%ret("SELECT") > %strnum)
+		Message("初期選択項目が範囲外です")
+		%data("RESULT") = 1
+		setRadioButton = %data
+		exit function
+	end if
+	%ret = checkCoord3(%ret,%data,%strnum,%strmax,%strlen)
+	%ret("CTL_UCH1") = A2AK(%ret("CTL_UCH1")) !! 後処理
+	%ret("CTL_UCH2") = A2AK(%ret("CTL_UCH2"))
+	%ret("CTL_UCH3") = A2AK(%ret("CTL_UCH3"))
+	%ret("CTL_UCH4") = A2AK(%ret("CTL_UCH4"))
+	%data("ITEM_NUM","RADIO_BTN") = %data("ITEM_NUM","RADIO_BTN")+1
+	%i = %data("ITEM_NUM","RADIO_BTN")
+	%ret("CTL_NAME") = %data("CTL_ID","RADIO_BTN") & \\
+		%data("ITEM_NUM","RADIO_BTN")
+	%data("RADIO_BTN",%i) = %ret
+	%data("RESULT") = 0
+	setRadioButton = %data
+end function
+!!ダイアログ変更
+function changeDlogInfo(%data)
+	CreateDialog      (%a)
+	LocationDialog    (%a,10,6,60,9)
+	CreateStaticString(%a,"TITLE",1,1,"ダイアログ変更")
+	CreateTextField   (%a,"DNAME",22,3,8,8,%data("DNAME"),1)
+	SetControlTitle   (%a,"DNAME", 3,3,"ダイアログ名")
+	CreateNumericField(%a,	\\
+		"X_POS",22,4,3,1,100,%data("LOCATION","X_POS"),1)
+	SetControlTitle   (%a,"X_POS", 3,4,"Ｘ座標")
+	CreateNumericField(%a,	\\
+		"Y_POS",22,5,3,1,100,%data("LOCATION","Y_POS"),1)
+	SetControlTitle   (%a,"Y_POS", 3,5,"Ｙ座標")
+	CreateNumericField(%a,	\\
+		"WIDTH",22,6,3,1,100,%data("LOCATION","WIDTH"),1)
+	SetControlTitle   (%a,"WIDTH", 3,6,"幅")
+	CreateNumericField(%a,	\\
+		"HEIGHT",22,7,3,1,100,%data("LOCATION","HEIGHT"),1)
+	SetControlTitle   (%a,"HEIGHT", 3,7,"高さ")
+	CreateStaticString(%a,"S_TITLE",  3,8,"select文の挿入")
+	CreateRadioButton (%a,"SELECT",22,9,	\\
+		{{"する","Y/ﾝ"},{"しない","N/ﾐ"}},1,%data("OPTION","SELECT"))
+	%ret = DeleteAfterShowDialog(%a)
+	if(%ret = NIL) then
+		%data("RESULT") = -1
+		changeDlogInfo = %data
+		exit function
+	end if
+	%data("DNAME")			= %ret("DNAME")
+	%data("LOCATION","X_POS")	= %ret("X_POS")
+	%data("LOCATION","Y_POS")	= %ret("Y_POS")
+	%data("LOCATION","WIDTH")	= %ret("WIDTH")
+	%data("LOCATION","HEIGHT")	= %ret("HEIGHT")
+	%data("OPTION","SELECT")	= %ret("SELECT")
+	%data("RESULT")			= 0
+	changeDlogInfo = %data
+end function
+!! 削除関数
+function deleteItem(%title,%data,%item,%i)
+	%a   = AreYouSure?(%title & "(" & %i & ")",0)
+	%ret = DeleteAfterShowDialog(%a)
+	if(%ret=NIL) then
+		deleteItem = %data
+		exit function
+	end if
+	if(%ret("Ans") = 1)
+		%data(%item,%i,"CTL_NAME") = NIL
+	end if
+	deleteItem = %data
+end function
+!! 確認画面
+function AreYouSure?(%title,%flag)
+	CreateDialog      (%a)
+	LocationDialog    (%a,20,8,40,7)
+	CreateStaticString(%a,"TTL1",13,1,"**************")
+	CreateStaticString(%a,"TTL2",13,2,"** 確認画面 **")
+	CreateStaticString(%a,"TTL3",13,3,"**************")
+	CreateStaticString(%a,"TTL4", 8,5,%title)
+	CreateStaticString(%a,"TTL5",LENC(%title)+8,5,"を")
+	if(%flag = 0)
+		CreateRadioButton (%a,"Ans",  8,7,\\
+			{{"削除する","Y/ﾝ"},{"しない","N/ﾐ"}},1,2)
+	else
+		CreateRadioButton (%a,"Ans",  8,7,\\
+			{{"変更する","Y/ﾝ"},{"しない","N/ﾐ"}},1,2)
+	end if
+	AreYouSure? = %a
+end function
+!! チェックボックスデータ配列を再整列する関数
+function resetCheckBox(%data)
+	%del = 0
+	%ctr = 1
+	for %i=1 to %data("ITEM_NUM","CHECK_BOX")
+		if(%data("CHECK_BOX",%i,"CTL_NAME") = NIL)
+			%del = %del + 1
+		else
+			%data("CHECK_BOX",%ctr,"CTL_NAME") = \\
+				%data("CTL_ID","CHECK_BOX") & %ctr
+			%tmp = %data("CHECK_BOX",%i,"X_POS")
+			%data("CHECK_BOX",%ctr,"X_POS") = %tmp
+			%tmp = %data("CHECK_BOX",%i,"Y_POS")
+			%data("CHECK_BOX",%ctr,"Y_POS") = %tmp
+			%tmp = %data("CHECK_BOX",%i,"MSG")
+			%data("CHECK_BOX",%ctr,"MSG") = %tmp
+			%tmp = %data("CHECK_BOX",%i,"STATUS")
+			%data("CHECK_BOX",%ctr,"STATUS") = %tmp
+			%ctr = %ctr + 1
+		end if
+	next
+	resetCheckBox  = removeArray(%data,"CHECK_BOX",%del)
+end function
+!! プッシュボタンデータ配列を再整列する関数
+function resetPushBtn(%data)
+	%del = 0
+	%ctr = 1
+	for %i=1 to %data("ITEM_NUM","PUSH_BTN")
+		if(%data("PUSH_BTN",%i,"CTL_NAME") = NIL)
+			%del = %del + 1
+		else
+			%data("PUSH_BTN",%ctr,"CTL_NAME") = \\
+				%data("CTL_ID","PUSH_BTN") & %ctr
+			%tmp = %data("PUSH_BTN",%i,"X_POS")
+			%data("PUSH_BTN",%ctr,"X_POS") = %tmp
+			%tmp = %data("PUSH_BTN",%i,"Y_POS")
+			%data("PUSH_BTN",%ctr,"Y_POS") = %tmp
+			%tmp = %data("PUSH_BTN",%i,"MSG")
+			%data("PUSH_BTN",%ctr,"MSG") = %tmp
+			%tmp = %data("PUSH_BTN",%i,"UChar")
+			%data("PUSH_BTN",%ctr,"UChar") = %tmp
+			%data("PUSH_BTN",%ctr,"BTN_NO") = %ctr
+			%ctr = %ctr + 1
+		end if
+	next
+	resetPushBtn  = removeArray(%data,"PUSH_BTN",%del)
+end function
+!! 直線スタティックデータ配列を再整列する関数
+function resetSLine(%data)
+	%del = 0
+	%ctr = 1
+	for %i=1 to %data("ITEM_NUM","LINES")
+		if(%data("LINES",%i,"CTL_NAME") = NIL)
+			%del = %del + 1
+		else
+			%data("LINES",%ctr,"CTL_NAME") = \\
+				%data("CTL_ID","LINES") & %ctr
+			%tmp = %data("LINES",%i,"X_POS1")
+			%data("LINES",%ctr,"X_POS1") = %tmp
+			%tmp = %data("LINES",%i,"Y_POS1")
+			%data("LINES",%ctr,"Y_POS1") = %tmp
+			%tmp = %data("LINES",%i,"X_POS2")
+			%data("LINES",%ctr,"X_POS2") = %tmp
+			%tmp = %data("LINES",%i,"Y_POS2")
+			%data("LINES",%ctr,"Y_POS2") = %tmp
+			%ctr = %ctr + 1
+		end if
+	next
+	resetSLine  = removeArray(%data,"LINES",%del)
+end function
+!! 文字列スタティックデータ配列を再整列する関数
+function resetStrStatic(%data)
+	%del = 0
+	%ctr = 1
+	for %i=1 to %data("ITEM_NUM","STRINGS")
+		if(%data("STRINGS",%i,"CTL_NAME") = NIL)
+			%del = %del + 1
+		else
+			%data("STRINGS",%ctr,"CTL_NAME") = \\
+				%data("CTL_ID","STRINGS") & %ctr
+			%tmp = %data("STRINGS",%i,"X_POS")
+			%data("STRINGS",%ctr,"X_POS") = %tmp
+			%tmp = %data("STRINGS",%i,"Y_POS")
+			%data("STRINGS",%ctr,"Y_POS") = %tmp
+			%tmp = %data("STRINGS",%i,"MSG")
+			%data("STRINGS",%ctr,"MSG") = %tmp
+			%ctr = %ctr + 1
+		end if
+	next
+	resetStrStatic  = removeArray(%data,"STRINGS",%del)
+end function
+!! 数値フィールドデータ配列を再整列する関数
+function resetNumField(%data)
+	%del = 0
+	%ctr = 1
+	for %i=1 to %data("ITEM_NUM","NUM_FLD")
+		if(%data("NUM_FLD",%i,"CTL_NAME") = NIL)
+			%del = %del + 1
+		else
+			%data("NUM_FLD",%ctr,"CTL_NAME") = \\
+				%data("CTL_ID","NUM_FLD") & %ctr
+			%tmp = %data("NUM_FLD",%i,"CTL_TTL")
+			%data("NUM_FLD",%ctr,"CTL_TTL") = %tmp
+			%tmp = %data("NUM_FLD",%i,"X_POS")
+			%data("NUM_FLD",%ctr,"X_POS") = %tmp
+			%tmp = %data("NUM_FLD",%i,"Y_POS")
+			%data("NUM_FLD",%ctr,"Y_POS") = %tmp
+			%tmp = %data("NUM_FLD",%i,"CTLX_POS")
+			%data("NUM_FLD",%ctr,"CTLX_POS") = %tmp
+			%tmp = %data("NUM_FLD",%i,"CTLY_POS")
+			%data("NUM_FLD",%ctr,"CTLY_POS") = %tmp
+			%tmp = %data("NUM_FLD",%i,"NUM_LEN")
+			%data("NUM_FLD",%ctr,"NUM_LEN") = %tmp
+			%tmp = %data("NUM_FLD",%i,"NUM_MIN")
+			%data("NUM_FLD",%ctr,"NUM_MIN") = %tmp
+			%tmp = %data("NUM_FLD",%i,"NUM_MAX")
+			%data("NUM_FLD",%ctr,"NUM_MAX") = %tmp
+			%tmp = %data("NUM_FLD",%i,"NUM_INIT")
+			%data("NUM_FLD",%ctr,"NUM_INIT") = %tmp
+			%ctr = %ctr + 1
+		end if
+	next
+	resetNumField  = removeArray(%data,"NUM_FLD",%del)
+end function
+!! 文字フィールドデータ配列を再整列する関数
+function resetStrField(%data)
+	%del = 0
+	%ctr = 1
+	for %i=1 to %data("ITEM_NUM","STR_FLD")
+		if(%data("STR_FLD",%i,"CTL_NAME") = NIL)
+			%del = %del + 1
+		else
+			%data("STR_FLD",%ctr,"CTL_NAME") = \\
+				%data("CTL_ID","STR_FLD") & %ctr
+			%tmp = %data("STR_FLD",%i,"CTL_TTL")
+			%data("STR_FLD",%ctr,"CTL_TTL") = %tmp
+			%tmp = %data("STR_FLD",%i,"X_POS")
+			%data("STR_FLD",%ctr,"X_POS") = %tmp
+			%tmp = %data("STR_FLD",%i,"Y_POS")
+			%data("STR_FLD",%ctr,"Y_POS") = %tmp
+			%tmp = %data("STR_FLD",%i,"CTLX_POS")
+			%data("STR_FLD",%ctr,"CTLX_POS") = %tmp
+			%tmp = %data("STR_FLD",%i,"CTLY_POS")
+			%data("STR_FLD",%ctr,"CTLY_POS") = %tmp
+			%tmp = %data("STR_FLD",%i,"STR_LEN")
+			%data("STR_FLD",%ctr,"STR_LEN") = %tmp
+			%tmp = %data("STR_FLD",%i,"STR_MLEN")
+			%data("STR_FLD",%ctr,"STR_MLEN") = %tmp
+			%tmp = %data("STR_FLD",%i,"STR_INIT")
+			%data("STR_FLD",%ctr,"STR_INIT") = %tmp
+			%tmp = %data("STR_FLD",%i,"ATOK_MODE")
+			%data("STR_FLD",%ctr,"ATOK_MODE") = %tmp
+			%ctr = %ctr + 1
+		end if
+	next
+	resetStrField  = removeArray(%data,"STR_FLD",%del)
+end function
+!! ラジオボタンデータ配列を再整列する関数
+function resetRadioBtn(%data)
+	%del = 0
+	%ctr = 1
+	for %i=1 to %data("ITEM_NUM","RADIO_BTN")
+		if(%data("RADIO_BTN",%i,"CTL_NAME") = NIL)
+			%del = %del + 1
+		else
+			%data("RADIO_BTN",%ctr,"CTL_NAME") = \\
+				%data("CTL_ID","RADIO_BTN") & %ctr
+			%tmp = %data("RADIO_BTN",%i,"CTL_TTL1")
+			  %data("RADIO_BTN",%ctr,"CTL_TTL1") = %tmp
+			%tmp = %data("RADIO_BTN",%i,"CTL_TTL2")
+			  %data("RADIO_BTN",%ctr,"CTL_TTL2") = %tmp
+			%tmp = %data("RADIO_BTN",%i,"CTL_TTL3")
+			  %data("RADIO_BTN",%ctr,"CTL_TTL3") = %tmp
+			%tmp = %data("RADIO_BTN",%i,"CTL_TTL4")
+			  %data("RADIO_BTN",%ctr,"CTL_TTL4") = %tmp
+			%tmp = %data("RADIO_BTN",%i,"CTL_UCH1")
+			  %data("RADIO_BTN",%ctr,"CTL_UCH1") = %tmp
+			%tmp = %data("RADIO_BTN",%i,"CTL_UCH2")
+			  %data("RADIO_BTN",%ctr,"CTL_UCH2") = %tmp
+			%tmp = %data("RADIO_BTN",%i,"CTL_UCH3")
+			  %data("RADIO_BTN",%ctr,"CTL_UCH3") = %tmp
+			%tmp = %data("RADIO_BTN",%i,"CTL_UCH4")
+			  %data("RADIO_BTN",%ctr,"CTL_UCH4") = %tmp
+			%tmp = %data("RADIO_BTN",%i,"X_POS")
+			  %data("RADIO_BTN",%ctr,"X_POS") = %tmp
+			%tmp = %data("RADIO_BTN",%i,"Y_POS")
+			  %data("RADIO_BTN",%ctr,"Y_POS") = %tmp
+			%tmp = %data("RADIO_BTN",%i,"DIRECT")
+			  %data("RADIO_BTN",%ctr,"DIRECT") = %tmp
+			%tmp = %data("RADIO_BTN",%i,"SELECT")
+			  %data("RADIO_BTN",%ctr,"SELECT") = %tmp
+			%ctr = %ctr + 1
+		end if
+	next
+	resetRadioBtn  = removeArray(%data,"RADIO_BTN",%del)
+end function
+!! 不要になった配列要素を削除する関数
+function removeArray(%data,%item,%del)
+	%last = %data("ITEM_NUM",%item)
+	for %i=1 to %del
+		REMOVE(%data(%item,%last))
+		%last = %last - 1
+	next
+	%data("ITEM_NUM",%item) = %data("ITEM_NUM",%item) - %del
+	removeArray = %data
+end function
+!! アルファベットをアルファベット／カナに変換する変換テーブル
+function A2AK(%alpha)
+	foreach %i in $AlphaKana
+		if CODE(LEFT(%i,1)) = CODE(UPPER(%alpha)) then
+			A2AK = %i
+			exit foreach
+		end if
+	next
+end function
+!! アルファベット判定関数（アルファベット＝１、その他＝０）
+function IsAlpha(%c)
+	%alpha = code(UPPER(%c))
+	if(%alpha>64 and %alpha <91)
+		IsAlpha = 1
+	else 
+		IsAlpha = 0
+	end if
+end function
+!! 入力座標のチェックを行う
+function checkCoord(%ret,%data,%dif)
+	if((%ret("X_POS")+LENC(%ret("MSG"))+%dif)>\\
+		%data("LOCATION","WIDTH"))
+		Message("Ｘ座標が大き過ぎます->補正しました")
+		%tmp = %data("LOCATION","WIDTH")-LENC(%ret("MSG"))-%dif
+		if(%tmp < 0)
+			%ret("X_POS") = 1
+		else
+			%ret("X_POS") = %tmp
+		end if
+	end if
+	if(%ret("Y_POS") > %data("LOCATION","HEIGHT"))
+		Message("Ｙ座標が大き過ぎます->補正しました")
+		%ret("Y_POS") = %data("LOCATION","HEIGHT")
+	end if
+	checkCoord = %ret
+end function
+function checkCoord2(%ret,%data,%flag)		!! for NumField/StrField
+	%dif = 14
+	if(%flag = "N")
+		%len = %ret("NUM_LEN")
+		%dif2 = 9
+	else
+		%len = %ret("STR_LEN")
+		%dif2 = 7
+	end if
+	if((%ret("X_POS")+LENC(%ret("CTL_TTL"))+%len\\
+		+%dif) > %data("LOCATION","WIDTH"))
+		Message("項目のＸ座標が大き過ぎます->補正しました")
+		%tmp = %data("LOCATION","WIDTH")\\
+			-LENC(%ret("CTL_TTL"))-%len-%dif
+		if(%tmp < 0)
+			%ret("X_POS") = 1
+		else
+			%ret("X_POS") = %tmp
+		end if
+	end if
+	if((%ret("CTLX_POS")+%len+%dif2) > %data("LOCATION","WIDTH"))
+		Message("入力欄のＸ座標が大き過ぎます->補正しました")
+		%tmp = %data("LOCATION","WIDTH")-%len-%dif2
+		if(%tmp < 0)
+			%ret("CTLX_POS") = 1
+		else
+			%ret("CTLX_POS") = %tmp
+		end if
+	end if
+	if(%ret("Y_POS") > %data("LOCATION","HEIGHT"))
+		Message("項目のＹ座標が大き過ぎます->補正しました")
+		%ret("Y_POS") = %data("LOCATION","HEIGHT")
+	end if
+	if(%ret("CTLY_POS") > %data("LOCATION","HEIGHT"))
+		Message("入力欄のＹ座標が大き過ぎます->補正しました")
+		%ret("CTLY_POS") = %data("LOCATION","HEIGHT")
+	end if
+	checkCoord2 = %ret
+end function
+function checkCoord3(%ret,%data,%strnum,%strmax,%strlen)
+	if(%ret("DIRECT") = 2)			!! 縦表示の場合
+	    if((%ret("X_POS")+%strmax+2)\\
+	  	> %data("LOCATION","WIDTH"))
+		Message("項目のＸ座標が大き過ぎます->補正しました")
+		%tmp = %data("LOCATION","WIDTH")-(%strmax+2)
+		if(%tmp < 0)
+			%ret("X_POS") = 1
+		else
+			%ret("X_POS") = %tmp
+		end if
+	    end if
+	    if((%ret("Y_POS")+%strnum) > %data("LOCATION","HEIGHT"))
+		Message("入力欄のＹ座標が大き過ぎます->補正しました")
+		%tmp = %data("LOCATION","HEIGHT")-%strnum+1
+		if(%tmp < 0)
+			%ret("Y_POS") = 1
+		else
+			%ret("Y_POS") = %tmp
+		end if
+	    end if
+	end if
+	if(%ret("DIRECT") = 1)			!! 横表示の場合
+	    %hosei = 10
+	    if((%ret("X_POS")+%strlen+%strnum*4-2)\\
+	        > %data("LOCATION","WIDTH"))
+		Message("項目のＸ座標が大き過ぎます->補正しました")
+		%tmp = %data("LOCATION","WIDTH")-(%strlen+%strnum*4)+2
+		if(%tmp < 0)
+			%ret("X_POS") = 1
+		else
+			%ret("X_POS") = %tmp
+		end if
+	    end if
+	    if((%ret("Y_POS")) > %data("LOCATION","HEIGHT"))
+		Message("入力欄のＹ座標が大き過ぎます->補正しました")
+		%ret("Y_POS") = %data("LOCATION","HEIGHT")
+	    end if
+	end if
+	checkCoord3 = %ret
+end function
+
+sub RadioItemInit
+	$RadioItem1={{" "," "}}
+	$RadioItem2={{" "," "},{" "," "}}
+	$RadioItem3={{" "," "},{" "," "},{" "," "}}
+	$RadioItem4={{" "," "},{" "," "},{" "," "},{" "," "}}
+end sub
+

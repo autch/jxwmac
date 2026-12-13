@@ -1,0 +1,14 @@
+node_modules/
+
+# ジャストシステムの著作物 (一太郎 Ver.5 のインストールディレクトリ) と、そこから抽出したデータ。
+# 手元での参照専用で、リポジトリには含めない (抽出スクリプト自体は含めてよい)。
+/TARO5/
+/TARO5.LZH
+/docs/research/keywords.tsv
+/docs/research/funchelp.tsv
+/docs/research/errors.tsv
+
+# JSDOC のうち、一太郎の文書 (JAW) は文書ありきのマクロのもので再現できないので含めない。
+# アーカイブにも JAW が入っているので除外する。
+/JSDOC/*.JAW
+/JSDOC.LZH

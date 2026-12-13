@@ -1,0 +1,451 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!マクロ名（錯視）
+!!見出し　（ミュラー-リヤーの錯視）
+!!ファイル名（ILLUSION.TXT）
+!!*******************************************************************
+!!
+!!			錯視
+!!						1993.02.16　TF
+!!						1993.03.17  TF
+!!
+!!ミュラー-リヤーの錯視図形を用い、錯視量を測定する。
+!!
+!!********************************************************************
+if IsMacroEdit()
+	massage "マクロ編集では実行できません"
+	stop
+end if
+
+!!***************************
+!! グローバル変数
+!!***************************
+$type = NIL		!!実行タイプ
+$o_sys_sv = NIL		!!システムの設定内容保存
+$o_dsp_sv = NIL		!!画面の設定内容保存
+$ya_x = 6		!!矢印の横幅
+$ya_y = 2		!!矢印の縦幅
+$dsp_y = NIL		!!主線の表示Ｙ座標
+$dsp_x_s = 1  		!!主線の開始Ｘ座標
+$dsp_x_e = NIL		!!主線の終了Ｘ座標
+$all_len = NIL		!!主線の長さ
+$l_len = NIL		!!左側の長さ
+$r_len = NIL		!!右側の長さ
+
+!!***************************
+!!メイン
+!!***************************
+ErrorBreakMode 0, 0, 0
+if 表示画面作成() = FALSE then
+	CALL 終了処理
+end if
+do
+	if タイプ選択() = FALSE then
+		CALL　終了処理
+	end if
+	if 初期図形作成() = FALSE then
+		call 終了処理
+	end if
+	if 調整() = FALSE then
+		call 終了処理
+	end if
+	CALL 結果表示
+	if Alert( "もう一度実行しますか？", 1) = 1 then
+		DeleteAll 
+	else
+		exit do
+	end if
+loop
+CALL 終了処理
+
+!!***************************
+!!タイプ選択
+!!***************************
+function タイプ選択
+	タイプ選択 = TRUE
+	%slt = SelectItem( {{"<-->>--<","A/ｱ"},{">--<<-->","B/ｲ"}, \\
+			    {"<-->--<<","C/ｳ"},{">--<-->>","D/ｴ"}},\\
+			   "A,Bは左右の境界を　C,Dは右の長さを調整" )
+	select case %slt
+		case 1			!!タイプ１
+			$type = 1
+		case 2			!!タイプ２
+			$type = 2
+		case 3			!!タイプ３
+			$type = 3
+		case 4			!!タイプ４
+			$type = 4
+		case else
+			タイプ選択 = FALSE
+	end select
+
+end function
+
+!!***************************
+!!表示画面作成
+!!***************************
+function 表示画面作成
+	表示画面作成 = TRUE
+
+	!!====================
+	!!一太郎起動
+	!!====================
+	DeleteAll(2)
+	if errorcode() <>0 then
+		NewDocument
+		$NewDoc = 1
+	end if
+	!!====================
+	!!オプション・システム
+	!!====================
+	%o_sys = GetOptionSystem
+	$o_sys_sv = %o_sys
+	%o_sys("カーソル移動") = 2	!!半角
+	OptionSystem %o_sys
+	!!====================
+	!!オプション・画面
+	!!====================
+	%o_dsp = GetOptionDisplay
+	$o_dsp_sv = %o_dsp
+	%o_dsp("桁ゲージ") = 0		!!非表示
+	%o_dsp("桁ゲージカーソル") = 0	!!非表示
+	%o_dsp("改行マーク") = 0	!!非表示
+	OptionDisplay %o_dsp
+!!	DisplayReturn 0			!!改行マーク非表示
+
+end function
+
+!!***************************
+!!初期図形作成
+!!***************************
+function 初期図形作成
+	初期図形作成 = TRUE
+
+	!!====================
+	!!錯視図形表示位置計算
+	!!====================
+	%height = CRTTextHeight
+	if %height = 20 then
+		$dsp_y = 6
+	else
+		$dsp_y = 8
+	end if
+	%width = CRTTextWidth
+	%page = GetPageLineLength()
+	%char = %page("一行文字数")
+	%width = Min(%width, %char)
+
+	if $type = 1 then			!!タイプ１
+		$dsp_x_s = 1
+		$dsp_x_e = %width - $ya_x
+		if Fp($dsp_x_e / 2) = 0 then		!!偶数
+			$dsp_x_e = $dsp_x_e - 1		!!奇数にする
+		end if
+		$all_len = $dsp_x_e - $dsp_x_s		!!必ず偶数
+		$l_len = Int(Rand * ($all_len - ($ya_x * 2))) + ($ya_x * 2)
+		$r_len = $all_len - $l_len
+	elseif $type = 2 then			!!タイプ２
+		$dsp_x_s = 1 + $ya_x
+		$dsp_x_e = %width
+		if Fp($dsp_x_s / 2) = 0 then		!!偶数
+			if Fp($dsp_x_e / 2) <> 0 then	!!奇数
+				$dsp_x_e = $dsp_x_e - 1	!!偶数にする
+			end if
+		else					!!奇数
+			if Fp($dsp_x_e / 2) = 0 then	!!偶数
+				$dsp_x_e = $dsp_x_e - 1	!!奇数にする
+			end if
+		end if
+		$all_len = $dsp_x_e - $dsp_x_s		!!必ず偶数
+		$l_len = Int(Rand * ($all_len - ($ya_x * 2)))
+		$r_len = $all_len - $l_len
+	elseif $type = 3 then			!!タイプ３
+		$dsp_x_s = 1
+		$dsp_x_e = %width - $ya_x
+		$l_len = Int(($dsp_x_e - $dsp_x_s) / 3)
+		$r_len = Int(Rand * $l_len * 2) + 1
+	elseif $type = 4 then			!!タイプ４
+		$dsp_x_s = 1 + $ya_x
+		$dsp_x_e = %width
+		$l_len = Int(($dsp_x_e - $dsp_x_s) / 3)
+		$r_len = Int(Rand * ($l_len * 2 - $ya_x)) + $ya_x
+	end if
+
+	!!====================
+	!!錯視図形表示出来るか
+	!!====================
+	if (($type = 1 or $type = 2) and ($all_len <= $ya_x * 2)) or \\
+	   (($type = 3 or $type = 4) and ($l_len <= $ya_x * 2)  ) then
+		Message "現在のウィンドウの大きさ、１行文字数では実行出来ません"
+		初期図形作成 = FALSE
+		exit function
+	end if
+
+	!!====================
+	!!錯視図形描画
+	!!====================
+	CALL 図形
+
+end function
+
+!!***********************************
+!!図形
+!!***********************************
+sub 図形
+	JumpStart
+	斜線モード 2,2
+	
+	!!====================
+	!!左端矢印
+	!!====================
+	下 $dsp_y
+	if $type = 1 or $type = 3 then		!!タイプ１、３
+		%ya = TRUE			!!左矢印
+	else					!!タイプ２、４
+		右 $ya_x
+		%ya = FALSE			!!右矢印
+	end if
+	CALL 矢印(TRUE,%ya)
+	!!====================
+	!!主線
+	!!====================
+	if $type = 3 or $type = 4 then
+		CALL 主線(TRUE,$l_len)		!!左の主線
+		CALL 主線(TRUE,$r_len)		!!右の主線
+	else
+		CALL 主線(TRUE,$all_len)		!!全体の主線
+	end if
+	!!====================
+	!!右端矢印
+	!!====================
+	if $type = 1 or $type = 3 then		!!タイプ１、３
+		%ya = TRUE			!!左矢印
+	else					!!タイプ２、４
+		%ya = FALSE			!!右矢印
+	end if
+	CALL 矢印(TRUE,%ya)
+	!!====================
+	!!境界矢印
+	!!====================
+	左 $r_len
+	if $type = 1 or $type = 3 then		!!タイプ１、３
+		%ya = FALSE			!!右矢印
+	else					!!タイプ２、４
+		%ya = TRUE			!!左矢印
+	end if
+	CALL 矢印(TRUE,%ya)
+	if $type = 3 or $type = 4 then
+		右 $r_len
+	end if
+
+	キャンセル
+	再表示 2
+end sub
+
+!!***********************************
+!!矢印を描画・消去
+!!  %flg    TRUE:描画／FALSE:消去
+!!  %type   TRUE:左矢印／FALSE:右矢印
+!!***********************************
+sub 矢印(%flg, %type)
+!!	斜線モード 2,2
+	if %flg = TRUE then		!!矢印描画
+		%mode = 1
+	else				!!矢印消去
+		%mode = 0
+	end if
+	!!====================
+	!!矢印上部
+	!!====================
+	斜線始点
+	上 $ya_y
+	if %type = TRUE then		!!左矢印
+		右 $ya_x
+	else				!!右矢印
+		左 $ya_x
+	end if
+	斜線終点
+	斜線 %mode,1,1,0,0
+	!!====================
+	!!矢印下部
+	!!====================
+	下 $ya_y * 2
+	斜線始点
+	上 $ya_y
+	if %type = TRUE then		!!左矢印
+		左 $ya_x
+	else				!!右矢印
+		右 $ya_x
+	end if
+	斜線終点
+	斜線 %mode,1,1,0,0
+
+!!	キャンセル
+!!	再表示 2
+end sub
+
+!!***********************************
+!!主線を描画・消去
+!!  %flg    TRUE:描画／FALSE:消去
+!!　%len　　描画の場合は右へ%len分
+!!          消去の場合は左へ%len分
+!!***********************************
+sub 主線(%flg, %len)
+!!	斜線モード 2,2
+	斜線始点
+	if %flg = TRUE then		!!矢印描画
+		%mode = 1
+                右 %len
+	else				!!矢印消去
+		%mode = 0
+                左 %len
+	end if
+	斜線終点
+	斜線 %mode,1,1,0,0
+
+!!	キャンセル
+!!	再表示 2
+end sub
+
+!!***********************************
+!!移動
+!!  %hoko  TRUE:左移動／FALSE:右移動
+!!　%keta  移動する桁数
+!!***********************************
+sub 移動(%hoko,%keta)
+	斜線モード 2,2
+	!!=================
+	!!ONOFFする矢印の形
+	!!=================
+	if $type = 1 or $type = 4 then		!!タイプ１、４
+		%ya = FALSE			!!右矢印
+	else					!!タイプ２、３
+		%ya = TRUE			!!左矢印
+	end if
+
+	!!=================
+	!!移動
+	!!=================
+	if $type = 1 or $type = 2 then		!!境界矢印移動
+		矢印(FALSE,%ya)			!!矢印消去
+                if %hoko = TRUE then		!!左移動
+                	左 %keta
+                	$l_len = $l_len - %keta
+	        	$r_len = $r_len + %keta
+	        else				!!右移動
+	        	右 %keta
+	        	$l_len = $l_len + %keta
+	        	$r_len = $r_len - %keta
+	        end if
+	        矢印(TRUE,%ya)			!!矢印描画
+	else                                    !!右端矢印移動
+		矢印(FALSE,%ya)			!!矢印消去
+		主線(FALSE,$r_len)              !!主線消去
+		if %hoko = TRUE then		!!左移動
+			$r_len = $r_len - %keta
+		else				!!右移動
+			$r_len = $r_len + %keta
+		end if
+		主線(TRUE,$r_len)               !!主線描画
+		矢印(TRUE,%ya)			!!矢印描画
+	end if
+	キャンセル
+	再表示 2
+
+end sub
+
+!!***********************************
+!!調整
+!!***********************************
+function 調整()
+	調整 = TRUE
+
+	do
+!!		再表示 2
+		if $type = 1 or $type = 2 then
+			%mes = "境界の矢印を動かし線分の長さを等しくして下さい(←:左移動,→:右移動,CR:同じ)"
+		else
+			%mes = "右端の矢印を動かし線分の長さを等しくして下さい(←:左移動,→:右移動,CR:同じ)"
+		end if
+		Guidance %mes
+		%key = GetKey(2)
+		Guidance
+		if %key = "{ENTER}" then	!!CR:移動不要
+			exit do
+		elseif %key = "{LEFT}" then	!!←:左移動
+			if (($type = 1) and ($l_len = $ya_x * 2)) or \\
+			   (($type = 2) and ($l_len = 0)　　　　) or \\
+			   (($type = 3) and ($r_len = 0)        ) or \\
+			   (($type = 4) and ($r_len = $ya_x * 2)) then
+				Message "これ以上左移動は出来ません"
+			else
+				CALL 移動(TRUE, 1)
+			end if
+		elseif %key = "{RIGHT}" then	!!→:右移動
+			if (($type = 1) and ($r_len = 0)         ) or \\
+			   (($type = 2) and ($r_len = $ya_x * 2) ) or \\
+			   (($type = 3) and ($r_len = $l_len * 2)) or \\
+			   (($type = 4) and ($r_len = $l_len * 2)) then
+				Message "これ以上右移動は出来ません"
+			else
+				CALL 移動(FALSE, 1)
+			end if
+		end if
+	loop
+!!	キャンセル
+	
+end function
+
+
+!!***************************
+!!結果表示
+!!***************************
+sub 結果表示
+
+	Message "左の線分の長さ=" & $l_len & ",  右の線分の長さ=" & $r_len & ", 錯視量=" & ($l_len - $r_len)
+
+end sub
+
+!!***************************
+!!終了処理
+!!***************************
+sub 終了処理
+	OptionSystem $o_sys_sv
+	OptionDisplay $o_dsp_sv
+	if $NewDoc = 1
+		Quit
+	else
+		warningmode 0
+		DeleteAll(2)
+		WarningMode 1
+	end if
+	STOP
+end sub
+

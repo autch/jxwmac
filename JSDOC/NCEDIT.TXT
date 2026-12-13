@@ -1,0 +1,1027 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!ファイル名（NCEDIT.TXT）
+!!マクロ名（名刺編集）
+!!見出し（名刺ﾚｲｱｳﾄの編集を行う）
+
+!!=================
+!! メインルーチン
+!!=================
+ErrorBreakMode 0,0,0
+$a = GetJWEnvironment()
+$b = GetWindowType()
+$c = GetScreenItem()
+$d = GetOptionSystem()
+if IsMacroEdit()
+	Message "マクロ編集では実行できません"
+	Stop
+end if
+DeleteAll()
+$newdocflag = 0
+%a = ErrorCode
+if %a <> 0 then
+	if %a = 201 then
+		Message "名刺編集マクロを中止します",0
+		stop
+	end if
+	NewDocument()
+	$newdocflag = 1
+end if
+if CRTTextHeight() < 25 then
+	JWEnvironment(2)
+end if
+CommandGuidance("名刺編集マクロ")
+call InitData
+do
+	if(ExecItem()="END")
+		exit do
+	end if
+loop
+Message "名刺編集マクロを終了します",0
+Guidance ""
+JWEnvironment($a)
+WindowType($b)
+ScreenItem($c)
+OptionSystem($d)
+if $newdocflag = 1 then
+	Message "終わり（何かキーを押してください）"
+	Quit
+end if
+end
+
+!!=========================
+!! グローバル変数の初期化
+!!-------------------------
+!! $data("会社名",X)
+!! $data("部署",X)
+!! $data("肩書き",X)
+!! $data("名前",X)
+!! $data("郵便番号",X)
+!! $data("会社所在地１",X)
+!! $data("会社所在地２",X)
+!! $data("電話番号",X)
+!! $data("FAX番号",X)
+!! $data("コメント",X)
+!!=========================
+sub InitData
+!! デフォルト値の設定
+	$data("会社名","ID")       = NIL
+	$data("部署","ID")         = NIL
+	$data("肩書き","ID")       = NIL
+	$data("名前","ID")         = NIL
+	$data("郵便番号","ID")     = NIL
+	$data("会社所在地１","ID") = NIL
+	$data("会社所在地２","ID") = NIL
+	$data("電話番号","ID")     = NIL
+	$data("FAX番号","ID")      = NIL
+	$data("コメント","ID")     = NIL
+	$data("会社名","桁位置")       = 1	!! 1;左寄せ
+	$data("部署","桁位置")         = 1	!! 2;中央
+	$data("肩書き","桁位置")       = 1	!! 3;右寄せ
+	$data("名前","桁位置")         = 2
+	$data("郵便番号","桁位置")     = 3
+	$data("会社所在地１","桁位置") = 3
+	$data("会社所在地２","桁位置") = 3
+	$data("電話番号","桁位置")     = 3
+	$data("FAX番号","桁位置")      = 3
+	$data("コメント","桁位置")     = 1
+	$data("会社名","行位置")       = 1	!! デフォルトは入力順
+	$data("部署","行位置")         = 2
+	$data("肩書き","行位置")       = 3
+	$data("名前","行位置")         = 4
+	$data("郵便番号","行位置")     = 5
+	$data("会社所在地１","行位置") = 5
+	$data("会社所在地２","行位置") = 6
+	$data("電話番号","行位置")     = 7
+	$data("FAX番号","行位置")      = 8
+	$data("コメント","行位置")     = 9
+	$data("会社名","font種類")       = 1	!! デフォルトは標準font
+	$data("部署","font種類")         = 1
+	$data("肩書き","font種類")       = 1
+	$data("名前","font種類")         = 1
+	$data("郵便番号","font種類")     = 1
+	$data("会社所在地１","font種類") = 1
+	$data("会社所在地２","font種類") = 1
+	$data("電話番号","font種類")     = 1
+	$data("FAX番号","font種類")      = 1
+	$data("コメント","font種類")     = 1
+	$data("会社名","fontサイズ")       = 10	!! デフォルトは適当と
+	$data("部署","fontサイズ")         = 10	!! 思われるサイズ
+	$data("肩書き","fontサイズ")       = 10
+	$data("名前","fontサイズ")         = 20
+	$data("郵便番号","fontサイズ")     = 8
+	$data("会社所在地１","fontサイズ") = 8
+	$data("会社所在地２","fontサイズ") = 8
+	$data("電話番号","fontサイズ")     = 6
+	$data("FAX番号","fontサイズ")      = 6
+	$data("コメント","fontサイズ")     = 10
+	$items = {"会社名","部署","肩書き","名前","郵便番号",\\
+	  "会社所在地１","会社所在地２","電話番号","FAX番号","コメント"}
+	$edit_flag = 0
+end sub
+
+!!=======================
+!! 各項目実行ルーチン
+!!=======================
+function ExecItem()
+	Guidance "メニューを選択して下さい"
+	CreateDialog      (%a)
+	LocationDialog    (%a,20,6,34,9)
+	CreateStaticString(%a,"D1",7,1,"*** 名刺編集マクロ ***")
+	CreateRadioButton (%a,"D2",5,3,{\\
+		{"   名刺情報入力・編集",   "A/ﾁ"},\\
+		{"   名刺情報ファイル読込", "B/ｺ"},\\
+		{"   名刺レイアウト編集",   "C/ｿ"},\\
+		{"   名刺情報ファイル保存", "D/ｼ"},\\
+		{"   名刺印刷",             "E/ｲ"},\\
+		{"   本マクロの説明",       "F/ﾊ"},\\
+		{"   終了",                 "G/ｷ"}},2,1)
+	%ret = DeleteAfterShowDialog(%a)
+	if(%ret = NIL)
+		ExecItem = "END"
+		exit function
+	end if
+	select	case	%ret("D2")
+		case	1
+			call InputInfo
+		case	2
+			call FromFile
+		case	3
+			call EditCard
+		case	4
+			call ToFile
+		case	5
+			call PrintCard
+		case	6
+			call Explanation
+		case 	else
+			ExecItem = "END"
+			!!終了
+			exit function
+	end select
+	ExecItem = "CONTINUE"
+end function
+
+!!---------------------
+!! 名刺情報の画面入力
+!!---------------------
+sub InputInfo
+!! (1) 基礎情報の入力
+	%Corp  = $data("会社名","ID")
+	%Sect  = $data("部署","ID")
+	%Rank  = $data("肩書き","ID")
+	%Name  = $data("名前","ID")
+	%Zip   = $data("郵便番号","ID")
+	%Adrs1 = $data("会社所在地１","ID")
+	%Adrs2 = $data("会社所在地２","ID")
+	%Tel   = $data("電話番号","ID")
+	%Fax   = $data("FAX番号","ID")
+	%Comnt = $data("コメント","ID")
+	%ret = InputBasic(%Corp,%Sect,%Rank,%Name,%Zip,%Adrs1,\\
+		%Adrs2,%Tel,%Fax,%Comnt)
+	if(%ret = NIL)
+		Message "名刺情報の入力を中止します"
+		exit sub
+	else
+		$data("会社名","ID")       = %ret("会社名")
+		$data("部署","ID")         = %ret("部署")
+		$data("肩書き","ID")       = %ret("肩書き")
+		$data("名前","ID")         = %ret("名前")
+		$data("郵便番号","ID")     = %ret("郵便番号")
+		$data("会社所在地１","ID") = %ret("会社所在地１")
+		$data("会社所在地２","ID") = %ret("会社所在地２")
+		$data("電話番号","ID")     = %ret("電話番号")
+		$data("FAX番号","ID")      = %ret("FAX番号")
+		$data("コメント","ID")      = %ret("コメント")
+	end if
+!! (2) 位置情報の入力
+	%CorpPosC  = $data("会社名","桁位置")
+	%SectPosC  = $data("部署","桁位置")
+	%RankPosC  = $data("肩書き","桁位置")
+	%NamePosC  = $data("名前","桁位置")
+	%ZipPosC   = $data("郵便番号","桁位置")
+	%Adrs1PosC = $data("会社所在地１","桁位置")
+	%Adrs2PosC = $data("会社所在地２","桁位置")
+	%TelPosC   = $data("電話番号","桁位置")
+	%FaxPosC   = $data("FAX番号","桁位置")
+	%ComntPosC = $data("コメント","桁位置")
+	%CorpPosL  = $data("会社名","行位置")
+	%SectPosL  = $data("部署","行位置")
+	%RankPosL  = $data("肩書き","行位置")
+	%NamePosL  = $data("名前","行位置")
+	%ZipPosL   = $data("郵便番号","行位置")
+	%Adrs1PosL = $data("会社所在地１","行位置")
+	%Adrs2PosL = $data("会社所在地２","行位置")
+	%TelPosL   = $data("電話番号","行位置")
+	%FaxPosL   = $data("FAX番号","行位置")
+	%ComntPosL = $data("コメント","行位置")
+	%ret = InputPosition(%CorpPosC,%SectPosC,%RankPosC,%NamePosC,\\
+	  %ZipPosC,%Adrs1PosC,%Adrs2PosC,%TelPosC,%FaxPosC,%ComntPosC,\\
+	  %CorpPosL,%SectPosL,%RankPosL,%NamePosL,%ZipPosL,%Adrs1PosL,\\
+	  %Adrs2PosL,%TelPosL,%FaxPosL,%ComntPosL)
+	if(%ret = NIL)
+		Message "名刺位置情報の設定を中止しました"
+		exit sub
+	else
+		$data("会社名","桁位置")    = %ret("会社名桁位置")
+		$data("部署","桁位置")      = %ret("部署桁位置")
+		$data("肩書き","桁位置")    = %ret("肩書き桁位置")
+		$data("名前","桁位置")      = %ret("名前桁位置")
+		$data("郵便番号","桁位置")  = %ret("郵便番号桁位置")
+		$data("会社所在地１","桁位置")=%ret("会社所在地１桁位置")
+		$data("会社所在地２","桁位置")=%ret("会社所在地２桁位置")
+		$data("電話番号","桁位置")  = %ret("電話番号桁位置")
+		$data("FAX番号","桁位置")   = %ret("FAX番号桁位置")
+		$data("コメント","桁位置")  = %ret("コメント桁位置")
+		$data("会社名","行位置")    = %ret("会社名行位置")
+		$data("部署","行位置")      = %ret("部署行位置")
+		$data("肩書き","行位置")    = %ret("肩書き行位置")
+		$data("名前","行位置")      = %ret("名前行位置")
+		$data("郵便番号","行位置")  = %ret("郵便番号行位置")
+		$data("会社所在地１","行位置")=%ret("会社所在地１行位置")
+		$data("会社所在地２","行位置")=%ret("会社所在地２行位置")
+		$data("電話番号","行位置")  = %ret("電話番号行位置")
+		$data("FAX番号","行位置")   = %ret("FAX番号行位置")
+		$data("コメント","行位置")  = %ret("コメント行位置")
+	end if
+!! (3) フォント種類の入力
+	%CorpFK  = $data("会社名","font種類")
+	%SectFK  = $data("部署","font種類")
+	%RankFK  = $data("肩書き","font種類")
+	%NameFK  = $data("名前","font種類")
+	%ZipFK   = $data("郵便番号","font種類")
+	%Adrs1FK = $data("会社所在地１","font種類")
+	%Adrs2FK = $data("会社所在地２","font種類")
+	%TelFK   = $data("電話番号","font種類")
+	%FaxFK   = $data("FAX番号","font種類")
+	%ComntFK = $data("コメント","font種類")
+	%ret = InputFonts1(%CorpFK,%SectFK,%RankFK,%NameFK,%ZipFK,\\
+		%Adrs1FK,%Adrs2FK,%TelFK,%FaxFK,%ComntFK)
+	if(%ret = NIL)
+		Message "文字種類の設定を中止しました"
+		exit sub
+	else
+		$data("会社名","font種類")    =%ret("会社名font種類")
+		$data("部署","font種類")      =%ret("部署font種類")
+		$data("肩書き","font種類")    =%ret("肩書きfont種類")
+		$data("名前","font種類")      =%ret("名前font種類")
+		$data("郵便番号","font種類")  =%ret("郵便番号font種類")
+		$data("会社所在地１","font種類")=%ret("会社所在地１font種類")
+		$data("会社所在地２","font種類")=%ret("会社所在地２font種類")
+		$data("電話番号","font種類")  =%ret("電話番号font種類")
+		$data("FAX番号","font種類")   =%ret("FAX番号font種類")
+		$data("コメント","font種類")  =%ret("コメントfont種類")
+	end if
+!! (4) フォントサイズの入力
+	%CorpFS = $data("会社名","fontサイズ")
+	%SectFS = $data("部署","fontサイズ")
+	%RankFS = $data("肩書き","fontサイズ")
+	%NameFS = $data("名前","fontサイズ")
+	%ZipFS  = $data("郵便番号","fontサイズ")
+	%Adrs1FS = $data("会社所在地１","fontサイズ")
+	%Adrs2FS = $data("会社所在地２","fontサイズ")
+	%TelFS  = $data("電話番号","fontサイズ")
+	%FaxFS  = $data("FAX番号","fontサイズ")
+	%ComntFS = $data("コメント","fontサイズ")
+	%ret = InputFonts2(%CorpFS,%SectFS,%RankFS,%NameFS,%ZipFS,\\
+		%Adrs1FS,%Adrs2FS,%TelFS,%FaxFS,%ComntFS)
+	if(%ret = NIL)
+		Message "文字サイズの設定を中止しました"
+		exit sub
+	else
+		$data("会社名","fontサイズ")  =%ret("会社名fontサイズ")
+		$data("部署","fontサイズ")    =%ret("部署fontサイズ")
+		$data("肩書き","fontサイズ")  =%ret("肩書きfontサイズ")
+		$data("名前","fontサイズ")    =%ret("名前fontサイズ")
+		$data("郵便番号","fontサイズ")=%ret("郵便番号fontサイズ")
+		$data("会社所在地１","fontサイズ")=\\
+			%ret("会社所在地１fontサイズ")
+		$data("会社所在地２","fontサイズ")=\\
+			%ret("会社所在地２fontサイズ")
+		$data("電話番号","fontサイズ")=%ret("電話番号fontサイズ")
+		$data("FAX番号","fontサイズ") =%ret("FAX番号fontサイズ")
+		$data("コメント","fontサイズ")=%ret("コメントfontサイズ")
+	end if
+end sub
+
+!!-------------------
+!! 基本データの入力
+!!-------------------
+function InputBasic(%Corp,%Sect,%Rank,%Name,%Zip,%Adrs1,%Adrs2,\\
+		%Tel,%Fax,%Comnt)
+	Guidance("名刺データを入力して下さい")
+	CreateDialog(%a)
+	LocationDialog(%a,18,3,50,14)
+	CreateStaticString(%a,"タイトル",15,1,"<< 名刺情報入力画面 >>")
+	CreateTextField(%a,"会社名",      16,3,28,40,%Corp)
+	CreateTextField(%a,"部署",        16,4,28,,%Sect)
+	CreateTextField(%a,"肩書き",      16,5,20,,%Rank)
+	CreateTextField(%a,"名前",        16,6,20,,%Name)
+	CreateTextField(%a,"郵便番号",    16,7,6,,%Zip,2)
+	CreateTextField(%a,"会社所在地１",16,8,28,40,%Adrs1)
+	CreateTextField(%a,"会社所在地２",16,9,28,40,%Adrs2)
+	CreateTextField(%a,"電話番号",    16,10,12,,%Tel,2)
+	CreateTextField(%a,"FAX番号",     16,11,12,,%Fax,2)
+	CreateTextField(%a,"コメント",    16,12,20,,%Comnt)
+	SetControlTitle(%a,"会社名",      1,3,"会社名")
+	SetControlTitle(%a,"部署",        1,4,"部  署")
+	SetControlTitle(%a,"肩書き",      1,5,"肩書き")
+	SetControlTitle(%a,"名前",        1,6,"名  前")
+	SetControlTitle(%a,"郵便番号",    1,7,"郵便番号")
+	SetControlTitle(%a,"会社所在地１",1,8,"会社所在地１")
+	SetControlTitle(%a,"会社所在地２",1,9,"会社所在地２")
+	SetControlTitle(%a,"電話番号",    1,10,"電話番号")
+	SetControlTitle(%a,"FAX番号",     1,11,"FAX番号")
+	SetControlTitle(%a,"コメント",    1,12,"コメント")
+	CreateStaticString(%a,"str1",1,13,\\
+		"※会社所在地２は、番地、ビル名などの入力に利用して")
+	CreateStaticString(%a,"str2",1,14,"　下さい")
+	InputBasic = DeleteAfterShowDialog(%a)
+	Guidance ""
+end function
+
+!!-----------
+!! 位置入力
+!!-----------
+function InputPosition(%CorpPosC,%SectPosC,%RankPosC,%NamePosC,\\
+		%ZipPosC,%Adrs1PosC,%Adrs2PosC,%TelPosC,%FaxPosC,\\
+		%ComntPosC,%CorpPosL,%SectPosL,%RankPosL,%NamePosL,\\
+		%ZipPosL,%Adrs1PosL,%Adrs2PosL,%TelPosL,%FaxPosL,\\
+		%ComntPosL)
+	Guidance("各項目について「？行目の左寄り」のように、位置を設定します")
+	CreateDialog(%a)
+	LocationDialog(%a,10,4,64,13)
+	CreateStaticString(%a,"タイトル",20,1,\\
+		"<< 各項目の位置設定画面 >>")
+	%pos_rb = 27
+	%pos_num = 45
+	%pos_ttl = 5
+	CreateRadioButton(%a,"会社名桁位置",%pos_rb,3,\\
+		{{"左","L/ﾘ"},{"中","M/ﾓ"},{"右","R/ｽ"}},1,%CorpPosC)
+	CreateNumericField(%a,"会社名行位置",%pos_num,\\
+		3,3,1,12,%CorpPosL)
+	CreateRadioButton(%a,"部署桁位置",%pos_rb,4,\\
+		{{"左","L/ﾘ"},{"中","M/ﾓ"},{"右","R/ｽ"}},1,%SectPosC)
+	CreateNumericField(%a,"部署行位置",%pos_num,\\
+		4,3,1,12,%SectPosL)
+	CreateRadioButton(%a,"肩書き桁位置",%pos_rb,5,\\
+		{{"左","L/ﾘ"},{"中","M/ﾓ"},{"右","R/ｽ"}},1,%RankPosC)
+	CreateNumericField(%a,"肩書き行位置",%pos_num,\\
+		5,3,1,12,%RankPosL)
+	CreateRadioButton(%a,"名前桁位置",%pos_rb,6,\\
+		{{"左","L/ﾘ"},{"中","M/ﾓ"},{"右","R/ｽ"}},1,%NamePosC)
+	CreateNumericField(%a,"名前行位置",%pos_num,\\
+		6,3,1,12,%NamePosL)
+	CreateRadioButton(%a,"郵便番号桁位置",%pos_rb,7,\\
+		{{"左","L/ﾘ"},{"中","M/ﾓ"},{"右","R/ｽ"}},1,%ZipPosC)
+	CreateNumericField(%a,"郵便番号行位置",%pos_num,\\
+		7,3,1,12,%ZipPosL)
+	CreateRadioButton(%a,"会社所在地１桁位置",%pos_rb,8,\\
+		{{"左","L/ﾘ"},{"中","M/ﾓ"},{"右","R/ｽ"}},1,%Adrs1PosC)
+	CreateNumericField(%a,"会社所在地１行位置",%pos_num,\\
+		8,3,1,12,%Adrs1PosL)
+	CreateRadioButton(%a,"会社所在地２桁位置",%pos_rb,9,\\
+		{{"左","L/ﾘ"},{"中","M/ﾓ"},{"右","R/ｽ"}},1,%Adrs2PosC)
+	CreateNumericField(%a,"会社所在地２行位置",%pos_num,\\
+		9,3,1,12,%Adrs2PosL)
+	CreateRadioButton(%a,"電話番号桁位置",%pos_rb,10,\\
+		{{"左","L/ﾘ"},{"中","M/ﾓ"},{"右","R/ｽ"}},1,%TelPosC)
+	CreateNumericField(%a,"電話番号行位置",%pos_num,\\
+		10,3,1,12,%TelPosL)
+	CreateRadioButton(%a,"FAX番号桁位置",%pos_rb,11,\\
+		{{"左","L/ﾘ"},{"中","M/ﾓ"},{"右","R/ｽ"}},1,%FaxPosC)
+	CreateNumericField(%a,"FAX番号行位置",%pos_num,\\
+		11,3,1,12,%FaxPosL)
+	CreateRadioButton(%a,"コメント桁位置",%pos_rb,12,\\
+		{{"左","L/ﾘ"},{"中","M/ﾓ"},{"右","R/ｽ"}},1,%ComntPosC)
+	CreateNumericField(%a,"コメント行位置",%pos_num,\\
+		12,3,1,12,%ComntPosL)
+	SetControlTitle(%a,"会社名桁位置",    %pos_ttl,3,"会社名位置")
+	SetControlTitle(%a,"部署桁位置",      %pos_ttl,4,"部署位置")
+	SetControlTitle(%a,"肩書き桁位置",    %pos_ttl,5,"肩書き位置")
+	SetControlTitle(%a,"名前桁位置",      %pos_ttl,6,"名前位置")
+	SetControlTitle(%a,"郵便番号桁位置",  %pos_ttl,7,"郵便番号位置")
+	SetControlTitle(%a,"会社所在地１桁位置",%pos_ttl,8,"所在地１位置")
+	SetControlTitle(%a,"会社所在地２桁位置",%pos_ttl,9,"所在地２位置")
+	SetControlTitle(%a,"電話番号桁位置",  %pos_ttl,10,"電話番号位置")
+	SetControlTitle(%a,"FAX番号桁位置",   %pos_ttl,11,"FAX番号位置")
+	SetControlTitle(%a,"コメント桁位置",  %pos_ttl,12,"コメント位置")
+	SetControlTitle(%a,"会社名行位置",    %pos_ttl,3,"会社名位置")
+	SetControlTitle(%a,"部署行位置",      %pos_ttl,4,"部署位置")
+	SetControlTitle(%a,"肩書き行位置",    %pos_ttl,5,"肩書き位置")
+	SetControlTitle(%a,"名前行位置",      %pos_ttl,6,"名前位置")
+	SetControlTitle(%a,"郵便番号行位置",  %pos_ttl,7,"郵便番号位置")
+	SetControlTitle(%a,"会社所在地１行位置",%pos_ttl,8,"所在地１位置")
+	SetControlTitle(%a,"会社所在地２行位置",%pos_ttl,9,"所在地２位置")
+	SetControlTitle(%a,"電話番号行位置",  %pos_ttl,10,"電話番号位置")
+	SetControlTitle(%a,"FAX番号行位置",   %pos_ttl,11,"FAX番号位置")
+	SetControlTitle(%a,"コメント行位置",  %pos_ttl,12,"コメント位置")
+	CreateStaticString(%a,"注意",%pos_ttl,13,\\
+		"※右端のフィールドには、各項目の行位置を設定します")
+	InputPosition = DeleteAfterShowDialog(%a)
+	Guidance ""
+end function
+
+!!-------------------
+!! フォント情報入力
+!!-------------------
+function InputFonts1(%CorpFK,%SectFK,%RankFK,%NameFK,%ZipFK,\\
+		%Adrs1FK,%Adrs2FK,%TelFK,%FaxFK,%ComntFK)
+	Guidance "文字の種類を設定して下さい"
+	CreateDialog(%a)
+	LocationDialog(%a,5,4,72,13)
+	CreateStaticString(%a,"タイトル",20,1,\\
+		"<< 各項目の文字種類設定画面 >>")
+	%pos_rb  = 20
+	%pos_ttl =  1
+	CreateRadioButton(%a,"会社名font種類",%pos_rb,3,\\
+	    {{"標準","A/ﾁ"},{"ｼｽﾃﾑ明朝","B/ｺ"},{"ｼｽﾃﾑｺﾞｼｯｸ","C/ｿ"},\\
+	     {"JS明朝","D/ｼ"},{"JSｺﾞｼｯｸ","E/ｲ"}},1,%CorpFK)
+	CreateRadioButton(%a,"部署font種類",%pos_rb,4,\\
+	    {{"標準","A/ﾁ"},{"ｼｽﾃﾑ明朝","B/ｺ"},{"ｼｽﾃﾑｺﾞｼｯｸ","C/ｿ"},\\
+	     {"JS明朝","D/ｼ"},{"JSｺﾞｼｯｸ","E/ｲ"}},1,%SectFK)
+	CreateRadioButton(%a,"肩書きfont種類",%pos_rb,5,\\
+	    {{"標準","A/ﾁ"},{"ｼｽﾃﾑ明朝","B/ｺ"},{"ｼｽﾃﾑｺﾞｼｯｸ","C/ｿ"},\\
+	     {"JS明朝","D/ｼ"},{"JSｺﾞｼｯｸ","E/ｲ"}},1,%RankFK)
+	CreateRadioButton(%a,"名前font種類",%pos_rb,6,\\
+	    {{"標準","A/ﾁ"},{"ｼｽﾃﾑ明朝","B/ｺ"},{"ｼｽﾃﾑｺﾞｼｯｸ","C/ｿ"},\\
+	     {"JS明朝","D/ｼ"},{"JSｺﾞｼｯｸ","E/ｲ"}},1,%NameFK)
+	CreateRadioButton(%a,"郵便番号font種類",%pos_rb,7,\\
+	    {{"標準","A/ﾁ"},{"ｼｽﾃﾑ明朝","B/ｺ"},{"ｼｽﾃﾑｺﾞｼｯｸ","C/ｿ"},\\
+	     {"JS明朝","D/ｼ"},{"JSｺﾞｼｯｸ","E/ｲ"}},1,%ZipFK)
+	CreateRadioButton(%a,"会社所在地１font種類",%pos_rb,8,\\
+	    {{"標準","A/ﾁ"},{"ｼｽﾃﾑ明朝","B/ｺ"},{"ｼｽﾃﾑｺﾞｼｯｸ","C/ｿ"},\\
+	     {"JS明朝","D/ｼ"},{"JSｺﾞｼｯｸ","E/ｲ"}},1,%Adrs1FK)
+	CreateRadioButton(%a,"会社所在地２font種類",%pos_rb,9,\\
+	    {{"標準","A/ﾁ"},{"ｼｽﾃﾑ明朝","B/ｺ"},{"ｼｽﾃﾑｺﾞｼｯｸ","C/ｿ"},\\
+	     {"JS明朝","D/ｼ"},{"JSｺﾞｼｯｸ","E/ｲ"}},1,%Adrs2FK)
+	CreateRadioButton(%a,"電話番号font種類",  %pos_rb,10,\\
+	    {{"標準","A/ﾁ"},{"ｼｽﾃﾑ明朝","B/ｺ"},{"ｼｽﾃﾑｺﾞｼｯｸ","C/ｿ"},\\
+	     {"JS明朝","D/ｼ"},{"JSｺﾞｼｯｸ","E/ｲ"}},1,%TelFK)
+	CreateRadioButton(%a,"FAX番号font種類",%pos_rb,11,\\
+	    {{"標準","A/ﾁ"},{"ｼｽﾃﾑ明朝","B/ｺ"},{"ｼｽﾃﾑｺﾞｼｯｸ","C/ｿ"},\\
+	     {"JS明朝","D/ｼ"},{"JSｺﾞｼｯｸ","E/ｲ"}},1,%FaxFK)
+	CreateRadioButton(%a,"コメントfont種類",%pos_rb,12,\\
+	    {{"標準","A/ﾁ"},{"ｼｽﾃﾑ明朝","B/ｺ"},{"ｼｽﾃﾑｺﾞｼｯｸ","C/ｿ"},\\
+	     {"JS明朝","D/ｼ"},{"JSｺﾞｼｯｸ","E/ｲ"}},1,%ComntFK)
+	SetControlTitle(%a,"会社名font種類",    %pos_ttl,3,\\
+		"会社名ﾌｫﾝﾄ種類")
+	SetControlTitle(%a,"部署font種類",    %pos_ttl,4,\\
+		"部署ﾌｫﾝﾄ種類")
+	SetControlTitle(%a,"肩書きfont種類",    %pos_ttl,5,\\
+		"肩書きﾌｫﾝﾄ種類")
+	SetControlTitle(%a,"名前font種類",      %pos_ttl,6,\\
+		"名前ﾌｫﾝﾄ種類")
+	SetControlTitle(%a,"郵便番号font種類",  %pos_ttl,7,\\
+		"郵便番号ﾌｫﾝﾄ種類")
+	SetControlTitle(%a,"会社所在地１font種類",%pos_ttl,8,\\
+		"所在地１ﾌｫﾝﾄ種類")
+	SetControlTitle(%a,"会社所在地２font種類",%pos_ttl,9,\\
+		"所在地２ﾌｫﾝﾄ種類")
+	SetControlTitle(%a,"電話番号font種類",  %pos_ttl,10,\\
+		"電話番号ﾌｫﾝﾄ種類")
+	SetControlTitle(%a,"FAX番号font種類",   %pos_ttl,11,\\
+		"FAX番号ﾌｫﾝﾄ種類")
+	SetControlTitle(%a,"コメントfont種類",   %pos_ttl,12,\\
+		"コメントﾌｫﾝﾄ種類")
+	InputFonts1 = DeleteAfterShowDialog(%a)
+	Guidance ""
+end function
+
+!!-----------------------
+!! フォントサイズの入力
+!!-----------------------
+function InputFonts2(%CorpFS,%SectFS,%RankFS,%NameFS,%ZipFS,\\
+		%Adrs1FS,%Adrs2FS,%TelFS,%FaxFS,%ComntFS)
+	Guidance "文字の大きさを設定して下さい(単位：ﾎﾟｲﾝﾄ)"
+	CreateDialog(%a)
+	LocationDialog(%a,15,4,55,13)
+	CreateStaticString(%a,"タイトル",15,1,\\
+		"<< 各項目の文字サイズ設定画面 >>")
+	%pos_num  = 35
+	%pos_ttl  =  5
+	%font_min =  5
+	%font_max = 21
+	CreateNumericField(%a,"会社名fontサイズ",\\
+		%pos_num,3,3,%font_min,%font_max,%CorpFS)
+	CreateNumericField(%a,"部署fontサイズ",\\
+		%pos_num,4,3,%font_min,%font_max,%SectFS)
+	CreateNumericField(%a,"肩書きfontサイズ",\\
+		%pos_num,5,3,%font_min,%font_max,%RankFS)
+	CreateNumericField(%a,"名前fontサイズ",\\
+		%pos_num,6,3,%font_min,%font_max,%NameFS)
+	CreateNumericField(%a,"郵便番号fontサイズ",\\
+		%pos_num,7,3,%font_min,%font_max,%ZipFS)
+	CreateNumericField(%a,"会社所在地１fontサイズ",\\
+		%pos_num,8,3,%font_min,%font_max,%Adrs1FS)
+	CreateNumericField(%a,"会社所在地２fontサイズ",\\
+		%pos_num,9,3,%font_min,%font_max,%Adrs2FS)
+	CreateNumericField(%a,"電話番号fontサイズ",\\
+		%pos_num,10,3,%font_min,%font_max,%TelFS)
+	CreateNumericField(%a,"FAX番号fontサイズ",\\
+		%pos_num,11,3,%font_min,%font_max,%FaxFS)
+	CreateNumericField(%a,"コメントfontサイズ",\\
+		%pos_num,12,3,%font_min,%font_max,%ComntFS)
+	SetControlTitle(%a,"会社名fontサイズ",    %pos_ttl,3,\\
+		"会社名文字サイズ")
+	SetControlTitle(%a,"部署fontサイズ",      %pos_ttl,4,\\
+		"部署文字サイズ")
+	SetControlTitle(%a,"肩書きfontサイズ",    %pos_ttl,5,\\
+		"肩書き文字サイズ")
+	SetControlTitle(%a,"名前fontサイズ",      %pos_ttl,6,\\
+		"名前文字サイズ")
+	SetControlTitle(%a,"郵便番号fontサイズ",  %pos_ttl,7,\\
+		"郵便番号文字サイズ")
+	SetControlTitle(%a,"会社所在地１fontサイズ",%pos_ttl,8,\\
+		"所在地１文字サイズ")
+	SetControlTitle(%a,"会社所在地２fontサイズ",%pos_ttl,9,\\
+		"所在地２文字サイズ")
+	SetControlTitle(%a,"電話番号fontサイズ",  %pos_ttl,10,\\
+		"電話番号文字サイズ")
+	SetControlTitle(%a,"FAX番号fontサイズ",   %pos_ttl,11,\\
+		"FAX番号文字サイズ")
+	SetControlTitle(%a,"コメントfontサイズ",   %pos_ttl,12,\\
+		"コメント文字サイズ")
+	InputFonts2 = DeleteAfterShowDialog(%a)
+	Guidance ""
+end function
+
+!!-------------------------
+!! 名刺情報のファイル入力
+!!-------------------------
+sub FromFile
+	Message "名刺編集ファイルを入力して下さい",0
+	call ShowFromFile
+	Guidance "名刺編集ファイルの読み込み"
+	LoadDocument?
+	%file = GetDocumentName
+	%dat_file = LEFT(%file,LEN(%file)-3) & "DAT"
+	Open 1,%dat_file
+	if Missing(1) then
+		Message "名刺編集データファイルがありません",0
+		exit sub
+	end if
+	foreach %i in $items
+		Input(1,$data(%i,"ID"),$data(%i,"桁位置"),\\
+			$data(%i,"行位置"),$data(%i,"font種類"),\\
+			$data(%i,"fontサイズ"))
+		if Missing(1) then
+			Message "名刺編集データではありません"
+			Exit foreach
+		end if
+	next
+	Close(1)
+	$edit_flag = 1
+end sub
+
+sub ShowFromFile
+	Guidance "ﾘﾀｰﾝｷｰまたはESCを押して下さい"
+	CreateDialog      (%a)
+	LocationDialog    (%a,10,4,60,10)
+	CreateStaticString(%a,"D1",17,1,"*** 名刺編集ファイルの説明 ***")
+	CreateStaticString(%a,"D2",3,3,\\
+	    "●名刺編集ファイルは、本マクロの「名刺情報ファイル保存」")
+	CreateStaticString(%a,"D3",3,4,\\
+	    "　で保存した形式のファイルです。")
+	CreateStaticString(%a,"D4",3,5,\\
+	    "●名刺編集ファイルとして、次の２つのファイルが必要です。")
+	CreateStaticString(%a,"D5",3,6,\\
+	    "　1)名刺イメージファイル：*.jaw")
+	CreateStaticString(%a,"D6",3,7,\\
+	    "　2)名刺情報ファイル　　：*.dat")
+	CreateStaticString(%a,"D7",3,8,\\
+	    "　!)「*」の部分は同一名称である必要があります")
+	CreateStaticString(%a,"D8",3,9,\\
+	    "●上記以外のファイルを使用した場合の動作は保証されません")
+	%ret = DeleteAfterShowDialog(%a)
+	if(%ret=NIL)then
+		exit sub
+	end if
+end sub
+
+!!---------------------
+!! 名刺レイアウト編集
+!!---------------------
+sub EditCard
+!! レイアウト編集前処理
+	%str = ""
+	foreach %i in $items
+		%str = %str & $data(%i,"ID")
+	next
+	if(%str = "") then
+		Message "名刺データが入力されていません",0
+		exit sub
+	end if
+	DeleteAll()
+	%a = ErrorCode
+	if %a <> 0 then
+		exit sub
+	end if
+	Message %ret
+	Guidance "名刺レイアウト編集中"
+	%Height = 1
+	foreach %i in $items
+	    if($data(%i,"ID")<>NIL)and($data(%i,"行位置")>%Height) then
+		    %Height = $data(%i,"行位置")
+	    end if
+	next
+	イメージ編集 1
+	倍率 3
+	印刷文字送り 2.0,6.0
+	call DrawRect(%Height)
+!! 名刺レイアウトの編成
+	displaymode 1
+	for %i=1 to %Height
+		行 %i+1
+		列 3
+		$len = 0
+		foreach %j in $items
+		    if($data(%j,"行位置") = %i) then
+			call ArrangeString(%j)
+		    end if
+		next
+		foreach %j in $items
+		    if($data(%j,"行位置") = %i) then
+			call ArrangeColumn(%j)
+			exit foreach
+		    end if
+		next
+	next
+!! 登録情報を出力する
+	call OutputInfo
+	文書頭
+	$edit_flag = 1			!! 少なくとも１回は編集した
+	Guidance ""
+end sub
+
+!!---------------
+!! 罫線枠を描く
+!!---------------
+sub DrawRect(%Height)
+	文書頭
+	罫線ﾓｰﾄﾞ
+	行頭
+	罫線始点
+	行 %Height+2
+	列 45
+	罫線終点
+	罫線 1,1,2
+	キャンセル
+	文書頭
+	下
+	右
+end sub
+
+!!-----------------------
+!! 文字列単位に編集する
+!!-----------------------
+sub ArrangeString(%item)
+	if($data(%item,"ID") = NIL) then
+		exit sub
+	end if
+	if(40<$len) then
+		exit sub
+	end if
+	select case %item
+	    case "郵便番号"
+	        %str = "〒" & $data(%item,"ID") & " "
+	        $len = $len + LENC(%str)
+	    case "電話番号"
+	        %str = "TEL " & $data(%item,"ID") & " "
+	        $len = $len + LENC(%str)
+	    case "FAX番号"
+	        %str = "FAX " & $data(%item,"ID") & " "
+	        $len = $len + LENC(%str)
+	    case else
+	        %str = $data(%item,"ID") & " "
+	        $len = $len + LENC(%str)
+	end select
+	if($len =< 40) then
+		Insert %str
+	else
+		%cut = LENC(%str) - ($len - 40)
+		%str = LEFTC(%str,%cut)
+		Insert %str
+	end if
+!! 文字サイズの編集
+	範囲モード 1
+	%now_col = GetColumn
+	column(%now_col-LENC(%str))
+	範囲始点
+	column(%now_col)
+	範囲終点
+	文字サイズ(6,$data(%item,"fontサイズ"))
+!! 書体の編集
+	範囲モード 1
+	%now_col = GetColumn
+	column(%now_col-LENC(%str))
+	範囲始点
+	column(%now_col)
+	範囲終点
+	select	case $data(%item,"font種類")
+		case 1				!! 標準
+			ﾌｫﾝﾄ(.和文ﾌｫﾝﾄ=0,.かなﾌｫﾝﾄ=3,.欧文ﾌｫﾝﾄ=3,\\
+			     .数字ﾌｫﾝﾄ=3)
+		case 2				!! システム明朝
+			ﾌｫﾝﾄ(.和文ﾌｫﾝﾄ=8,.かなﾌｫﾝﾄ=3,.欧文ﾌｫﾝﾄ=3,\\
+			     .数字ﾌｫﾝﾄ=3)
+		case 3				!! システムゴシック
+			ﾌｫﾝﾄ(.和文ﾌｫﾝﾄ=16,.かなﾌｫﾝﾄ=3,.欧文ﾌｫﾝﾄ=3,\\
+			     .数字ﾌｫﾝﾄ=3)
+		case 4				!! JS明朝
+			ﾌｫﾝﾄ(.和文ﾌｫﾝﾄ=168,.かなﾌｫﾝﾄ=3,.欧文ﾌｫﾝﾄ=3,\\
+			     .数字ﾌｫﾝﾄ=3)
+		case 5				!! JSゴシック
+			ﾌｫﾝﾄ(.和文ﾌｫﾝﾄ=176,.かなﾌｫﾝﾄ=3,.欧文ﾌｫﾝﾄ=3,\\
+			     .数字ﾌｫﾝﾄ=3)
+	end select
+end sub
+
+!! 文字位置の編集
+sub ArrangeColumn(%item)
+	範囲モード 2
+	範囲始点
+	範囲終点
+	select	case $data(%item,"桁位置")
+		case 1
+			左寄せ
+		case 2
+			ｾﾝﾀﾘﾝｸﾞ
+		case 3
+			右寄せ
+	end select
+end sub
+
+!!-----------------
+!! 登録情報の出力
+!!-----------------
+sub OutputInfo
+	文書末
+	下
+	Insert "*** 以下は、上記名刺の登録情報です ***",1
+	foreach %i in $items
+		Insert %i & "："
+		if($data(%i,"ID")=NIL) then
+		    下
+		    行頭
+		else
+		    Insert $data(%i,"ID") & ","
+		    select	case	$data(%i,"桁位置")
+			case	1
+				Insert "左寄せ" & ","
+			case	2
+				Insert "中央" & ","
+			case	3
+				Insert "右寄せ" & ","
+		    end select
+		    Insert $data(%i,"行位置") & "行目,"
+		    select	case	$data(%i,"font種類")
+		  	case	1
+				Insert "標準" & ","
+			case	2
+				Insert "ｼｽﾃﾑ明朝" & ","
+			case	3
+				Insert "ｼｽﾃﾑｺﾞｼｯｸ" & ","
+			case	4
+				Insert "JS明朝" & ","
+			case	5
+				Insert "JSｺﾞｼｯｸ" & ","
+		    end select
+		    Insert "文字ﾎﾟｲﾝﾄ->" & $data(%i,"fontサイズ"),1
+		end if
+	next
+end sub
+
+!!-------------------------
+!! 名刺情報のファイル出力
+!!-------------------------
+sub ToFile
+	if($edit_flag = 0)
+		Message "編集後に保存を行って下さい"
+		exit sub
+	end if
+	Guidance "名刺情報のファイル出力"
+	Message "保存ファイル名を入力して下さい",0
+	%dir = GetCurrentDirectory(0)
+	SaveDocument? %dir&"NAMECARD.JAW","名刺編集ファイル"
+	%file = GetDocumentName
+	%dat_file = LEFT(%file,LEN(%file)-3) & "DAT"
+	Create(1,%dat_file,"NEWOLD")
+	if Missing(1) then
+		Message "名刺編集データファイルを作成できません",0
+		exit sub
+	end if
+	foreach %i in $items
+		Print(1,$data(%i,"ID"),$data(%i,"桁位置"),\\
+			$data(%i,"行位置"),$data(%i,"font種類"),\\
+			$data(%i,"fontサイズ"))
+		if Missing(1) then
+		    Messsage "名刺編集データファイルを作成できません"
+		    Exit foreach
+		end if
+	next
+	Close(1)
+	Guidance ""
+end sub
+
+!!-----------
+!! 名刺印刷
+!!-----------
+sub PrintCard
+	%Ans = Alert("印刷してもよいですか？")
+	if(%Ans = 1) then
+		印刷
+	else
+		Message "印刷しません",0
+	end if
+end sub
+
+!! 本マクロの説明
+sub Explanation 
+	Guidance "名刺のサンプルを表示することができます"
+	CreateDialog      (%a)
+	LocationDialog    (%a,10,4,60,17)
+	CreateStaticString(%a,"D1",17,1,"*** 本マクロの概要説明 ***")
+	CreateStaticString(%a,"D2",3,2,\\
+	    "－本マクロは、名刺の版下作成作業を支援するマクロです－")
+	CreateStaticString(%a,"D4",4,4,"<<特徴>>")
+	CreateStaticString(%a,"D5",3,5,\\
+	    "●最大９項目の入力データを設定できます。")
+	CreateStaticString(%a,"D6",3,6,\\
+	    "●各項目に対して文字位置、文字サイズ、フォント種類などの")
+	CreateStaticString(%a,"D7",3,7,\\
+	    "　レイアウト情報を設定することができます。")
+	CreateStaticString(%a,"D8",3,8,\\
+	    "●名刺のイメージを参照しながら、何度でも編集作業を繰り返")
+	CreateStaticString(%a,"D9",3,9,\\
+	    "　すことができます。")
+	CreateStaticString(%a,"D10",4,11,"<<留意事項>>")
+	CreateStaticString(%a,"D11",3,12,\\
+	    "◎入力文字数、行数などに制限があります。")
+	CreateStaticString(%a,"D12",3,13,\\
+	    "◎複数の項目を同一行に指定することは可能ですが、この場合")
+	CreateStaticString(%a,"D13",3,14,\\
+	    "　一行の制限を越えた部分はカットされます。")
+	CreateStaticString(%a,"D14",3,15,\\
+	    "◎編集行数は、登録データによって可変です")
+	CreateStaticString(%a,"D15",3,16,\\
+	    "◎一行の文字数によっては指定の修飾が不可の場合があります")
+	CreateRadioButton (%a,"D16",10,17,{\\
+		{"サンプル表示する",   "A/ﾁ"},\\
+		{"サンプル表示しない", "B/ｺ"}},1,2)
+	%ret = DeleteAfterShowDialog(%a)
+	if(%ret=NIL)then
+		exit sub
+	end if
+	if(%ret("D16") = 1) then
+		call sample
+	end if
+	Guidance ""
+end sub
+
+sub sample
+!! 現在データの退避
+	%data1  = $data("会社名","ID")
+	%data2  = $data("部署","ID")
+	%data3  = $data("肩書き","ID")
+	%data4  = $data("名前","ID")
+	%data5  = $data("郵便番号","ID")
+	%data6  = $data("会社所在地１","ID")
+	%data7  = $data("会社所在地２","ID")
+	%data8  = $data("電話番号","ID")
+	%data9  = $data("FAX番号","ID")
+	%data10 = $data("コメント","ID")
+	%data11 = $data("会社名","桁位置")
+	%data12 = $data("部署","桁位置")
+	%data13 = $data("肩書き","桁位置")
+	%data14 = $data("名前","桁位置")
+	%data15 = $data("郵便番号","桁位置")
+	%data16 = $data("会社所在地１","桁位置")
+	%data17 = $data("会社所在地２","桁位置")
+	%data18 = $data("電話番号","桁位置")
+	%data19 = $data("FAX番号","桁位置")
+	%data20 = $data("コメント","桁位置")
+	%data21 = $data("会社名","行位置")
+	%data22 = $data("部署","行位置")
+	%data23 = $data("肩書き","行位置")
+	%data24 = $data("名前","行位置")
+	%data25 = $data("郵便番号","行位置")
+	%data26 = $data("会社所在地１","行位置")
+	%data27 = $data("会社所在地２","行位置")
+	%data28 = $data("電話番号","行位置")
+	%data29 = $data("FAX番号","行位置")
+	%data30 = $data("コメント","行位置")
+	%data31 = $data("会社名","font種類")
+	%data32 = $data("部署","font種類")
+	%data33 = $data("肩書き","font種類")
+	%data34 = $data("名前","font種類")
+	%data35 = $data("郵便番号","font種類")
+	%data36 = $data("会社所在地１","font種類")
+	%data37 = $data("会社所在地２","font種類")
+	%data38 = $data("電話番号","font種類")
+	%data39 = $data("FAX番号","font種類")
+	%data40 = $data("コメント","font種類")
+	%data41 = $data("会社名","fontサイズ")
+	%data42 = $data("部署","fontサイズ")
+	%data43 = $data("肩書き","fontサイズ")
+	%data44 = $data("名前","fontサイズ")
+	%data45 = $data("郵便番号","fontサイズ")
+	%data46 = $data("会社所在地１","fontサイズ")
+	%data47 = $data("会社所在地２","fontサイズ")
+	%data48 = $data("電話番号","fontサイズ")
+	%data49 = $data("FAX番号","fontサイズ")
+	%data50 = $data("コメント","fontサイズ")
+!! サンプルデータのセット
+	call InitData
+	$data("会社名","ID")       = "株式会社 島田商事"
+	$data("部署","ID")         = "貿易部欧州担当課"
+	$data("肩書き","ID")       = "課長"
+	$data("名前","ID")         = "島田　耕作"
+	$data("郵便番号","ID")     = "123-45"
+	$data("会社所在地１","ID") = "東京都港区赤坂六本木1-2-3"
+	$data("会社所在地２","ID") = "松竹ビル5F"
+	$data("電話番号","ID")     = "03-3505-1234"
+	$data("FAX番号","ID")      = "03-3505-1233"
+	call EditCard
+	Message "何かｷｰを押すとﾒﾆｭｰ画面に戻ります"
+!! 状態を復元する
+	$data("会社名","ID")               = %data1
+	$data("部署","ID")                 = %data2
+	$data("肩書き","ID")               = %data3
+	$data("名前","ID")                 = %data4
+	$data("郵便番号","ID")             = %data5
+	$data("会社所在地１","ID")         = %data6
+	$data("会社所在地２","ID")         = %data7
+	$data("電話番号","ID")             = %data8
+	$data("FAX番号","ID")              = %data9
+	$data("コメント","ID")             = %data10
+	$data("会社名","桁位置")           = %data11
+	$data("部署","桁位置")             = %data12
+	$data("肩書き","桁位置")           = %data13
+	$data("名前","桁位置")             = %data14
+	$data("郵便番号","桁位置")         = %data15
+	$data("会社所在地１","桁位置")     = %data16
+	$data("会社所在地２","桁位置")     = %data17
+	$data("電話番号","桁位置")         = %data18
+	$data("FAX番号","桁位置")          = %data19
+	$data("コメント","桁位置")         = %data20
+	$data("会社名","行位置")           = %data21
+	$data("部署","行位置")             = %data22
+	$data("肩書き","行位置")           = %data23
+	$data("名前","行位置")             = %data24
+	$data("郵便番号","行位置")         = %data25
+	$data("会社所在地１","行位置")     = %data26
+	$data("会社所在地２","行位置")     = %data27
+	$data("電話番号","行位置")         = %data28
+	$data("FAX番号","行位置")          = %data29
+	$data("コメント","行位置")         = %data30
+	$data("会社名","font種類")         = %data31
+	$data("部署","font種類")           = %data32
+	$data("肩書き","font種類")         = %data33
+	$data("名前","font種類")           = %data34
+	$data("郵便番号","font種類")       = %data35
+	$data("会社所在地１","font種類")   = %data36
+	$data("会社所在地２","font種類")   = %data37
+	$data("電話番号","font種類")       = %data38
+	$data("FAX番号","font種類")        = %data39
+	$data("コメント","font種類")       = %data40
+	$data("会社名","fontサイズ")       = %data41
+	$data("部署","fontサイズ")         = %data42
+	$data("肩書き","fontサイズ")       = %data43
+	$data("名前","fontサイズ")         = %data44
+	$data("郵便番号","fontサイズ")     = %data45
+	$data("会社所在地１","fontサイズ") = %data46
+	$data("会社所在地２","fontサイズ") = %data47
+	$data("電話番号","fontサイズ")     = %data48
+	$data("FAX番号","fontサイズ")      = %data49
+	$data("コメント","fontサイズ")     = %data50
+end sub
+
+

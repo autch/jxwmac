@@ -1,0 +1,475 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!マクロ名（テロップ設定）
+!!見出し（[TELOP.TXT][TELOP.CFG]を設定）
+!!ファイル名（mess.txt）
+
+ErrorBreakMode 0,0,0
+%file1 = "telop.txt"    !! パスは[TELOP.SAV]に準じて変更する
+%file2 = "telop.cfg"
+%telopsav = "telop.sav"
+
+!! インストーラのデフォルトを探して、なければ指定してもらう。
+%filesav = "a:\jw2\" & %telopsav
+if ExistFile(%filesav)<> TRUE then
+	Guidance %telopsav & "のあるディレクトリを指定してください"
+	%filesav = InputFile("",%telopsav)
+	Guidance ""
+	if ExistFile(%filesav) <> TRUE then
+		message %telopsav & "が見つかりません"
+		stop
+	end if
+end if
+%a = BreakDownPath(%filesav)
+%filetxt = %a("drive") & %a("directory") & %file1
+%filecfg = %a("drive") & %a("directory") & %file2
+
+%msg = input_txt( %filetxt )
+%line = input_cfg( %filecfg )
+
+%telop = ConvertTelopData(%line)
+
+InitFont()
+%telop = TelopSelect( %msg, %telop )
+if %telop <> NIL then
+	%msg = %telop("msg")
+	%line = ConvertLineData(%line,%telop)
+	if %msg <> NIL then
+		output_txt( %filetxt, %msg )
+	end if
+	if %line <> NIL then
+		output_cfg( %filecfg, %line )
+	end if
+end if
+
+stop
+
+!!**********************************************************************
+!!	TELOP.TXTの読み込み					       *
+!!**********************************************************************
+function input_txt( %file )
+	open 1, %file
+	if missing( 1 ) = TRUE then
+		%msg = NIL
+	else
+		lineInput 1, %msg
+		Close 1
+	end if
+	input_txt=Clean(%msg)			!! ^Zの除去
+end function
+
+!!**********************************************************************
+!!	TELOP.TXTの書き込み					       *
+!!**********************************************************************
+function output_txt( %file,%msg )
+	Create 1, %file
+	if missing( 1 ) = TRUE then
+		message "書き込みエラーが発生しました"
+		stop
+	else
+!!		linePrint 1, %msg
+		linePrint 1, %msg & Char(26)	!! ^Zの追加
+		Close 1
+	end if
+end function
+
+!!**********************************************************************
+!!	TELOP.CFGの読み込み					       *
+!!**********************************************************************
+function input_cfg( %file )
+	%line("start")=-1
+	%line("end")=0
+	open 1, %file
+	if missing( 1 ) = false then
+		%i = 0
+		do 
+			%i = %i + 1
+			lineInput 1, %msg
+			%line(%i,"org")=Clean(%msg)
+			if Missing(1) = true then
+				exit do
+			end if
+			if %msg = Char(26) then
+				exit do
+			end if
+			if Exact(Trim(%line(%i,"org")),"<TELOP>",2) then
+				%line("start")=%i+1
+			end if
+		loop
+		%line("end")=%i-1
+		Close 1
+	end if
+	input_cfg = %line
+end function
+
+!!**********************************************************************
+!!	TELOP.CFGの書き込み					       *
+!!**********************************************************************
+sub output_cfg( %file,%line )
+	Create 1, %file
+	if missing( 1 ) = TRUE then
+		message "ファイルへの書き込みができません"
+		stop
+	else
+		%max = %line("end")
+		for %i = 1 to %max
+			linePrint 1, %line(%i,"org")
+			if Missing(1) = true then
+				message "ファイルへの書き込みができません"
+				stop
+			end if
+		next
+		linePrint 1, Char(26)
+		if Missing(1) = true then
+			message "ファイルへの書き込みができません"
+              		stop
+		end if
+		Close 1
+	end if
+end sub
+
+!!**********************************************************************
+!!	行をキーワードへの変換					       *
+!!**********************************************************************
+function ConvertTelopData( %line )
+	%start = %line("start")
+	%end   = %line("end")
+	if %start=-1 or ( %start > %end ) then
+		ConvertTelopData = NIL
+		exit function
+	end if
+	for %i = %start to %end
+		%l = Trim(%line(%i,"org"))
+		%len = Len(%l)
+		%c = Find("=",%l,1)
+		if %c = 0 then
+			continue for
+		else
+			%key = Lower( Trim(Left(%l,%c-1)) )
+			%val = Trim(Right(%l,%len-%c))
+			%telop( %key, "val")=%val
+			%telop( %key, "line")=%i
+		end if
+	next
+	ConvertTelopData = %telop
+end function
+
+!!**********************************************************************
+!!	キーワードを行への変換					       *
+!!**********************************************************************
+function ConvertLineData( %line,%telop )
+	%m = ArrayIndex(%telop)
+	%s = size(%m)
+	%start = %line("start")
+	%max   = %line("end")
+	if %start = -1 then
+		%max = %max + 1
+		%line(%max,"org")="<TELOP>"
+	end if
+	for %i = 1 to %s
+		if Exist(%telop(%m(%i),"val"))=false then
+			continue for
+		end if
+		%m2 = RealKeyWord(%m(%i))
+		if Exist(%telop(%m(%i),"line")) then
+			%l = %telop(%m(%i),"line")
+			%line(%l,"org")= %m2 & "=" & %telop(%m(%i),"val")
+		else
+			%max = %max + 1
+			%line(%max,"org")= %m2 & "=" & %telop(%m(%i),"val")
+		end if
+	next
+	%line("end") = %max
+	ConvertLineData = %line
+end function
+
+!!**********************************************************************
+!!	キーワードを大文字混じりに				       *
+!!**********************************************************************
+function RealKeyWord( %m )
+	%m1 = Lower(%m)
+	select case %m1
+		case "fontsize"
+			%m2 = "FontSize"
+		case "fontstyle1"
+			%m2 = "FontStyle1"
+		case "fontstyle2"
+			%m2 = "FontStyle2"
+		case else
+			%m2 = Proper(%m1)
+	end select
+	RealKeyWord = %m2
+end function
+
+
+
+!!**********************************************************************
+!!	フォント情報の初期化					       *
+!!**********************************************************************
+sub InitFont
+	$fontnames = { \\
+	"標準","和文ﾌｫﾝﾄ","欧文ﾌｫﾝﾄ","ｼｽﾃﾑ明朝","ｼｽﾃﾑｺﾞｼｯｸ",\\
+	"JS明朝","JSｺﾞｼｯｸ",\\
+	"ｼｽﾃﾑ欧文","ｼｽﾃﾑ欧文Italic","ｼｽﾃﾑ欧文Bold",\\
+	"Century Old-R","Century Old-I","Century Old-B",\\
+	"Gothic 720-R","Gothic 720-I","Gothic 720-B",\\
+	"LIPS Dutch-R","LIPS Dutch-I","LIPS Dutch-B","LIPS Dutch-BI",\\
+	"LIPS Swiss","LIPS Swiss-O","LIPS Swiss-B","LIPS Swiss-BO",\\
+	"Helvetica-R","Helvetica-B","Helvetica-H",\\
+	"Times-R","Times-I","Times-SB" }
+	$fontnum = { \\
+	0,3,4,8,16,  168,176,  1160,1161,1162, \\
+	1000,1001,1002,1008,1009,1010,\\
+	1504,1505,1506,1507,1512,1513,1514,1515,\\
+	840,841,842,856,857,858 }
+
+	%fontlist = GetFontList			!!使用可能なﾌｫﾝﾄの取得
+	$wa_num = 2
+	$o_num = 4
+	$fname(1) = {"ｼｽﾃﾑ明朝","ｼｽﾃﾑｺﾞｼｯｸ"}
+	$fname(3) = {"ｼｽﾃﾑ明朝","ｼｽﾃﾑ欧文","ｼｽﾃﾑ欧文Italic",\\
+				"ｼｽﾃﾑ欧文Bold"}
+	$fnum(1)  = {8,16}
+	$fnum(3)  = {8,1160,1161,1162}
+	%i = 1
+	do 
+		if Exist(%fontlist(%i)) = 0 then
+ 			exit do
+		end if
+		%no = FindElement( %fontlist(%i),$fontnum,1)
+		if %no = NIL then
+			%str = "FONT" & %fontlist(%i)
+		else
+			%str = $fontnames(%no)
+		end if
+		select case %fontlist(%i)
+			case 8 to 599
+				if FindElement(%str,$fname(1),1)=NIL
+					$wa_num = $wa_num+1
+					$fnum(1,$wa_num) = %fontlist(%i)
+					$fname(1,$wa_num) = %str
+				end if
+!!			case 800 to 2999
+			case 800 to 1499
+				if FindElement(%str,$fname(3),1)=NIL
+					$o_num = $o_num+1
+					$fnum(3,$o_num) = %fontlist(%i)
+					$fname(3,$o_num) = %str
+				end if
+			case 600 to 799
+			case 3000 to 4079
+		end select
+		%i = %i+1
+	loop 
+end sub
+
+
+!!**********************************************************************
+!!	テロップの設定パネル					       *
+!!**********************************************************************
+function TelopSelect(%msg,%telop0)
+	%color = { 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,24 }
+	%c_str = { "青","赤","紫","緑","水色","黄色","白",\\
+		   "ｳｨﾝﾄﾞｳｸﾞﾚｰ濃","ｳｨﾝﾄﾞｳｸﾞﾚｰ中間","ｳｨﾝﾄﾞｳｸﾞﾚｰ薄",\\
+		   "ATOKﾗｲﾝ色","ﾒｲﾝﾀｲﾄﾙﾊﾞｰ色","ｻﾌﾞﾀｲﾄﾙﾊﾞｰ色",\\
+		   "ﾌｫｰｶｽ色","ﾊﾞｯｸｸﾞﾗｳﾝﾄﾞ色",\\
+		   "色変化  7色","色変化 15色" }
+    do
+ 	CreateDialog %telop
+	LocationDialog %telop, 1,1,78,17
+	CreateStaticString %telop,"title",10,1,"テロップ環境ファイルの設定"
+
+!!和文ﾌｫﾝﾄ
+	if Exist(%telop0("fontstyle1","val"))=false
+		%val = 1
+	else
+		%val = %telop0("fontstyle1","val")
+		%val = FindElement( %val+0, $fnum(1),1 )
+		if %val = NIL then
+			%val = 1
+		end if
+	end if
+	CreateListBox %telop,"box1",3,3,16,4,$fname(1)
+	CreateTextField %telop,"fontstyle1",3,9,14,13,$fname(1,%val),1
+	SetControlTitle %telop,"fontstyle1",2,8,"和文ﾌｫﾝﾄ"
+	LinkListBox %telop,"box1","fontstyle1"
+
+!!欧文ﾌｫﾝﾄ
+	if Exist(%telop0("fontstyle2","val"))=false
+		%val = 1
+	else
+		%val = %telop0("fontstyle2","val")
+		%val = FindElement( %val+0, $fnum(3),1 )
+		if %val = NIL then
+			%val = 1
+		end if
+	end if
+	CreateListBox %telop,"box3",24,3,16,4,$fname(3)
+	CreateTextField %telop,"fontstyle2",24,9,14,13,$fname(3,%val),1
+	SetControlTitle %telop,"fontstyle2",23,8,"欧文ﾌｫﾝﾄ"
+	LinkListBox %telop,"box3","fontstyle2"
+
+!!色
+	if Exist(%telop0("color","val"))=false
+		%val = 16
+	else
+		%val = %telop0("color","val")
+		select case %val
+			case 16 to 23
+				%val = 16
+			case is >= 24
+				%val = 17
+		end select
+	end if
+	CreateListBox %telop,"cbox",45,3,16,4,%c_str
+	CreateTextField %telop,"color",45,9,14,14,%c_str(%val),1
+	SetControlTitle %telop,"color",44,8,"色"
+	LinkListBox %telop,"cbox","color"
+
+
+!!フォントサイズ
+	if Exist(%telop0("fontsize","val"))=false
+		%val=8
+	else
+		%val = %telop0("fontsize","val")
+	end if
+	CreateNumericField %telop,"fontsize",16,11,3,1,100,%val
+	SetControlTitle %telop,"fontsize",2,11,"ｻｲｽﾞ(ﾎﾟｲﾝﾄ)"
+	CreateStaticString %telop,"fontmsg",30,11,"(1～100)"
+
+!!位置
+	if Exist(%telop0("position","val")) then
+		%val = %telop0("position","val")
+	else
+		%val = 0
+	end if
+        CreateRadioButton %telop,"position",16,12,{{"中央","C/ﾁ"},{"ランダム","R/ﾗ"}},1,%val+1
+	SetControlTitle %telop,"position",2,12,"位      置"
+
+!!速度
+	if Exist(%telop0("time","val"))=false
+		%val = 1
+	else
+		%val = %telop0("time","val")
+		%val = ((%val-1) DIV 3) + 1
+		if %val > 3 then
+			%val = 3
+		end if
+	end if
+        CreateRadioButton %telop,"time",16,13,{{"高速","H/ｺ"},{"中速","M/ﾁ"},{"低速","L/ﾃ"}},1,%val
+	SetControlTitle %telop,"time",2,13,"速　　　度"
+
+
+!!強調
+	if Exist(%telop0("bold","val")) then
+		%val = %telop0("bold","val")
+	else
+		%val = 0 
+	end if
+	%val = ( %val + 1 ) MOD 2 + 1
+        CreateRadioButton %telop,"bold",58,11,{{"する","Y/ﾊ"},{"しない","N/ｲ"}},1,%val
+	SetControlTitle %telop,"bold",44,11,"強　　  調"
+
+!!斜体
+	if Exist(%telop0("slant","val")) then
+		%val = %telop0("slant","val")
+	else
+		%val = 0
+	end if
+	%val = ( %val + 1 ) MOD 2 + 1
+        CreateRadioButton %telop,"slant",58,12,{{"する","Y/ﾊ"},{"しない","N/ｲ"}},1,%val
+	SetControlTitle %telop,"slant",44,12,"斜　　  体"
+
+!!中抜き
+	if Exist(%telop0("spolt","val")) then
+		%val = %telop0("spolt","val")
+	else
+		%val = 0
+	end if
+	%val = ( %val + 1 ) MOD 2 + 1
+        CreateRadioButton %telop,"spolt",58,13,{{"する","Y/ﾊ"},{"しない","N/ｲ"}},1,%val
+	SetControlTitle %telop,"spolt",44,13,"中  抜  き"
+
+!!メッセージ
+	CreateTextField %telop,"msg",16,15,54,1024,%msg,1
+	SetControlTitle %telop,"msg",2,15,"メッセージ"
+!!
+	CreateStaticString %telop,"str",35,17, \\
+		"ﾘﾀｰﾝｷｰ(左ﾎﾞﾀﾝ)＝決定 ／ ESCｷｰ(右ﾎﾞﾀﾝ)＝中止"
+	%dia1 = DeleteAfterShowDialog(%telop)
+
+	if %dia1 = NIL
+		message "中止します"
+		stop
+	end if
+	%ans1 = echeck(%dia1("fontstyle1"),1)
+	%ans3 = echeck(%dia1("fontstyle2"),3)
+	if %ans1 = -1 OR %ans3 = -1
+		message "フォントを正しく設定してください"
+		continue do
+	end if
+
+	%col = %dia1("color")
+	%ansc = FindElement(%col,%c_str,1)
+	if %ansc = NIL then
+		message "色を正しく設定してください"
+		continue do
+	end if
+	exit do
+　　loop
+	%telop0("msg")=%dia1("msg")
+	%telop0("color","val")=%color(%ansc)
+	%telop0("fontsize","val")=%dia1("fontsize")
+	%telop0("fontstyle1","val")=%ans1
+	%telop0("fontstyle2","val")=%ans3
+	%telop0("time","val")=%dia1("time")*3
+
+	%telop0("position","val")=%dia1("position")-1
+
+	%telop0("bold","val")=%dia1("bold") MOD 2
+	%telop0("slant","val")=%dia1("slant") MOD 2
+	%telop0("spolt","val")=%dia1("spolt") MOD 2
+
+	TelopSelect=%telop0
+end function
+
+!!**********************************************************************
+!!	設定のチェック＆書体番号への変換			       *
+!!**********************************************************************
+function echeck( %str, %no )
+	%i = FindElement( %str,$fname(%no),1 )
+	if %i = NIL then
+		echeck = -1
+	else
+		echeck = $fnum(%no,%i)
+	end if
+end function
+
+

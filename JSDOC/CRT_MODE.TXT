@@ -1,0 +1,288 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!　===================================================================
+!!　マクロ名:（画面設定）
+!!　見出し:（画面モードを設定する）
+!!　ファイル名:（CRT_MODE.TXT）
+!!　===================================================================
+!!　作成日　：　1993. 4.XX
+!!　作成者　：　T.W
+!!　目的　　：　一太郎の画面状況を設定する
+!!
+!!  特記事項：　ＪＷ環境設定を起動しなくても画面設定が変更できる
+!!　===================================================================
+
+
+!!	===============================================================
+!!	メイン処理	===============================================
+!!	===============================================================
+
+	CALL   初期設定()
+
+	DO
+		SELECT CASE 処理選択()
+			CASE 1
+				画面モードを設定する
+			CASE 2
+				元に戻す
+				現状を取得する
+			CASE 3
+				if $EditFlag
+					if Alert("設定した状態にしますか？")=2
+						元に戻す
+					end if
+				end if
+				exit do
+		END SELECT
+	LOOP
+
+	STOP
+
+!!	===============================================================
+!!	初期設定	===============================================
+!!	===============================================================
+
+SUB 初期設定
+	CommandGuidance("画面設定")
+
+	ErrorBreakMode( 0,0,0 )			!! 初期設定
+	WarningMode( 0 )
+
+	現状を取得する
+
+	$倍率 = { "２倍", "３／２", "等倍", "３／４", "１／２",	\\
+		  "１／４", "用紙幅", "印字幅", "用紙長",	\\
+		  "印字長", "用紙全面", "印字全面" }
+END SUB
+
+SUB 現状を取得する
+	$JW_work, $JW = GetJWEnvironment()	!! 現在の状況を取得する
+	$SI_work, $SI = GetScreenItem()
+	$OD_work, $OD = GetOptionDisplay()
+	$OS_work, $OS = GetOptionSystem()
+	$IM_work, $IM = GetOptionInputMode()
+
+	$EditFlag = 0
+END SUB
+
+!!	===============================================================
+!!	処理選択	===============================================
+!!	===============================================================
+
+FUNCTION 処理選択
+	do
+		%MENU(1) = { "画面モード設定", "A/ｱ" }
+		%MENU(2) = { "初期状態に戻す", "B/ｲ" }
+		%MENU(3) = { " ◇ 終　了 ◇ ", "Q/ｼ" }
+
+		CreateDialog( %DL )
+!!		LocationDialog( %DL,32,3,18,size(%MENU) )	!!　中央
+		LocationDialog( %DL, 1,3,18,size(%MENU) )	!!　左端
+		CreateRadioButton( %DL,"CTL",2,1,%MENU,2,1 )
+		%a = DeleteAfterShowDialog(%DL)
+	loop until %a<>NIL
+
+	処理選択 = %a("CTL")
+END FUNCTION
+
+!!	===============================================================
+!!	画面モードを設定する	=======================================
+!!	===============================================================
+
+SUB 画面モードを設定する
+	CreateDialog( %DL )
+	LocationDialog( %DL,1,1,78,16 )
+
+	%xp0 =  1
+	%xp1 =  3
+	%xp2 = 19
+	%yp  =  1
+
+	CreateStaticString(%DL,"CW0",%xp0,%yp,"環境設定")
+	%yp = %yp + 1
+	%dt = $JW_work("screenmode")
+	if CRTGraphHeight()=400
+		CreateRadioButton( %DL,"CW1",%xp2,%yp,		\\
+			{{"80×20","s/ﾁ"},{"80×25","b/ｺ"}},1,%dt )
+	else
+		CreateRadioButton( %DL,"CW1",%xp2,%yp,		\\
+			{{"80×25","s/ﾁ"},{"80×31","b/ｺ"}},1,%dt )
+	end if
+	SetControlTitle( %DL,"CW1",%xp1,%yp,"画面サイズ" )
+	%yp = %yp + 1
+	%dt = if( $JW_work("color")=4, 1, 2 )
+	CreateRadioButton( %DL,"CW2",%xp2,%yp,			\\
+			{{"カラー","c/ﾁ"},{"モノクロ","m/ｺ"}},1,%dt )
+	SetControlTitle( %DL,"CW2",%xp1,%yp,"画面色" )
+	%yp = %yp + 2
+
+	CreateStaticString(%DL,"CT0",%xp0,%yp,"画面表示")
+	%yp = %yp + 1
+	%dt = $SI_work("画面ﾓｰﾄﾞ")
+	CreateRadioButton( %DL,"CT1",%xp2,%yp,			\\
+			{{"高速　","t/ﾃ"},{"精細","g/ｸ"}},1,%dt )
+	SetControlTitle( %DL,"CT1",%xp1,%yp,"画面ﾓｰﾄﾞ" )
+	%yp = %yp + 1
+	%dt = $SI_work("編集画面ﾀｲﾌﾟ")
+	CreateRadioButton( %DL,"CT2",%xp2,%yp,			\\
+			{{"通常　","n/ﾂ"},{"イメージ","i/ｲ"}},1,%dt )
+	SetControlTitle( %DL,"CT2",%xp1,%yp,"編集画面ﾀｲﾌﾟ" )
+	%yp = %yp + 1
+	%dt = if( $SI_work("行属性")=1, 1, 2 )
+	CreateRadioButton( %DL,"CT3",%xp2,%yp,			\\
+			{{"表示　","y/ﾊ"},{"非表示","n/ｲ"}},1,%dt )
+	SetControlTitle( %DL,"CT3",%xp1,%yp,"行属性" )
+	%yp = %yp + 1
+	%dt = if( $SI_work("桁ｹﾞｰｼﾞ")=1, 1, 2 )
+	CreateRadioButton( %DL,"CT4",%xp2,%yp,			\\
+			{{"表示　","y/ﾊ"},{"非表示","n/ｲ"}},1,%dt )
+	SetControlTitle( %DL,"CT4",%xp1,%yp,"桁ゲージ" )
+	%yp = %yp + 2
+	%dt = $SI_work("倍率")
+	CreateTextField( %DL,"CT5",%xp1+2,%yp,10,10,$倍率(%dt) )
+	SetControlTitle( %DL,"CT5",%xp1,  %yp-1,"倍率" )
+	CreateListBox(   %DL,"CT6",%xp2+2,%yp, 16, 6, $倍率 )
+  	LinkListBox( %DL, "CT6", "CT5" )
+
+	%xp0 =  1 + 40
+	%xp1 =  3 + 40
+	%xp2 = 19 + 40
+	%yp  =  1
+
+	CreateStaticString(%DL,"CG0",%xp0,%yp,"画面環境")
+	%yp = %yp + 1
+	%dt = if( $OS_work("ｱｲｺﾝﾎﾞｯｸｽ")=1, 1, 2 )
+	CreateRadioButton( %DL,"CG1",%xp2,%yp,			\\
+			{{"表示　","y/ﾊ"},{"非表示","n/ｲ"}},1,%dt )
+	SetControlTitle( %DL,"CG1",%xp1,%yp,"ｱｲｺﾝﾎﾞｯｸｽ" )
+	%yp = %yp + 1
+	%dt = $OS_work("ｱｲｺﾝﾎﾞｯｸｽﾀｲﾌﾟ")
+	CreateRadioButton( %DL,"CG2",%xp2,%yp,			\\
+			{{"固定　","n/ｺ"},{"浮動","b/ﾌ"}},1,%dt )
+	SetControlTitle( %DL,"CG2",%xp1,%yp,"ｱｲｺﾝﾎﾞｯｸｽﾀｲﾌﾟ" )
+	%yp = %yp + 1
+	%dt = if( $OS_work("ﾎﾞﾀﾝﾊﾞｰ")=1, 1, 2 )
+	CreateRadioButton( %DL,"CG3",%xp2,%yp,			\\
+			{{"表示　","y/ﾊ"},{"非表示","n/ｲ"}},1,%dt )
+	SetControlTitle( %DL,"CG3",%xp1,%yp,"ﾎﾞﾀﾝﾊﾞｰ" )
+	%yp = %yp + 1
+	%dt = $OS_work("背景色")
+	CreateRadioButton( %DL,"CG4",%xp2,%yp,			\\
+			{{"黒　　","b/ｸ"},{"白　　","w/ｼ"}},1,%dt )
+	SetControlTitle( %DL,"CG4",%xp1,%yp,"背景色" )
+	%yp = %yp + 1
+	%dt = if( $OS_work("行間ﾗｲﾝ")=1, 1, 2 )
+	CreateRadioButton( %DL,"CG5",%xp2,%yp,			\\
+			{{"表示　","y/ﾊ"},{"非表示","n/ｲ"}},1,%dt )
+	SetControlTitle( %DL,"CG5",%xp1,%yp,"行間ﾗｲﾝ" )
+	%yp = %yp + 2
+
+	CreateStaticString(%DL,"CI0",%xp0,%yp,"入力設定")
+	%yp = %yp + 1
+	%dt = $IM_work("文字入力ﾓｰﾄﾞ")
+	CreateRadioButton( %DL,"CI1",%xp2,%yp,			\\
+			{{"漢字　","k/ﾁ"},{"半角","h/ｺ"}},1,%dt )
+	SetControlTitle( %DL,"CI1",%xp1,%yp,"文字入力ﾓｰﾄﾞ" )
+	%yp = %yp + 1
+	%dt = $IM_work("漢字入力ﾓｰﾄﾞ")
+	CreateRadioButton( %DL,"CI2",%xp2,%yp,			\\
+			{{"Ｒ漢　","r/ﾁ"},{"ｶﾅ漢","k/ｺ"}},1,%dt )
+	SetControlTitle( %DL,"CI2",%xp1,%yp,"漢字入力ﾓｰﾄﾞ" )
+	%yp = %yp + 1
+
+	CreateStaticLine( %DL,"CL0",40,1,40,16 )
+
+	%a = DeleteAfterShowDialog(%DL)
+
+	if %a=NIL
+		if Alert("処理を終了しますか？")=1
+			STOP
+		end if
+	else
+		$EditFlag = 1
+		入力設定( %a )
+		設定する
+	end if
+END SUB
+
+!!	===============================================================
+!!	画面モードを設定する	=======================================
+!!	===============================================================
+
+SUB 入力設定 %a
+	$JW_work("screenmode")		= %a( "CW1" )
+	$JW_work("color")		= if( %a("CW2")=1, 4, 1 )
+
+	$SI_work("画面ﾓｰﾄﾞ")		= %a( "CT1" )
+	$SI_work("編集画面ﾀｲﾌﾟ")	= %a( "CT2" )
+	$SI_work("行属性")		= if( %a("CT3")=1, 1, 0 )
+	$SI_work("桁ｹﾞｰｼﾞ")		= if( %a("CT4")=1, 1, 0 )
+	if %a("CT5") = $倍率(%a("CT6"))
+		$SI_work("倍率")	= %a("CT6")
+	end if
+
+	$OS_work("ｱｲｺﾝﾎﾞｯｸｽ")		= if( %a("CG1")=1, 1, 0 )
+	$OS_work("ｱｲｺﾝﾎﾞｯｸｽﾀｲﾌﾟ")	= %a("CG2")
+	$OS_work("ﾎﾞﾀﾝﾊﾞｰ")		= if( %a("CG3")=1, 1, 0 )
+	$OS_work("背景色")		= %a( "CG4" )
+	$OS_work("行間ﾗｲﾝ")		= if( %a("CG5")=1, 1, 0 )
+
+	$IM_work("文字入力ﾓｰﾄﾞ")	= %a( "CI1" )
+	$IM_work("漢字入力ﾓｰﾄﾞ")	= %a( "CI2" )
+END SUB
+
+!!	===============================================================
+!!	設定する	===============================================
+!!	===============================================================
+
+SUB 設定する
+	DisplayMode( 0 )
+	JWEnvironment( $JW_work )
+	ScreenItem( $SI_work )
+!!	OptionDisplay( $OD_work )
+	OptionSystem( $OS_work )
+	OptionInputMode( $IM_work )
+	DisplayMode( 1 )
+END SUB
+
+!!	===============================================================
+!!	元に戻す	===============================================
+!!	===============================================================
+
+SUB 元に戻す
+	DisplayMode( 0 )
+	JWEnvironment( $JW )
+	ScreenItem( $SI )
+!!	OptionDisplay( $OD )
+	OptionSystem( $OS )
+	OptionInputMode( $IM )
+	DisplayMode( 1 )
+END SUB
+

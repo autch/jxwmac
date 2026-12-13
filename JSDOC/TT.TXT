@@ -1,0 +1,632 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+rem マクロ名（時間集計）
+rem 見出し（作業時間集計表）
+rem ファイル名（tt.txt）
+rem
+rem	TIME TOTALER
+rem
+
+REM	macro to calculate JOB TIME "sagyou jikan syukeihyou"
+REM	alpha version	K. K.	1993.3.10
+
+REM
+REM	CONST
+REM
+
+!!現在編集中の文書を消さないばあいは、新しい文書で行う
+	ErrorBreakMode 0,0,0
+	deleteall
+	if ErrorCode() <> 0 then
+		NewDocument()
+		%newdocflag=1
+	else
+		%newdocflag=0
+	end if
+
+	説明
+
+	$version = 1.0
+	$EOF = char(&H1A)	rem END OF FILE IN MS-DOS
+	$bigNum = 7650
+
+	$logFileName = "log.dat"
+	$header = "DEVELOPMENT DIVISION  K. K."
+
+	$maxProjects = 4
+	$maxJobs = 5
+	$maxDays = 31
+
+	$IndexEntryDate = 1
+	$IndexEntryBegin = 2
+	$IndexEntryEnd = 3
+	$IndexEntryLength = 4
+	$IndexEntryProjectName = 5
+	$IndexEntryJobCode = 6
+	$IndexEntryRemark = 7
+
+	$DOW = {"Sun","Mon","Tue","Wed","Thu","Fri","Sat"}
+
+	rem	ABOUT FIELDS
+	rem		FW:field width
+	rem		FH:field hight
+	$FWprojectName = 8
+	$FWjobCode = 2
+	$FWjobTotal = 5
+	$FWjobPercentage = 5
+	$FWday = 3
+	$FHtotal = 1
+	$FHproject = 5
+	$FHtitleLine = 2
+
+REM
+REM	VAR
+REM
+	$inFile = 1
+	$outFile = $inFile + 1
+
+	$piece = nul(10)
+
+	$theLineNo = 0
+	$theLine = ""
+	$theDay = 0
+	$theMonth = 0
+	$theYear = 1993		rem
+	$theProjectNo = 0
+	$theJobNo = 0
+
+	$numOfProjects = 1
+	$projectName = {"misc",,,,}
+	$length = zer($maxProjects,$maxJobs,$maxDays)
+	$dayTotal = nul($maxDays)
+	$jobTotal = nul($maxProjects,$maxJobs)
+	$jobPercentage = nul($maxProjects,$maxJobs)
+	$total = 0
+	$jobPercentageTotal = 0
+
+rem
+rem	MAIN
+rem
+        印刷用紙(14,2)   !!A4 横
+	if ErrorCode()
+		Message("用紙設定が Ａ４横置き にできないので終了します")
+		stop
+	end if
+	印刷文字ｻｲｽﾞ(2)  !! 縮小
+        印刷文字数(160)
+	call distributeParameters
+	call calculate0
+	call writeOut
+	call addLines
+	JumpStart()
+rem	insert("Good bye",1)
+
+!!新しい文書上で実行していた場合、文書を消去して帰るかどうかの選択
+	if %newdocflag = 1 then
+		if Alert("この文書を削除しますか？") = 1 then
+			Quit
+		end if
+	end if
+
+END
+rem
+rem	END OF MAIN
+rem
+
+rem
+rem	DISTRIBUTE PARAMETERS
+rem
+sub distributeParameters
+
+	rem 	OPEN LOG FILE
+!! カレントディレクトリを探し、なければ
+!! システムマクロと同じディレクトリを探す
+!! それでもなければ、指定してもらう
+	if ExistFile($logFileName) <> TRUE then
+		%GOF = GetOptionFile()
+		%macro_path = BreakDownPath(%GOF("ﾏｸﾛ"))
+		%macro_drive = %macro_path("drive")
+		%macro_dir = %macro_path("directory")
+		%filename = %macro_drive & %macro_dir & $logFileName
+		if ExistFile(%filename) = TRUE then
+			$logFileName = %filename
+		else
+			Guidance $logFileName & "が見つかりません、ファイルを指定してください"
+			%filename = InputFile("",$logFileName)
+			Guidance
+			if ExistFile(%filename) <> TRUE then
+				call abort
+			end if
+			$logFileName = %filename
+		end if
+	end if
+
+	open($inFile,$logFileName,"INPUT")
+	if missing($inFile) then
+		insert("Sorry. Error occured in opening file : " & $logFileName,1)
+		call abort
+	end if
+
+	rem
+	rem	EACH LINES
+	rem
+	$theLineNo = 0
+	call	readTheLine
+	do while nil <> $theLine 
+
+		rem
+		rem	DISOLVE
+		rem
+		$piece = {,,,,,,,,,}	rem initialize array piece
+		%i = 1		rem initialize array IndexEntry
+		%c = getChar()
+		do while nil <> %c
+			if " " = %c then
+				if nil <> $piece(%i) then
+rem					insert("piece(" & %i & ")=" & $piece(%i),1)
+					%i = %i + 1
+				end if
+			else
+				$piece(%i) = $piece(%i) & %c
+			end if
+			%c = getChar()
+		loop
+
+		rem
+		rem	GET PROJECT NUMBER
+		rem
+		%i = 1		rem IndexEntry
+rem		insert("project name:" & $piece($IndexEntryProjectName),1) 
+rem		insert("project name(1):" & $projectName(1),1) 
+		do while $piece($IndexEntryProjectName) <> $projectName(%i)
+			%i = %i + 1
+			if %i > $numOfProjects then
+				$projectName(%i) = $piece($IndexEntryProjectName)
+				$numOfProjects = $numOfProjects + 1
+rem				insert($projectName(%i) & " " & %i,1)
+				exit do
+			end if
+		loop
+		$theProjectNo = %i
+
+		rem
+		rem	GET THE DAY AND THE MONTH FROM DATE
+		rem
+		$theDay = right($piece($IndexEntryDate),2) + 0
+rem		do while "0" = left($theDay,1)
+rem			$theDay = right($theDay,len($theDay)-1)
+rem		loop
+rem		$theDay = $theDay + 0
+		$theMonth = left($piece($IndexEntryDate),2) + 0
+		if (1 > $theDay) or ($maxDays < $theDay) or (1 > $theMonth) or (12 < $theDay) then
+			insert("line " & $theLineNo & ":error illegal format date",1)
+			call abort
+		end if
+
+		rem
+		rem	JOB CODE TO JOB NUMBER
+		rem
+		$theJobNo = 0
+		select case $piece($IndexEntryJobCode)
+		case "AA","AV"
+			$theJobNo = 1
+		case "AB","AW"
+			$theJobNo = 2
+
+		case "AC","AX"
+			$theJobNo = 3
+		case "AD","AY"
+			$theJobNo = 4
+		case "AE","AZ"
+			$theJobNo = 5
+		case else
+			insert("line " & $theLineNo & ':illeagal job code "' & $piece($IndexEntryJobCode) & '"',1)
+			call abort
+		end select
+
+		rem
+		rem	DISTRIBUTE PARAMETER
+		rem
+rem		insert("project no." & $theProjectNo,1)
+rem		insert("job no." & $theJobNo,1)
+rem		insert("day " & $theDay,1)
+rem		if nil = $length($theProjectNo,$theJobNo,$theDay) then
+rem			$length($theProjectNo,$theJobNo,$theDay) = 0
+rem		end if
+		$length($theProjectNo,$theJobNo,$theDay) = $length($theProjectNo,$theJobNo,$theDay) + $piece($IndexEntryLength)
+
+		call	readTheLine
+	loop 
+rem	insert("the end of file",1)	rem for DEBUG
+	
+	rem	       
+	rem	CLOSE LOG FILE
+	rem
+	close($inFile)
+rem	if missing($inFile) then
+rem		insert("Some error occured in closing file : ",0)
+rem		call abort
+rem	end if
+end sub
+
+rem
+rem	SUB-ROUTINE READ THE LINE
+rem
+sub readTheLine
+	lineinput($inFile,$theLine)
+	$theLineNo = $theLineNo + 1
+	if right($theLine,1) = $EOF then
+		$theLine = left($theLine,len($theLine)-1)
+rem		insert("EOF found:",0)		rem for DEBUG
+	end if
+rem	insert("[" & len($theLine) & "]" & $theLine & " ",1) rem for DEBUG
+end sub
+
+rem
+rem	FUNCTION GET CHAR
+rem
+function getChar
+	%c = left($theLine,1)
+	if 1 < len($theLine) then
+		$theLine = right($theLine,len($theLine)-1)
+	else
+		$theLine = nil
+	end if
+rem	insert("(" & %c & ")",0)
+	getChar = %c
+end function
+
+rem
+rem	CALCULATE0
+rem
+sub calculate0
+	REM
+	REM	DAY TOTAL
+	REM
+	for %d = 1 to $maxDays
+		%r = 0
+		for %p = 1 to $numOfProjects
+			for %j = 1 to $maxJobs
+				%r = %r + $length(%p,%j,%d)
+			next
+		next
+		$dayTotal(%d) = %r
+	next
+
+	rem
+	rem	JOB TOTAL
+	rem
+	for %p = 1 to $numOfProjects
+		for %j = 1 to $maxJobs
+			%r = 0
+			for %d = 1 to $maxDays
+				%r = %r + $length(%p,%j,%d)
+			next
+			$jobTotal(%p,%j) = %r
+		next
+	next
+
+	rem
+	rem	TOTAL
+	rem
+	%r = 0
+	for %d = 1 to $maxDays
+		%r = %r + $dayTotal(%d)
+	next
+	$total = %r
+
+	rem
+	rem	JOB PERCENTAGE
+	rem
+rem	insert("JOB PERCENTAGE BEGIN",1)
+	for %p = 1 to $numOfProjects
+		for %j = 1 to $maxJobs
+rem			insert("p,j" & %p & "," & %j,1)
+			$jobPercentage(%p,%j) = $jobTotal(%p,%j) / $total * 100
+		next
+	next
+
+	rem
+	rem	JOB PERCENTAGE TOTAL
+	rem
+	%r = 0
+	for %p = 1 to $numOfProjects
+		for %j = 1 to $maxJobs
+			%r = %r + $jobPercentage(%p,%j)
+		next
+	next
+	$jobPercentageTotal = %r
+end sub
+
+rem
+rem	WRITE OUT
+rem
+sub writeOut
+	rem
+	rem	HEADER
+	rem
+	%s = $header
+	insert(%s,1)
+
+	rem
+	rem	YEAR/MONTH
+	rem
+	%s = $theYear & "/" & $theMonth
+	insert(%s,1)
+
+	rem
+	rem	TITLE LINE
+	rem
+	%s = " " & "Project |J |Job  |     |"
+	for %d = 1 to $maxDays
+		%s = %s & right("  " & %d,$FWday) & "|"
+	next
+	insert(%s,1)
+
+	%s = " " & "Name    |ob|total|  %  |"
+	for %d = 1 to $maxDays
+		%s = %s & left($DOW(dayofweek($theYear,$theMonth,%d)),$FWday) & "|"
+	next
+	insert(%s,1)
+
+	rem
+	rem	BODY
+	rem
+	for %p = 1 to $numOfProjects
+		for %j = 1 to $maxJobs
+
+			rem
+			rem	PROJECT NAME FIELD
+			rem
+			%s = " " & "        "
+			if %j = 1 then
+				%s = " " & left($projectName(%p) & "       ",$FWprojectName)
+			end if
+
+			%s = %s & " "
+rem			insert(%s,1)
+
+			rem
+			rem	JOB CODE FIELD
+			rem
+			%c = ""
+			select case %j
+			case 1
+				%c = "A"
+			case 2
+				%c = "B"
+			case 3
+				%c = "C"
+			case 4
+				%c = "D"
+			case 5
+				%c = "E"
+			case else
+				call abort
+			end select
+			if "misc" = $projectName(%p) then
+				select case %j
+				case 1
+					%c = "V"
+				case 2
+					%c = "W"
+				case 3
+					%c = "X"
+				case 4
+					%c = "Y"
+				case 5
+					%c = "Z"
+				case else
+					call abort
+				end select
+			end if
+			%s = %s & "A" & %c & " "
+rem			insert(%s,1)
+
+			rem
+			rem	JOB TOTAL FIELD
+			rem
+			%s = %s & right("    " & $jobTotal(%p,%j),$FWjobTotal) & " "
+rem			insert(%s,1)
+
+			rem
+			rem	JOB PERCENTAGE FIELD
+			rem
+			%s = %s & using(" ##.#",$jobPercentage(%p,%j)) & " "
+rem			insert(%s,1)
+
+			rem
+			rem	EACH DAY FIELD
+			rem
+			for %d = 1 to $maxDays
+				%s = %s & right("  " & $length(%p,%j,%d),$FWday) & " "
+rem				insert(%s,1)
+			next
+
+			rem
+			rem	WRITE OUT 1 LINE
+			rem
+			insert(%s,1)
+		next
+	next
+
+	rem
+	rem	TOTAL FIELDS
+	rem
+	%s = " " & "TOTAL       "
+
+	rem
+	rem	TOTAL FIELD
+	rem
+	%s = %s & right("    " & $total,$FWjobTotal) & " "
+
+	rem
+	rem	PERCENTAGE TOTAL FIELD
+	rem
+	%s = %s & using("###.#",$jobPercentageTotal) & " "
+
+	rem
+	rem	EACH DAY TOTAL FIELD
+	rem
+	for %d = 1 to $maxDays
+		%s = %s & right("  " & $dayTotal(%d),$FWday) & " "
+	next
+
+	rem
+	rem	WRITE OUT TOTAL FIELDS
+	rem
+	insert(%s,1)
+end sub
+
+rem
+rem	SUB-ROUTINE ADD LINES
+rem
+sub addLines
+	%baseY = getrow() - 1
+	%totalWidth = 1 + $FWprojectName + 1 + $FWjobCode + 1 + $FWjobTotal + 1 + $FWjobPercentage + ( 1 + $FWday ) * $maxDays + 1
+	%totalHight = $FHtitleLine + $FHproject * $numOfProjects + $FHtotal
+
+	keisenmode(2,2)		rem interline ,1 char width
+
+	row(getrow() - 1)
+	keisenstart()
+	row(getrow() - 1)
+	column(%totalWidth)
+	keisenEnd()
+	keisen(1,1,1)
+
+	for %p = $numOfProjects to 1 step -1
+		row(getrow() - $FHproject)
+		column(1)
+		keisenstart()
+		column(%totalWidth)
+		keisenend()
+		keisen(1,1,1)
+	next
+
+	row(getrow() - $FHtitleLine)
+	column(1)
+	keisenstart()
+	column(%totalWidth)
+	keisenend()
+	keisen(1,1,1)
+
+	%topY = getrow()
+
+	column(1)
+	keisenstart()
+	row(%baseY)
+	keisenend()
+	keisen(1,1,1)
+
+	column( getcolumn() + $FWprojectName + 1)
+	row(%topY)
+	keisenstart()
+	row(%baseY - $FHtotal)
+	keisenend()
+	keisen(1,1,1)
+
+	column( getcolumn() + $FWjobCode + 1)
+	row(%topY)
+	keisenstart()
+	row(%baseY)
+	keisenend()
+	keisen(1,1,1)
+
+	column( getcolumn() + $FWjobTotal + 1)
+	row(%topY)
+	keisenstart()
+	row(%baseY)
+	keisenend()
+	keisen(1,1,1)
+
+	column( getcolumn() + $FWjobPercentage + 1)
+	row(%topY)
+	keisenstart()
+	row(%baseY)
+	keisenend()
+	keisen(1,1,1)
+
+	for %d = 1 to $maxDays - 1
+		column( getcolumn() + $FWday + 1)
+		row(%topY)
+		keisenstart()
+		row(%topY + $FHtitleLine)
+		keisenend()
+		keisen(1,1,1)
+	next
+
+	column( getcolumn() + $FWday + 1)
+	row(%topY)
+	keisenstart()
+	row(%baseY)
+	keisenend()
+	keisen(1,1,1)
+
+end sub
+
+
+rem
+rem	ABORT
+rem
+sub abort
+	insert("- program Aborted.",1)
+	insert(" *g*o*o*d* *b*y*e* ",1)
+	stop
+end sub
+
+sub 説明
+	%mode=CRTTextHeight       	!!画面ﾓｰﾄﾞ調査
+	%mode=25
+	CreateDialog %文字列
+	if %mode=20 then 		!!ﾓｰﾄﾞ設定
+		%bottom=8
+	else
+		%bottom=10
+	end if
+	LocationDialog %文字列,9,%bottom,62,5
+	CreateStaticString %文字列,"m2", 1, 1," このマクロはlog.datに書かれた作業項目別時間を集計して、表を作"
+	CreateStaticString %文字列,"m3", 1, 2," 製します。log.datはカレントディレクトリを探し、なければマクロ"
+	CreateStaticString %文字列,"m4", 1, 3," と同じディレクトリを探します。それでも見つからない場合は指定"
+	CreateStaticString %文字列,"m5", 1, 4," してもらいます。                                             "
+	CreateStaticString %文字列,"m7", 1, 5,"                             ★ﾘﾀｰﾝｷｰ：説明終了 ★ESCｷｰ：終了 "
+	%使用書文字列=DeleteAfterShowDialog (%文字列)
+
+	if ErrorCode()=201 then !!ｴｽｹｰﾌﾟｷｰで強制終了
+		stop
+	end if
+
+end sub
+
+
+rem
+rem	END OF TEXT
+rem
+

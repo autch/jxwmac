@@ -1,0 +1,402 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!  0 '*****************************************************************
+!!  0 ' マクロ名（虫達）
+!!  0 ' 見出し（画面の中で虫が増殖）
+!!  0 ' ファイル名（bugs.txt）
+!!  0 '									
+!!  0 '			虫　for Z MACRO
+!!  0 '						ver 1.0	
+!!  0 '									
+!!  0 '					1993. 3. 5	N.E
+!!  0 '*****************************************************************
+
+!!  MAIN
+	ErrorBreakMode 0,0,0
+	$maxx = 36
+	$maxy = 14
+	randomize right(thistime, 2)
+!!現在編集中の文書を消さないばあいは、新しい文書で行う
+	deleteall
+	if ErrorCode() <> 0 then
+		NewDocument()
+		%newdocflag=1
+	else
+		%newdocflag=0
+	end if
+
+	ダイアログ
+	initialize $bugcnt
+	mloop %n
+
+!!新しい文書で実行していた場合は、捨てて元の文書にかえる
+	if %newdocflag = 1 then
+		Message("終わり（何かキーをおしてください）”)
+		Quit
+	end if
+end
+
+!!  MAIN LOOP
+sub mloop %n
+	insertmode 2
+	cntinfo $bugcnt
+	for %i = 1 to 999
+		if %i > $maxloop or $bugcnt = 0 then
+			exit for
+		end if
+		loopinfo %i
+		餌を撒く
+		movebugs
+	next
+end sub
+
+sub	movebugs
+	for %j = 1 to $maxbug
+		if %j > $bugcnt then
+			exit for
+		end if
+		movemushi %j
+		if $bugcnt < $maxbug then
+			newborn %j
+		end if
+	next
+end sub
+
+sub movemushi %n
+	delbug %n
+	$虫(%n,3) = $虫(%n,3) + 1				!! age
+	$虫(%n,4) = $虫(%n,4) - 1				!! pow
+	if $虫(%n,3) < $maxage and $虫(%n,4) > 0 then
+		%food = Zer(4)
+		%fcnt = 0
+		if $虫(%n,4) > $子作必要pow then
+			%x = $虫(%n,1)
+			%y = $虫(%n,2)
+			for %i = 1 to $bugcnt
+				if $虫(%i,4) > $子作必要pow then
+					if %x + 1 = $虫(%i,1) and \\
+							%y = $虫(%i,2) then
+						%food(1) = 1
+					elseif %x - 1 = $虫(%i,1) and \\
+							%y = $虫(%i,2) then
+						%food(2) = 1
+					elseif %x = $虫(%i,1) and \\
+							%y + 1 = $虫(%i,2) then
+						%food(3) = 1
+					elseif %x = $虫(%i,1) and \\
+							%y - 1 = $虫(%i,2) then
+						%food(4) = 1
+					end if
+				end if
+			next
+			for %i = 1 to 4
+				if %food(%i) then
+					%food(%fcnt) = %i - 1
+					%fcnt = %fcnt + 1
+				end if
+			next
+		else
+			if $虫(%n,1) + 1 <= %maxx then
+				if $餌($虫(%n,1) + 1,$虫(%n,2)) = 1 then
+					%food(%fcnt) = 0
+					%fcnt = %fcnt + 1
+				end if
+			end if
+			if $虫(%n,1) - 1 > 0 then
+				if $餌($虫(%n,1) - 1,$虫(%n,2)) = 1 then
+					%food(%fcnt) = 1
+					%fcnt = %fcnt + 1
+				end if
+			end if
+			if $虫(%n,2) + 1 <= %maxy then
+				if $餌($虫(%n,1),$虫(%n,2) + 1) = 1 then
+					%food(%fcnt) = 2
+					%fcnt = %fcnt + 1
+				end if
+			end if
+			if $虫(%n,2) - 1 > 0 then
+				if $餌($虫(%n,1),$虫(%n,2) - 1) = 1 then
+					%food(%fcnt) = 3
+					%fcnt = %fcnt + 1
+				end if
+			end if
+		end if
+		if %fcnt > 0 then
+			%vec = %food(int(rand * %fcnt))		!! 餌の方向
+		else 
+			if IsKeyPressed() <> 0 then 
+				%vec = int(rand * 20)		!! 動く方向
+			else
+				%vec = int(rand * 6)		!! 動く方向
+			end if
+		end if
+		if %vec > 5 then
+			%key = getkey(2)
+			if %key = "6" then
+				%vec = 0
+			elseif %key = "4" then
+				%vec = 1
+			elseif %key = "2" then
+				%vec = 2
+			elseif %key = "8" then
+				%vec = 3
+			else
+				変更ダイアログ
+			end if
+		end if
+		if %vec = 0 or %vec = 4 then
+			if $虫(%n,1) < $maxx
+				$虫(%n,1) = $虫(%n,1) + 1	!! X座標
+			else
+				$虫(%n,1) = $虫(%n,1) - 1	!! X座標
+			end if
+		elseif %vec = 1 or %vec = 5 then
+			if $虫(%n,1) > 1
+				$虫(%n,1) = $虫(%n,1) - 1	!! X座標
+			else
+				$虫(%n,1) = $虫(%n,1) + 1	!! X座標
+			end if
+		elseif %vec = 2 then
+			if $虫(%n,2) < $maxy
+				$虫(%n,2) = $虫(%n,2) + 1	!! y座標
+			else
+				$虫(%n,2) = $虫(%n,2) - 1	!! y座標
+			end if
+		else
+			if $虫(%n,2) > 1
+				$虫(%n,2) = $虫(%n,2) - 1	!! y座標
+			else
+				$虫(%n,2) = $虫(%n,2) + 1	!! y座標
+			end if
+		end if
+		if $餌($虫(%n,1),$虫(%n,2)) then
+			$餌($虫(%n,1),$虫(%n,2)) = 0
+			$虫(%n,4) = $虫(%n,4) + $餌の持つpow	!! pow
+		end if
+		dispbug %n
+	else
+		$bugcnt = $bugcnt - 1
+		for %i = %n to $bugcnt
+			$虫(%i,1) = $虫(%i + 1,1)
+			$虫(%i,2) = $虫(%i + 1,2)
+			$虫(%i,3) = $虫(%i + 1,3)
+			$虫(%i,4) = $虫(%i + 1,4)
+		next
+		cntinfo $bugcnt
+	end if
+end sub
+
+sub newborn %n
+	for %i = 1 to $bugcnt
+		if $虫(%i,1) = $虫(%n,1) and $虫(%i,2) = $虫(%n,2) then
+			if $虫(%n,4) > $子作必要pow and \\
+					$虫(%i,4) > $子作必要pow \\
+							and %i <> %n then
+				$bugcnt = $bugcnt + 1
+				$虫($bugcnt,1) = $虫(%n,1)	!! x
+				$虫($bugcnt,2) = $虫(%n,2)	!! y
+				$虫($bugcnt,3) = 0		!! age
+				$虫($bugcnt,4) = $出生時のpow	!! pow
+				$虫(%i,4) = $虫(%i,4) - $子作消費pow
+				$虫(%n,4) = $虫(%n,4) - $子作消費pow
+				cntinfo $bugcnt
+				exit for
+			end if
+		end if
+	next
+end sub
+
+sub delbug %n
+	for %i = 1 to $bugcnt
+		if $虫(%i,1) = $虫(%n,1) and $虫(%i,2) = $虫(%n,2) then
+			if %i <> %n then
+				exit for
+			end if
+		end if
+	next
+	if %i > $bugcnt then
+		column $虫(%n,1) * 2 - 1
+		row $虫(%n,2)
+		if $餌($虫(%n,1),$虫(%n,2)) = 1 then
+			insert "・"
+		else
+			insert "　"
+		end if
+	end if
+end sub
+
+sub dispbug %n
+	column $虫(%n,1) * 2 - 1
+	row $虫(%n,2)
+	insert "虫"
+end sub
+
+sub loopinfo %n
+	column 13
+	row $maxy + 1
+	insert %n
+end sub
+
+sub cntinfo %n
+	column 51
+	row $maxy + 1
+	insert "   "
+	column 51
+	insert %n
+end sub
+
+sub 餌を撒く
+	%cnt = $maxx * $maxy * $餌出現率 / 100		!! 餌の数
+	for %i = 1 to %cnt
+		%x = int(rand * $maxx) + 1
+		%y = int(rand * $maxy) + 1
+		if $餌(%x,%y) = 0 then
+			$餌(%x,%y) = 1
+			for %n = 1 to $bugcnt
+				if %x = $虫(%n,1) and %y = $虫(%n,2) then
+					exit for
+				end if
+			next
+			if %n > $bugcnt then
+				column %x * 2 - 1
+				row %y
+				insert "・"
+			end if
+		end if
+	next
+end sub
+
+sub initialize %n
+	$maxbug = 100
+	$虫 = Zer($maxbug,4)
+	$餌 = Zer($maxx,$maxy)
+	for %i = 1 to %n
+		$虫(%i,1) = int(rand * $maxx) + 1	!! X座標
+		$虫(%i,2) = int(rand * $maxy) + 1	!! Y座標
+		$虫(%i,3) = int(rand * $maxage) + 1	!! age
+		$虫(%i,4) = int(rand * $maxage) + 1	!! pow
+	next
+	insertmode 1
+	$c = ""
+	for %i = 1 to $maxx * 2
+		$c = $c & " "
+	next
+	for %i = 1 to $maxy
+		column 1
+		row %i
+		insert $c
+	next 
+	Insert "ループ回数　　　　　　　　　　　　　　　　虫の数　　　匹　"
+	insertmode 2
+	for %i = 1 to %n
+		dispbug %i
+	next
+end sub
+
+sub 変更ダイアログ
+	CreateDialog %w
+	LocationDialog %w, 1, 2, 78, 8
+	%x = 14
+	%y = 1
+	CreateNumericField %w, "ループ回数", %x, %y, 3, 1, 999, $maxloop
+	SetControlTitle %w, "ループ回数", 1, %y, "ループ回数"
+	%y = %y +1
+	CreateNumericField %w, "虫の寿命", %x, %y, 3, 1, 999, $maxage
+	SetControlTitle %w, "虫の寿命", 1, %y, "虫の寿命"
+	%y = %y +1
+	CreateNumericField %w, "餌出現率", %x, %y, 2, 0, 99, $餌出現率
+	SetControlTitle %w, "餌出現率", 1, %y, "餌出現率"
+	%y = %y +1
+	CreateNumericField %w, "餌の持つpow", %x, %y, 2, 1, 99, $餌の持つpow
+	SetControlTitle %w, "餌の持つpow", 1, %y, "餌の持つpow"
+	%y = %y +1
+	CreateNumericField %w, "出生時のpow", %x, %y, 2, 1, 99, $出生時のpow
+	SetControlTitle %w, "出生時のpow", 1, %y, "出生時のpow"
+	%y = %y +1
+	CreateNumericField %w, "子作必要pow", %x, %y, 3, 1, 999, $子作必要pow
+	SetControlTitle %w, "子作必要pow", 1, %y, "子作必要pow"
+	%y = %y +1
+	CreateNumericField %w, "子作消費pow", %x, %y, 3, 1, 999, $子作消費pow
+	SetControlTitle %w, "子作消費pow", 1, %y, "子作消費pow"
+	$変更文字列 = DeleteAfterShowDialog(%w)
+	if $変更文字列 = NIL then
+		stop
+	end if
+	$maxloop = $変更文字列("ループ回数")
+	$maxage = $変更文字列("虫の寿命")
+	$餌出現率 = $変更文字列("餌出現率")
+	$餌の持つpow = $変更文字列("餌の持つpow")
+	$出生時のpow = $変更文字列("出生時のpow")
+	$子作必要pow = $変更文字列("子作必要pow")
+	$子作消費pow = $変更文字列("子作消費pow")
+end sub
+
+sub ダイアログ
+	CreateDialog %w
+	LocationDialog %w, 1, 2, 78, 8
+	%x = 14
+	%y = 1
+	CreateNumericField %w, "ループ回数", %x, %y, 3, 1, 999, 50
+	SetControlTitle %w, "ループ回数", 1, %y, "ループ回数"
+	%y = %y +1
+	CreateNumericField %w, "虫の数", %x, %y, 2, 1, 99, 20
+	SetControlTitle %w, "虫の数", 1, %y, "虫の数"
+	%y = %y +1
+	CreateNumericField %w, "虫の寿命", %x, %y, 3, 1, 999, 80
+	SetControlTitle %w, "虫の寿命", 1, %y, "虫の寿命"
+	%y = %y +1
+	CreateNumericField %w, "餌出現率", %x, %y, 2, 0, 99, 3
+	SetControlTitle %w, "餌出現率", 1, %y, "餌出現率"
+	%y = %y +1
+	CreateNumericField %w, "餌の持つpow", %x, %y, 2, 1, 99, 5
+	SetControlTitle %w, "餌の持つpow", 1, %y, "餌の持つpow"
+	%y = %y +1
+	CreateNumericField %w, "出生時のpow", %x, %y, 2, 1, 99, 30
+	SetControlTitle %w, "出生時のpow", 1, %y, "出生時のpow"
+	%y = %y +1
+	CreateNumericField %w, "子作必要pow", %x, %y, 3, 1, 999, 50
+	SetControlTitle %w, "子作必要pow", 1, %y, "子作必要pow"
+	%y = %y +1
+	CreateNumericField %w, "子作消費pow", %x, %y, 3, 1, 999, 20
+	SetControlTitle %w, "子作消費pow", 1, %y, "子作消費pow"
+	$文字列 = DeleteAfterShowDialog(%w)
+	if $文字列 = NIL
+		stop
+	end if
+	$maxloop = $文字列("ループ回数")
+	$bugcnt = $文字列("虫の数")
+	$maxage = $文字列("虫の寿命")
+	$餌出現率 = $文字列("餌出現率")
+	$餌の持つpow = $文字列("餌の持つpow")
+	$出生時のpow = $文字列("出生時のpow")
+	$子作必要pow = $文字列("子作必要pow")
+	$子作消費pow = $文字列("子作消費pow")
+end sub
+

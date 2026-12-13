@@ -1,0 +1,367 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!  0 '*****************************************************************
+!!  0 ' マクロ名（バイオリズム）
+!!  0 ' 見出し（バイオリズム表示）
+!!  0 ' ファイル名（BIORHYTH.TXT）
+!!  0 '									
+!!  0 '		 バイオリズム表示 for PlayRite 				
+!!  0 '						ver 1.01		
+!!  0 '									
+!!  0 '	・概要・　　生年月日を入力すると日数を計算して		        
+!!  0 '   	    バイオリズムグラフを表示する		　　　　
+!!  0 '	・注意・　　このマクロを実行すると強制的に画面表示を詳細	
+!!  0 '		　　モードにします。    				
+!!  0 '*****************************************************************
+
+!! *********************************************************************
+!!   メイン処理
+!! *********************************************************************
+!! main
+    insertmode 1
+    ErrorBreakMode 0,0,0
+    %a = GetJWEnvironment
+    deleteall
+!!全文書削除しないときは、新しい文書を立ちあげる
+    %err = ErrorCode()
+    if %err <> 0 then
+	NewDocument()
+	%newdoc = 1
+    else
+	%newdoc = 0
+    end if
+    JWEnvironment 2 
+    ScreenMode 2
+    randomize(right(thistime, 2))
+    init
+    mloop
+    CancelMode
+!!新しい文書上で実行していた場合、文書を消去して帰るかどうかの選択
+    if %newdocflag = 1 then
+	if Alert("この文書を削除しますか？") = 1 then
+		Quit
+	end if
+    end if
+    JWEnvironment %a 
+end
+
+!! *********************************************************************
+!!	実行メインループ
+!! *********************************************************************
+sub mloop
+	!! 名前と生年月日を入力する
+	do 
+		inputname
+		$borntotal = totaldays ($dia("d_num1"),$dia("d_num2"),$dia("d_num3"))
+		$thisyear = left(ThisDate(), 4)
+		$thismonth = mid(ThisDate(), 6, 2)
+		$thisday = right(ThisDate(), 2)
+		$todaytotal = totaldays($thisyear, $thismonth, $thisday)
+		$monthtotal = totaldays($thisyear, $thismonth, 1)
+		if $borntotal > $todaytotal then
+			message "未来人はだめです"
+		elseif $dia("d_num3") > monmaxday($dia("d_num1"), $dia("d_num2")) then
+			message "そんな日は存在しないはずですが"
+		else 
+			if $dia("d_num2") = $thismonth and $dia("d_num3") = $thisday then
+				message "お誕生日おめでとうございます"
+			end if
+			exit do
+		end if
+	loop until 0
+	writedata
+end sub
+
+!! *********************************************************************
+!!	日数計算
+!! *********************************************************************
+!!	1800年 1月 1日を基準として指定日までの経過日数を計算する
+function	totaldays %year, %month, %day
+	%totalday = 0
+	%tmpyear = %year - 1800
+	%uruu = int(%tmpyear / 4) - int(%tmpyear / 100) + int(%tmpyear / 400)
+	%totalday = %tmpyear * 365 + %uruu
+	%totalday = %totalday + $monhosei(%month) + %day
+	totaldays = %totalday
+end function
+
+!! *********************************************************************
+!!   月の最大日数計算
+!! *********************************************************************
+function	monmaxday %year, %month
+	monmaxday = $mondays(%month)
+	if %month <> 2 then
+		exit function
+	end if
+	%tmpyear = %year
+	%uruu = 0
+	if int(%tmpyear / 4) * 4 = %year then
+		if int(%tmpyear / 100) * 100 <> %year then
+			%uruu = 1
+		elseif int(%tmpyear / 400) * 400 = %year then
+			%uruu = 1
+		end if
+	end if
+	monmaxday = $mondays(%month) + %uruu
+end function
+
+!! *********************************************************************
+!!	和暦から西暦年数を計算する
+!! *********************************************************************
+function watosei %nengo, %nen
+    %year = $nengostart(%nengo, 1)
+    %year = %year + %nen - 1
+    watosei = %year
+end function
+!! *********************************************************************
+!!	西暦から和暦を計算する
+!! *********************************************************************
+function seitowa %year, %month, %day
+    %total1 = totaldays (%year, %month, %day)
+    %total2 = totaldays ($nengostart(1, 1), $nengostart(1, 2), $nengostart(1, 3))
+    if %total1 < %total2 then
+	seitowa = "江戸以前"
+	exit function
+    end if
+    for %nn = 2 to 4
+	%total2 = totaldays ($nengostart(%nn, 1), $nengostart(%nn, 2), $nengostart(%nn, 3))
+ 	if %total1 < %total2 then
+	    seitowa = $nengo(%nn-1, 1) & Zen(%year - $nengostart(%nn-1, 1) + 1)
+	    exit function
+	end if
+    next
+    seitowa = $nengo(4, 1) & Zen(%year - $nengostart(4, 1) + 1)
+end function
+
+!! *********************************************************************
+!!	数値を漢字に変換
+!! *********************************************************************
+function numkan %num
+    %num1 = %num
+    %keta = 10000
+    %ketasu = 5
+    %moji = ""
+    for %ketasu = 5 to 1 step -1
+	%ketanum = 0
+        do while %num1 >= %keta 
+	    %num1 = %num1 - %keta
+	    %ketanum = %katanum + 1
+	loop
+ 	%keta = %keta / 10
+	if %ketanum > 0 then
+	    %moji = %moji & $kansuji(%ketanum) & $kanketa(%ketasu)
+	end if
+    next 
+    numkan = %moji
+end function
+
+!! *********************************************************************
+!!	ダイアログ種別
+!! *********************************************************************
+sub inputname
+    %a = alert ("年数入力方法は？",,$koyomi)
+    if %a = 1 then
+	inputname2
+    else
+	inputname1
+    end if
+end sub
+
+!! *********************************************************************
+!!	名前入力ダイアログ西暦
+!! *********************************************************************
+sub inputname1 
+	CreateDialog %input1
+	LocationDialog %input1, 15, 5, 50, 6
+	CreateTextField %input1,"d_str1", 25, 1, 20,,,1
+	SetControlTitle %input1,"d_str1",3,1, "あなたの名前"
+	CreateNumericField %input1, "d_num1", 23, 3, 8, 1800, 9999, 1900, 0
+	SetControlTitle %input1,"d_num1",3,3, "生まれた年"
+	CreateNumericField %input1, "d_num2", 23, 4, 3, 1, 12, 1, 1
+	SetControlTitle %input1,"d_num2",3,4, "生まれた月"
+	CreateNumericField %input1, "d_num3", 23, 5, 3, 1, 31, 1, 1
+	SetControlTitle %input1,"d_num3",3,5, "生まれた日"
+	CreateRadioButton %input1, "d_bot1", 23, 6, $blood,,1
+	SetControlTitle %input1,"d_bot1",3,6, "血液型"
+	$dia = DeleteAfterShowDialog(%input1)
+	if $dia = NIL then
+		Message("中断します",0)
+		stop
+	end if
+end sub
+!! *********************************************************************
+!!	名前入力ダイアログ和暦
+!! *********************************************************************
+sub inputname2 
+	CreateDialog %input1
+	LocationDialog %input1, 15, 4, 50, 7
+	CreateTextField %input1,"d_str1", 25, 1, 20,,,1
+	SetControlTitle %input1,"d_str1",3,1, "あなたの名前"
+	CreateRadioButton %input1, "d_rad1", 3, 3, $nengo,, 3
+	CreateNumericField %input1, "d_num1", 23, 4, 3, 1, 99, 1, 1
+	SetControlTitle %input1,"d_num1",3,4, "生まれた年"
+	CreateNumericField %input1, "d_num2", 23, 5, 3, 1, 12, 1, 1
+	SetControlTitle %input1,"d_num2",3,5, "生まれた月"
+	CreateNumericField %input1, "d_num3", 23, 6, 3, 1, 31, 1, 1
+	SetControlTitle %input1,"d_num3",3,6, "生まれた日"
+	CreateRadioButton %input1, "d_bot1", 23, 7, $blood,,1
+	SetControlTitle %input1,"d_bot1",3,7, "血液型"
+	$dia = DeleteAfterShowDialog(%input1)
+	if $dia = NIL then
+		Message("中断します",0)
+		stop
+	end if
+	$dia("d_num1") = watosei($dia("d_rad1"), $dia("d_num1"))
+end sub
+
+!! *********************************************************************
+!!	変数初期化
+!! *********************************************************************
+sub init
+!!	$kansuji = {"一", "二", "三", "四", "五", "六", "七", "八", "九"}
+!!	$kanketa = {"", "十", "百", "千", "万"}
+	$koyomi = {{"和暦","W/ﾜ"}, {"西暦", "S/ｾ"}}
+	$nengo = {{"明治","M/ﾒ"}, {"大正","T/ﾀ"}, {"昭和","S/ｼ"}, {"平成","H/ﾍ" }}
+	$nengostart = {{1868, 9, 8}, {1912, 7, 40}, {1926, 12, 25}, {1989, 1, 7}}
+	$sintai = {23, 28, 33}
+	!!	日数計算時の月ごとの日数
+	$mondays = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
+	$monhosei = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334}
+	$weeks = {"土", "日", "月", "火", "水", "木", "金", "土"}
+	$blood = {{"Ａ", "a/ｱ"}, {"Ｂ", "b/ﾋ"}, {"ＡＢ", "c/ｴ"}, {"Ｏ","o/ｵ"}}
+	$centerrow = 13.5
+end sub
+
+!! *********************************************************************
+!!   バイオリズムグラフ表示
+!! *********************************************************************
+sub	writedata
+	%bornweek = DayOfWeek($dia("d_num1"), $dia("d_num2"), $dia("d_num3")) + 1
+	%todayweek = DayOfWeek($thisyear, $thismonth, $thisday) + 1
+	insert "",1
+	insert "      *******  　あなたの今月のバイオリズム    ******",1
+	insert "",1
+	insert  $dia("d_str1") & "さん",0　
+	column 25
+	insert " " & seitowa($dia("d_num1"), $dia("d_num2"), $dia("d_num3")) & "(" & $dia("d_num1") & ")年" & Zen($dia("d_num2")) & "月" & Zen($dia("d_num3")) & "日（" & $weeks(%bornweek) & "）生  " & $blood($dia("d_bot1"), 1) & "型", 1                                
+	insert "",1
+	insert "   " & seitowa($thisyear, $thismonth, $thisday) & "(" & $thisyear & ")年" & Zen($thismonth) & "月" & Zen($thisday) & "日(" & $weeks(%todayweek) & ")現在   " & Zen(($todaytotal - $borntotal)) & "日生きています", 1
+	insert "",1
+	insert "                                                             身体",1
+	insert "                                                             感情",1
+	insert "                                                             知性",1
+	insert "                                                             ",1
+	insert "",1
+	insert "-+-------------+-------------+-------------+------------+------", 1
+	insert " 1             8             15            22           28", 1
+	insert "",1
+	insert "",1
+	insert "",1
+	insert "",1
+	insert "",1
+
+	DiagonalMode 2,1
+	row 8
+	column 69
+	DiagonalStart
+	CursorRight 2
+	DiagonalEnd
+	Diagonal 1,2,2,0,0
+	row 9
+	column 69
+	DiagonalStart
+	CursorRight 2
+	DiagonalEnd
+	Diagonal 1,3,3,0,0
+	row 10
+	column 69
+	DiagonalStart
+	CursorRight 2
+	DiagonalEnd
+	Diagonal 1,4,4,0,0
+
+	column (($thisday * 2) + 1)
+	row 8
+	DiagonalStart
+	CursorDown 11
+	DiagonalEnd
+	Diagonal 1,1,1,0,0
+
+	!!身体
+	for %num = 1 to 3
+	    %monthtotal = $monthtotal
+	    %monthtotal = %monthtotal - $borntotal
+	    do while %monthtotal < 0
+	        %monthtotal = %monthtotal + $sintai(%num)
+	    loop
+	    %monthtotal = %monthtotal - (int(%monthtotal / $sintai(%num)) * $sintai(%num))
+	    %kakudoday = ((2 * Pi) / ($sintai(%num)))
+	    putgraph %monthtotal * %kakudoday, %kakudoday, %num + 1 
+	next
+end sub
+sub	putgraph %shoki , %shuuki, %senshu 
+	!!グラフを描く
+	%kakudo = %shoki
+	$currow = int($centerrow - (sin(%kakudo) * 6))
+	row $currow
+	column 2
+	DiagonalStart
+	%maxday = monmaxday($thisyear, $thismonth)
+	for %day = 1 to %maxday 
+		%kakudo = %kakudo + %shuuki
+		if %kakudo >= (2 * Pi) then
+			%kakuddo = %kakudo - (2 * Pi)
+		end if
+		cursorupdown( int($centerrow - (sin(%kakudo) * 6)))
+		CursorRight 2
+		DiagonalEnd
+		Diagonal 1,%senshu,%senshu,0,0
+		DiagonalStart
+	next
+end sub
+
+!! *********************************************************************
+!!	カーソルを移動させる
+!! *********************************************************************
+sub	cursorupdown %curr
+	if $currow < %curr then
+		do
+			CursorDown 1
+			$currow = $currow + 1
+		loop until $currow = %curr
+	elseif $currow > %curr then
+		do
+			CursorUp 1
+			$currow = $currow - 1
+		loop until $currow = %curr
+        end if
+end sub
+
+

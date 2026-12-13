@@ -1,0 +1,170 @@
+!!                  *************Attention************
+!!‚¨‹q—l‚ÍA‚±‚Ìƒ}ƒNƒƒTƒ“ƒvƒ‹ƒvƒƒOƒ‰ƒ€‚ðŒ»ó‚Ì‚Ü‚Ü‚ÅA‚à‚µ‚­‚Í‰ü•Ï‚µ‚½
+!!ƒvƒƒOƒ‰ƒ€‚ð‘æŽOŽÒ‚É”z•z‚·‚é‚±‚Æ‚ª‚Å‚«‚Ü‚·B                          
+!!
+!!‚½‚¾‚µA‚±‚ÌƒvƒƒOƒ‰ƒ€‚ÍŠ”Ž®‰ïŽÐƒWƒƒƒXƒgƒVƒXƒeƒ€‚ªì¬‚µ‚½‚Ì‚à‚Ì‚Å‚ ‚èA
+!!‚±‚ÌƒvƒƒOƒ‰ƒ€‚Ì’˜ìŒ ‚ÍAŠ”Ž®‰ïŽÐƒWƒƒƒXƒgƒVƒXƒeƒ€‚É‹A‘®‚µ‚Ü‚·B
+!!]‚¢‚Ü‚µ‚ÄAˆÈ‰º‚ÌðŒ‚É“¯ˆÓA…Žç‚µ‚Ä‚¢‚½‚¾‚¢‚½ã‚Å‚²—˜—p‰º‚³‚¢‚Ü‚·‚æ
+!!‚¤‚¨Šè‚¢‚¢‚½‚µ‚Ü‚·B
+!!
+!!‡@‚±‚ÌƒvƒƒOƒ‰ƒ€‹y‚Ñ‚¨‹q—l‚ª‰ü•Ï‚µ‚½ƒvƒƒOƒ‰ƒ€‚ð”z•z‚·‚éê‡‚ÍA–³ž‚É
+!!‚Äs‚Á‚Ä‰º‚³‚¢B
+!!
+!!‡A‚¨‹q—l‚ª‰ü•Ï‚µ‚½ƒvƒƒOƒ‰ƒ€‚ÍA‚¨‹q—l‚ÆŠ”Ž®‰ïŽÐƒWƒƒƒXƒgƒVƒXƒeƒ€‚Ì‹¤“¯
+!!‚Ì’˜ì•¨‚Æ‚È‚è‚Ü‚·B]‚Á‚ÄA‰ü•Ï‚µ‚½ƒvƒƒOƒ‰ƒ€‚É‚ÍAˆÈ‰º‚Ì•\Ž¦‚ð‰ü•Ï‚µ
+!!‚½ƒvƒƒOƒ‰ƒ€‚Ì–`“ª‚És‚Á‚Ä‰º‚³‚¢B
+!!u‚±‚ÌƒvƒƒOƒ‰ƒ€‚ÍAŠ”Ž®‰ïŽÐƒWƒƒƒXƒgƒVƒXƒeƒ€‚©‚ç’ñ‹Ÿ‚³‚ê‚½ƒvƒƒOƒ‰ƒ€‚ð
+!!—˜—p‚µ‚Äì¬‚µ‚½‚à‚Ì‚Å‚·Bv
+!!
+!!‡B‚±‚ÌƒvƒƒOƒ‰ƒ€‹y‚Ñ‚¨‹q—l‚ª‰ü•Ï‚µ‚½ƒvƒƒOƒ‰ƒ€‚ÉŠÖ‚·‚é‚¨–â‚¢‡‚í‚¹‚É‚ÍA
+!!•¾ŽÐ‚ÍˆêØ‚¨“š‚¦‚¢‚½‚µ‚Ü‚¹‚ñB
+!!
+!!‡C•¾ŽÐ‚ÍA‚±‚ÌƒvƒƒOƒ‰ƒ€‚ª‚¨‹q—l‚ÌŽg—p–Ú“I‚É“K‡‚·‚é‚±‚Æ‚Ì•ÛØ‚Ís‚¢‚Ü
+!!‚¹‚ñB‚±‚ÌƒvƒƒOƒ‰ƒ€‚ÌŽg—pŒ‹‰Ê‚É‚Â‚«‚Ü‚µ‚Ä‚ÍA‚¨‹q—l‚ÌÓ”C‚Æ‚³‚¹‚Ä‚¢‚½
+!!‚¾‚«‚Ü‚·B
+!!
+!!**********************************************************************
+!!@i‚bj@1993@Š”Ž®‰ïŽÐƒWƒƒƒXƒgƒVƒXƒeƒ€ 
+!!**********************************************************************
+
+!! yƒ}ƒNƒ–¼ziƒcƒŠ[j
+!! yŒ©o‚µziƒfƒBƒŒƒNƒgƒŠƒcƒŠ[•\Ž¦j
+!! yƒtƒ@ƒCƒ‹–¼ziTREE.TXTj
+!!
+!! yƒ^ƒCƒgƒ‹z‚”‚’‚…‚…ƒRƒ}ƒ“ƒh
+!! y‹@”\ŠT—vz‚c‚n‚r ‚TD‚O‚O‚ÌŠg’£ƒRƒ}ƒ“ƒh‚É‘¶Ý‚·‚é‚”‚’‚…‚…ƒRƒ}ƒ“ƒh‚Æ
+!!             “¯—l‚Ìˆ—‚ðs‚¢AŽÀsŒ‹‰Ê‚ðƒJ[ƒ\ƒ‹ˆÊ’u‚É’Ç‰Á‚·‚éB
+!! y“ü—Íî•ñzƒfƒBƒŒƒNƒgƒŠƒpƒX–¼
+!! y‹L@@Ž–zŒŸõ‰Â”\‚ÈƒfƒBƒŒƒNƒgƒŠ‚ÌŠK‘w”‚ÍA‰^—p‚·‚éã‚Å–³§ŒÀ‚Å‚·B
+!!             i”z—ñ•Ï”‚Ì§ŒÀ‚ÉˆË‘¶‚µ‚Ü‚·BFÅ‘åŠK‘w”Å‘å—v‘f”j
+!! yì ¬ ŽÒzƒSƒ“
+!! yì¬“ú•tz‚P‚X‚X‚R”N‚RŒŽ‚R“úi…j
+
+!! ƒƒƒCƒ“ˆ—„
+	ErrorBreakMode 0,0,0
+	%Insmode=GetInsertMode
+	‘}“üÓ°ÄÞ
+	Message("‘ÎÛ‚ÌƒfƒBƒŒƒNƒgƒŠ–¼‚ðŽw’è‚µ‚Ä‚­‚¾‚³‚¢", 0)
+	%dir = InputDirectory("")
+
+	%dir2 = %dir
+	if Right(%dir,2) <> ":\" and \\
+			Right(%dir,1) = "\" then
+		%dir2 = Left(%dir,Len(%dir) - 1)
+	end if
+	%list = GetFileList(%dir2, "*.*", 2, 2, 1)
+	if %list = nil then
+		Insert("ƒpƒX‚ÌŽw’è‚ªˆá‚¤‚©A‚Ü‚½‚ÍƒTƒuƒfƒBƒŒƒNƒgƒŠ‚ª‚ ‚è‚Ü‚¹‚ñ", 1)
+		%err = ErrorCode()
+		if %err <> 0 then
+			ErrorStop()
+		end if
+	else
+		call tree(%dir)
+	end if
+
+	‘}“üÓ°ÄÞ %Insmode
+end
+
+!! ƒƒfƒBƒŒƒNƒgƒŠ\‘¢‚ðÄ‹A“I‚Éo—Í‚·‚é„
+sub tree(%dir)
+	%nest = 1 !! ƒfƒBƒŒƒNƒgƒŠŠK‘w”
+	%step = 1 !! ˆ—Ží•ÊF 1 --> ƒfƒBƒŒƒNƒgƒŠƒŠƒXƒg‚ÌŽæ“¾,
+		@!!            2 --> ƒfƒBƒŒƒNƒgƒŠƒGƒŒƒƒ“ƒg‚Ì•\Ž¦
+	%path(%nest) = %dir
+	if Right(%dir, 2) >< ":\" then
+		Insert(Left(%dir, Len(%dir) - 1), 1)
+		%err = ErrorCode()
+		if %err <> 0 then
+			ErrorStop()
+		end if
+	else
+		Insert(%dir, 1)
+		%err = ErrorCode()
+		if %err <> 0 then
+			ErrorStop()
+		end if
+	end if
+	do
+		if %step = 1 then
+			if len(%path(%nest))<>3  and		\\
+				Right(%path(%nest), 1) = "\" then
+				%wpath = left(%path(%nest),	\\
+						len(%path(%nest))-1)
+			else
+				%wpath = %path(%nest)
+			end if
+       			%list(%nest) = GetFileList(%wpath, "*.*", 2, 2, 1)
+			%element(%nest) = 0
+       			%step = 2
+		end if
+		if %step = 2 then
+			%i = 0
+			%j = 0
+			%last(%nest) = 1
+			ForEach %wname in %list(%nest)
+				if %wname >< ".\" and %wname >< "..\" then
+					if %j = 1 then
+						%last(%nest) = 0
+						Exit ForEach
+					end if
+					if %i = %element(%nest) then
+						%j = 1
+						%dname = %wname
+					end if
+					%i = %i + 1
+				end if
+			Next
+			if %j = 1 then
+				%element(%nest) = %element(%nest) + 1
+				%wname = %dname
+				for %i = 1 to %nest - 1 step 1
+					if %last(%i) = 0 then
+						%line(%i) = "†¤  "
+					else
+						%line(%i) = "    "
+					end if
+				next
+				if %last(%nest) = 0 then
+					%line(%nest) = "†¾†¢"
+				else
+					%line(%nest) = "†¶†¢"
+				end if
+
+				%dname = %path(%nest) & %dname
+
+				for %i = 1 to %nest step 1
+					Insert(%line(%i), 0)
+					%err = ErrorCode()
+					if %err <> 0 then
+						ErrorStop()
+					end if
+				next
+
+				Insert(%wname, 1)
+				%err = ErrorCode()
+				if %err <> 0 then
+					ErrorStop()
+				end if
+
+				%nest = %nest + 1
+				%step = 1
+				%path(%nest) = %dname
+			else
+				if %nest = 1 then
+					exit do
+				else
+					%nest = %nest - 1
+				end if
+			end if
+		end if
+	loop
+end sub
+
+!!•¶‘‚É•¶Žš—ñ‚ª‘}“ü‚Å‚«‚È‚©‚Á‚½‚Æ‚«‚ÌƒGƒ‰[I—¹
+sub ErrorStop
+	message("ƒJ[ƒ\ƒ‹‚ð•¶Žš‚ª‘}“ü‰Â”\‚ÈˆÊ’u‚ÉˆÚ“®‚µ‚Ä‚©‚ç" & \\ 
+          "ŽÀs‚µ‚Ä‚­‚¾‚³‚¢")
+	stop
+end sub
+

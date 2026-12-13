@@ -1,0 +1,523 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!マクロ名（サイドノート）
+!!見出し（サイドノート複写、移動、削除）
+!!ファイル名（SIDENOTE.TXT）
+!!*******************************************************************
+!!ﾏｸﾛ:サイドノートマクロ
+!!機能：ｻｲﾄﾞｾﾙﾃﾞｰﾀのｺﾋﾟｰ･移動･削除･読込
+!!作成者：H.K
+!!変更者：M.K.
+!!変更者：M.H
+!!特記事項：・ESC-U-S-F（表示形式）で "表示しない" になっているセルが
+!!          　ある場合の動作には対応していません
+!!*******************************************************************
+ErrorBreakMode 0,0,0			!!Error Off
+if IsMacroEdit()
+	Message( "マクロ編集では実行できません")
+	stop
+end if
+
+%CSR = GetNowCursor()			!!カーソル位置を格納
+do 
+	%T = MENU_SELECT()
+	SELECT CASE %T
+		CASE 1
+			CALL SIDE_COPY	!!ｻｲﾄﾞｾﾙｺﾋﾟｰ
+		CASE 2
+			CALL SIDE_MOVE	!!ｻｲﾄﾞｾﾙ移動
+		CASE 3
+			CALL SIDE_DEL	!!ｻｲﾄﾞｾﾙ削除
+		CASE 4
+			CALL SIDE_FILE	!!ｻｲﾄﾞﾉｰﾄにﾃｷｽﾄﾌｧｲﾙを読み込む
+		CASE 5
+			CALL SIDE_STYLE	!!表示形式の切り替え
+		CASE 6
+			CALL SIDE_PLACE	!!表示位置の切り替え
+		CASE ELSE
+			exit do
+	END SELECT
+loop
+
+Message "終了します",0
+SetNowCursor( %CSR )			!!カーソル位置の復帰
+stop
+
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■  サイドセルコピー  サブルーチン                                ■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+SUB SIDE_COPY
+	%sts = GetSidenoteArea()	!!0-Close,1-一覧,2-ｶｰﾄﾞ
+	select case %sts
+	case 0,2
+		Alert "一覧表示にしてください",1,{{"確認","C/ｶ"}}
+	case 1
+		%cellp=GetCopyPosition()	!!セル
+		if %cellp=NIL then
+			exit sub
+		end if
+		%range=GetRowPosition()		!!行
+		%moto =%cellp("MOTO")
+		%saki =%cellp("SAKI")
+		JumpToSidenote
+		Call S_IC( %range, %moto, %saki )
+	end select
+END SUB
+
+SUB S_IC( %range, %moto, %saki )
+	Jump %range("spage"),%range("srow"),1
+	IF %saki>1 THEN
+!!		RIGHTCELL %saki-1
+		for %i = 1 to %saki-1
+			RIGHTCELL 1
+			if GetCursorArea()<>2 then
+				Alert "指定セルがオープンされていません",1,{{"確認","C/ｶ"}}
+				exit sub
+			end if
+		next
+	END IF
+	%count = 0
+	DO
+		%str=GETSIDENOTE(%moto)
+		if Trim(%str)<>"" then
+			%count = %count + 1
+			INSERT %str
+		end if
+		if getpage()=%range("epage") and getrow()=%range("erow")
+			exit do
+		end if
+		DOWNCELL
+	LOOP
+	if %count = 0 then
+		Alert "コピー元セルにはデータがありません",1,{{"確認","C/ｶ"}}
+	end if
+
+END SUB
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■  サイドセル移動  サブルーチン                                  ■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+SUB SIDE_MOVE
+	%sts = GetSidenoteArea()	!!0-Close,1-一覧,2-ｶｰﾄﾞ
+	select case %sts
+	case 0,2
+		Alert "一覧表示にしてください",1,{{"確認","C/ｶ"}}
+	case 1
+		%cellp=GetMovePosition()	!!セル
+		if %cellp=NIL then
+			exit sub
+		end if
+		%range=GetRowPosition()		!!行
+		%moto =%cellp("MOTO")
+		%saki =%cellp("SAKI")
+		JumpToSidenote
+		Call S_IM( %range, %moto, %saki )
+	end select
+END SUB
+
+SUB S_IM( %range, %moto, %saki )
+	Jump %range("spage"),%range("srow"),1
+	if %saki > %moto then
+		%max = %saki
+	else
+		%max = %moto
+	end if
+	IF %max>1 THEN
+		for %i = 1 to %max-1
+			RIGHTCELL 1
+			if GetCursorArea()<>2 then
+				Alert "指定セルがオープンされていません",1,{{"確認","C/ｶ"}}
+				exit sub
+			end if
+		next
+		LEFTCELL %max
+		RIGHTCELL %saki-1
+	END IF
+	%count = 0
+	DO
+		%str=GETSIDENOTE(%moto)	!!移動元のデータを取る
+		if Trim(%str)<>"" then
+			%count = %count + 1
+			INSERT %str	!!移動先に元データ記入
+		end if
+		if getpage()=%range("epage") and getrow()=%range("erow")
+			exit do
+		end if
+		DOWNCELL
+	LOOP
+	if %count = 0 then
+		Alert "移動元セルにはデータがありません",1,{{"確認","C/ｶ"}}
+	else
+		CALL S_ID(%range,%moto)	!!移動元のクリア
+	end if
+END SUB
+
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■  サイドセル内削除  サブルーチン                                ■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+SUB SIDE_DEL
+	%sts = GetSidenoteArea()	!!0-Close,1-一覧,2-ｶｰﾄﾞ
+	select case %sts
+	case 0,2
+		Alert "一覧表示にしてください",1,{{"確認","C/ｶ"}}
+	case 1
+		%cellp=GetDelPosition()	!!セル
+		if %cellp=NIL then
+			exit sub
+		end if
+		%range=GetRowPosition()	!!行
+		%moto =%cellp("MOTO")
+		JumpToSidenote
+		Call S_ID( %range, %moto )
+	end select
+END SUB
+
+SUB S_ID( %range, %moto )
+	Jump %range("spage"),%range("srow"),1
+	IF %moto>1 THEN
+		for %i = 1 to %moto-1
+			RIGHTCELL 1
+			if GetCursorArea()<>2 then
+				Alert "指定セルがオープンされていません",1,{{"確認","C/ｶ"}}
+				exit sub
+			end if
+		next
+	END IF
+
+	%mode = GetInsertMode()
+	InsertMode(1)
+	%count = 0
+	DO
+		%str = GetSidenote( %moto )
+		if Trim(%str)<>"" then
+			%count = %count + 1
+			%len = Len ( %str )
+			削除 %len
+		end if
+		if getpage()=%range("epage") and getrow()=%range("erow")
+			exit do
+		end if
+		下
+	LOOP
+	InsertMode(%mode)
+	if %count = 0 then
+		Alert "削除対象セルにはデータがありません",1,{{"確認","C/ｶ"}}
+	end if
+!!	DO
+!!		範囲モード　3
+!!		範囲始点
+!!		範囲終点 1,1
+!!		サイドノートクリア %moto
+!!		if getpage()=%range("epage") and getrow()=%range("erow")
+!!			exit do
+!!		end if
+!!		下
+!!	LOOP
+END SUB
+
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■  ファイルの読み込み                                            ■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+SUB SIDE_FILE
+	do 
+		guidance "ＣＳＶ形式（カンマ区切り）のファイル（拡張子 .TXT）を指定してください"
+		%FN=INPUTFILE("","*.TXT")
+		guidance ""
+		if %FN=NIL then
+			exit sub
+		end
+		guidance "ファイル名="&%FN
+		if Exact( Right(%FN,4),".txt",2) = false then
+			%ret = Alert("拡張子 .TXT のファイルを指定してください",1,{{"再設定","R/ｻ"},{"中止","A/ﾁ"}})
+		elseif ExistFile(%FN) = false then
+			%ret =Alert("ファイルがありません",1,{{"再設定","R/ｻ"},{"中止","A/ﾁ"}})
+		else
+			exit do
+		end if
+		if %ret = NIL or %ret = 2 then
+			guidance ""
+			exit sub
+		end if
+	loop
+
+	OPEN 1,%FN,"OUTIN"
+	if Missing(1) then
+		Alert "ファイルがオープンできません",1,{{"確認","C/ｶ"}}
+		guidance ""
+		exit sub
+	end if
+	MATINPUT 1,%data
+	if Missing(1) then
+		Alert "データがありません",1,{{"確認","C/ｶ"}}
+		guidance ""
+		Close 1
+		exit sub
+	end if
+	%size=MAXSIZE(%data)
+	サイドノートエリア　1,%size-1	!!最後の１つは通常文章
+	DO WHILE ( ( NOT MISSING(1) ) and Exist(%data(%size)) )
+		CALL SOUNYU(%size,%data)
+		次行
+		MATINPUT 1,%data
+	LOOP
+	CLOSE 1
+	guidance ""
+END SUB
+
+SUB SOUNYU(%size,%data)
+	挿入 %data(%size),1		!!最後の１つは通常文章
+	上
+
+	%s = %size-1
+	if %s=0 then
+		exit sub
+	end if
+	範囲モード 3
+	範囲始点
+	範囲終点 1,1
+
+	SELECT CASE %s
+	CASE 1
+		Sidenote %data(1)
+	CASE 2
+		Sidenote %data(1),%data(2)
+	CASE 3
+		Sidenote %data(1),%data(2),%data(3)
+	CASE 4
+		Sidenote %data(1),%data(2),%data(3),%data(4)
+	CASE 5
+		Sidenote %data(1),%data(2),%data(3),%data(4),%data(5)
+	CASE 6
+		Sidenote %data(1),%data(2),%data(3),%data(4),%data(5),%data(6)
+	CASE 7
+		Sidenote %data(1),%data(2),%data(3),%data(4),%data(5),%data(6),%data(7)
+	END SELECT
+END SUB
+
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■  表示形式の変更  サブルーチン                                  ■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+SUB SIDE_STYLE
+	%sts  =GetSidenoteArea()	!!0-Close,1-一覧,2-ｶｰﾄﾞ
+	%style=GetSideStyle()-1		!!表示形式
+
+	select case %style
+	case 0
+		SidenoteArea 0		!!Close
+		JumpStart
+	case 1
+		%num = GetSidenoteOpenWidth()
+		if %num = 0 then
+			SidenoteArea 0
+		elseif %num <> -1 then
+			SidenoteType 1	!!一覧
+			SidenoteArea 1,%num
+		end if
+		JumpStart
+	case 2
+		SidenoteType 2		!!カード
+		if %sts = 0 then
+			SidenoteArea 1,7
+		end if
+		JumpStart
+	end select
+END SUB
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■  表示位置の変更  サブルーチン                                  ■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+SUB SIDE_PLACE
+	%sts  =GetSidenoteArea()	!!0-Close,1-一覧,2-ｶｰﾄﾞ
+
+	select case %sts
+	case 0,1
+		do 
+			%dir = Alert("表示位置の変更",1,{{"上","U/ｳ"},{"下","D/ｼ"}})
+			select case %dir
+			case 1
+				前画面 1
+			case 2
+				次画面 1
+			case else
+				exit do
+			end select
+		loop
+	case 2
+		do
+			%dir = Alert("表示位置の変更",1,{{"前","B/ﾏ"},{"次","N/ﾂ"}})
+			select case %dir
+			case 1
+				PreviousCard
+			case 2
+				NextCard
+			case else
+				exit do
+			end select
+		loop
+	end select
+END SUB
+
+
+
+
+!!!!ダイアログ群
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■  コピーセル：元と先を聞くダイアログ                            ■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+FUNCTION GetCopyPosition()
+	CreateDialog %panel
+	LocationDialog %panel,3,4,32,2
+	CreateNumericField %panel,"MOTO",21,1,1,1,7,7
+	CreateNumericField %panel,"SAKI",21,2,1,1,7,7
+	SETCONTROLTITLE %panel,"MOTO",1,1,"コピー元セル番号"
+	SETCONTROLTITLE %panel,"SAKI",1,2,"コピー先セル番号"
+	GetCopyPosition=deleteAfterShowDialog(%panel)
+END FUNCTION
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■  移動セル：元と先を聞くダイアログ　                            ■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+FUNCTION GetMovePosition()
+	CreateDialog %panel
+	LocationDialog %panel,3,4,32,2
+	CreateNumericField %panel,"MOTO",21,1,1,1,7,7
+	CreateNumericField %panel,"SAKI",21,2,1,1,7,7
+	SETCONTROLTITLE %panel,"MOTO",1,1,"移動元セル番号"
+	SETCONTROLTITLE %panel,"SAKI",1,2,"移動先セル番号"
+	GetMovePosition=deleteAfterShowDialog(%panel)
+END FUNCTION
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■  削除セル：セル番号の入力ダイアログ                            ■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+FUNCTION GetDelPosition()
+	CreateDialog %panel
+	LocationDialog %panel,3,4,32,1
+	CreateNumericField %panel,"MOTO",21,1,1,1,7,7
+	SETCONTROLTITLE %panel,"MOTO",1,1,"削除セル番号"
+	GetDelPosition=deleteAfterShowDialog(%panel)
+END FUNCTION
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■  表示形式：どの形式にするかを選択                              ■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+FUNCTION GetSideStyle()
+	CreateDialog %panel
+	LocationDialog %panel,3,4,26,4
+	CreateRadioButton %panel,"style",16,1,{{"クローズ","1/1"},{"一覧形式","2/2"},{"カード型","3/3"},{" 中  止 ","4/4"}},2
+	SETCONTROLTITLE %panel,"style",1,1,"表示形式変更"
+	%ret=deleteAfterShowDialog(%panel)
+	if %ret=NIL then
+		GetSideStyle=4
+	else
+		GetSideStyle=%ret("style")
+	end if
+END FUNCTION
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■  表示幅：セル数で指定                                          ■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+FUNCTION GetSidenoteOpenWidth()
+	CreateDialog %panel
+	LocationDialog %panel,3,4,26,1
+	CreateNumericField %panel,"width",16,1,1,0,7,7,1
+	SETCONTROLTITLE %panel,"width",1,1,"表示セル数"
+	%ret=deleteAfterShowDialog(%panel)
+	if %ret=NIL then
+		GetSidenoteOpenWidth=-1
+	else
+		GetSidenoteOpenWidth=%ret("width")
+	end if
+END FUNCTION
+
+
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■  共通：開始行と終了行を得る      　                            ■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+FUNCTION GetRowPosition()
+	JUMPEND
+	%ret("epage")=GETPAGE
+	%ret("erow") =GETROW
+	JUMPSTART
+        %ret("spage")=GETPAGE
+	%ret("srow") =GETROW
+	GetRowPosition=%ret
+END FUNCTION
+
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■  サイドセルに移動                                              ■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+SUB JumpToSidenote
+	if GetCursorArea()<>2 then
+		ｻｲﾄﾞﾉｰﾄｼﾞｬﾝﾌﾟ 1
+	end if
+END SUB
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■  カーソル位置の取り込み＆設定                                  ■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+FUNCTION GetNowCursor()
+	%ret("area")=GetCursorArea()
+	%ret("page")=GetPage()
+	%ret("row")=GetRow()
+	GetNowCursor=%ret
+end FUNCTION
+
+SUB SetNowCursor(%csr)
+	if %csr("area")<>2 and GetCursorArea()=2 then
+		ｻｲﾄﾞﾉｰﾄｼﾞｬﾝﾌﾟ 2
+	end if
+	jump %csr("page"),%csr("row"),1
+end SUB
+
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■  メインメニュー                                                ■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+FUNCTION MENU_SELECT
+	CREATEMENU %panel
+	LOCATIONMENU %panel,3,4,20,7
+	ADDMENUITEM %panel,"セルデータコピー","C/ｺ",1
+	ADDMENUITEM %panel,"セルデータ移動","M/ｲ",2
+	ADDMENUITEM %panel,"セルデータ削除","D/ｻ",3
+	ADDMENUITEM %panel,"テキスト読込","L/ﾖ",4
+	ADDMENUITEM %panel,"表示形式の変更","S/ｹ",5
+	ADDMENUITEM %panel,"表示位置の変更","P/ｲ",6
+	ADDMENUITEM %panel,"終了","Q/ﾀ",7
+	MENU_SELECT=DELETEAFTERSHOWMENU (%panel)
+END FUNCTION
+
+

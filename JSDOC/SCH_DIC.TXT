@@ -1,0 +1,172 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!*********************************************************************
+!!マクロ名（簡易辞書・検索）
+!!見出し　（簡易辞書・検索サブマクロ）
+!!ファイル名（SCH_DIC.TXT）
+!!
+!!  		簡易辞書利用（スペルチェック）
+!!						1993.01.18　TF
+!!						1993.03.17  TF
+!!
+!!　辞書ファイル（$file）から指定の文字列で始まる語を検索しリストボック
+!!スに表示する。
+!!  リストボックスで選択した語を指定の位置に挿入する
+!!
+!!*********************************************************************
+
+common $dictionary
+if $dictionary = ""
+	message("簡易辞書を実行してください")
+	stop
+end if
+!!***********************************************************
+!!グローバル変数
+!!	$schstr		:ユーザーが指定した検索文字列
+!!	$hit()		:該当する文字列配列
+!!			 SelectListBox() に渡す際、添字は１から始まらな
+!!			 いといけないので０は未使用
+!!	$sltstr		:ユーザーがリストボックスで選択した語
+!!	$file		:辞書ファイル
+!!***********************************************************
+
+
+!!***************************
+!!◆メイン
+!!***************************
+
+$file = $dictionary
+
+!!文字列入力
+IF InputSchStr() = FALSE THEN
+	STOP
+END IF
+
+!!検索
+IF SearchSchStr() = 0 THEN
+	STOP
+END IF
+
+!!リストボックス表示
+IF ListSchStr() = FALSE THEN
+	STOP
+END IF
+
+!!選択文字列挿入
+!!IF Alert( "カレントカーソル位置に挿入しますか？", 1, ) = 1 THEN
+	CALL InsSltStr
+!!END IF
+
+!!***************************
+!!◆文字列入力
+!!***************************
+FUNCTION InputSchStr
+	CreateDialog %SCHINF
+	LocationDialog %SCHINF, 10, 3, 60, 2
+	CreateTextField %SCHINF, "searchstr", 10, 2, 50,,,1
+	SetControlTitle %SCHINF, "searchstr", 1,  2, "文字列"
+	CreateStaticString %SCHINF, "msg", 1, 1, "指定の文字列で始まる語の入力を補助します"
+	%INF = DeleteAfterShowDialog( %SCHINF )
+	IF IsBlank(%INF) = TRUE THEN
+		InputSchStr = FALSE
+		EXIT FUNCTION
+	END IF
+	$schstr = %INF( "searchstr" )
+	InputSchStr = TRUE
+end FUNCTION
+
+!!***************************
+!!◆検索
+!!***************************
+FUNCTION SearchSchStr
+	%cnt = 0
+	%schstr_len = LenB($schstr)
+	open 1, $file, "INPUT"
+	IF MISSING(1)=TRUE THEN
+		Message $file & " をオープン出来ませんでした"
+		SearchSchStr = %cnt
+		EXIT FUNCTION
+	END IF
+	Guidance "しばらくお待ち下さい"
+	DO
+		MATINPUT 1, %tmp
+		IF MISSING(1)=TRUE THEN
+			EXIT DO
+		END IF
+		IF %tmp(1) = "" THEN
+			EXIT DO
+		END IF
+		%qqq = LeftB( %tmp(1), %schstr_len )
+		IF EXACT( $schstr, %qqq) = TRUE THEN
+			$hit(%cnt+1) = %tmp(1)
+			%cnt = %cnt+1
+		END IF
+	LOOP
+	Guidance ""
+	CLOSE 1
+!!	MESSAGE %cnt&"回ヒット"
+	SearchSchStr = %cnt
+	IF %cnt = 0 THEN
+		MESSAGE "該当する語句がありませんでした"
+		EXIT FUNCTION
+	END IF
+END FUNCTION
+
+!!***************************
+!!◆リスト選択
+!!***************************
+FUNCTION ListSchStr
+	Guidance "語を選択して下さい"
+	%list_rtn = SelectListBox( $hit, "該当文字列",,)
+	Guidance ""
+	IF %list_rtn = NIL THEN
+		ListSchStr = FALSE
+		Exit FUNCTION
+	END IF
+	$sltstr = $hit(%list_rtn)
+	ListSchStr = TRUE
+END FUNCTION
+
+!!***************************
+!!◆選択文字列挿入
+!!***************************
+sub InsSltStr
+	Guidance("挿入位置を指定してください")
+	MoveCursor?		!!実行位置を指定する状態になる
+	Guidance()
+	IF ErrorCode() = 0 THEN
+		%a = GetInsertMode()	!!現在のﾓｰﾄﾞを取得
+		InsertMode(1)
+		insert $sltstr
+		InsertMode(%a)		!!元のﾓｰﾄﾞに戻す
+	END IF
+	CancelMode()
+end sub
+

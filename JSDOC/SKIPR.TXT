@@ -1,0 +1,302 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!! =================================================================
+!! 
+!!マクロ名（両面印刷）
+!!見出し（両面印刷を支援する）
+!!ファイル名（SKIPR.TXT）
+!!					20/Jan/93 UFO1000
+!! =================================================================
+
+$__DEBUG__ = FALSE
+!!$__DEBUG__ = TRUE
+
+!! ----------------------------------------------------------------
+!!  main
+!! ----------------------------------------------------------------
+
+%pages = GetAllPage()		!! 総ページ数
+IF %pages = NIL THEN
+	Message "ドキュメントの内容が「空」です"
+	stop
+END IF
+
+GetPMax %pages, %evenmax, %oddmax, %oddflag
+$pages = %pages
+$evenmax = %evenmax
+$oddmax  = %oddmax
+$oddflag = %oddflag
+
+DO
+	SELECT CASE mainmenu()
+	CASE 1
+		Pr13542
+	CASE 2
+		Pr13524
+	CASE ELSE
+		EXIT DO
+	END SELECT
+LOOP
+
+
+!! ----------------------------------------------------------------
+!! １３２４５ の出力
+!! ----------------------------------------------------------------
+SUB Pr13524
+	%jc(1)=1
+	%jc(2)=2
+	%jm(1)=$oddmax
+	%jm(2)=$evenmax
+	%js(1)=2
+	%js(2)=2
+	SkipPrint 1, 2, 1, %jc, %jm, %js, $oddflag
+END SUB
+
+!! ----------------------------------------------------------------
+!! １３４２５ の出力
+!! ----------------------------------------------------------------
+SUB Pr13542
+	%jc(1)=1
+	%jc(2)=$evenmax
+	%jm(1)=$oddmax
+	%jm(2)=2
+	%js(1)=2
+	%js(2)=-2
+	SkipPrint 1, 2, 1, %jc, %jm, %js, $oddflag
+END SUB
+
+!! ----------------------------------------------------------------
+!! 印刷実行ループ
+!! ----------------------------------------------------------------
+SUB SkipPrint %ic, %im, %is, %jc, %jm, %js, %oddflag
+	GetOriginalFormat %margin, %paperlayout, %header, %footer
+	%turnmessage = OFF		!! 偶数ページの時１度メッセージを出す
+	%inrev = OFF			!! 設定が反転状態を示す
+	%printed = OFF			!! 実際に印刷したか
+	FOR %ic = %ic TO %im STEP %is
+		FOR %j = %jc(%ic) TO %jm(%ic) STEP %js(%ic)
+IF $__DEBUG__ THEN
+			message "" & %j  
+ELSE
+			PrintDocument(1,1,%j,%j,%j)
+END IF
+			%printed = ON
+		NEXT
+		IF %printed = ON THEN
+			system "exit"
+		END IF
+		IF %turnmessage = OFF AND %printed = ON THEN
+			Message "用紙を再設定後 [RETURN] を押してださい。"
+			Cnv2BackPageFormat(%margin, %paperlayout, %header, %footer)
+			SetNewFormat(%margin, %paperlayout, %header, %footer)
+			%turnmessage = ON
+			%inrev = ON
+		END IF
+	    	IF %printed = ON THEN
+			%printed = OFF
+		END IF
+	NEXT
+	IF %oddflag = ON THEN
+		IF %inrev = ON THEN
+			Cnv2BackPageFormat(%margin, %paperlayout, %header, %footer)
+			SetNewFormat(%margin, %paperlayout, %header, %footer)
+			%inrev = OFF
+		END IF
+IF $__DEBUG__ THEN
+		message "" & $oddmax+1  
+ELSE
+		PrintDocument(1,1, $oddmax+1, $oddmax+1, $oddmax+1)
+		system "exit"
+END IF
+	END IF
+
+	IF %inrev = ON THEN
+		!! ひっくり返っていたなら元に戻しておく
+		Cnv2BackPageFormat(%margin, %paperlayout, %header, %footer)
+		SetNewFormat(%margin, %paperlayout, %header, %footer)
+IF $__DEBUG__ THEN
+		message "左右をもとにもどしました"  
+END IF
+	END IF
+END SUB
+
+!! ----------------------------------------------------------------
+!! ドキュメントの総ページ数を知る
+!! ドキュメントが空なら NIL を返す
+!! ----------------------------------------------------------------
+FUNCTION GetAllPage
+	jumpend
+	%pages = getpage()
+	IF (getrow()=1) AND (getcolumn()=1) THEN
+		IF %pages = 1 THEN
+			%pages = NIL
+		ELSE
+			%pages = %pages - 1
+		END IF
+	END IF
+	GetAllPage = %pages
+END FUNCTION
+
+
+!! ----------------------------------------------------------------
+!! 奇数ページ・偶数ページ、それぞれの最大
+!! ----------------------------------------------------------------
+SUB GetPMax %pages, %evenmax, %oddmax, %oddflag
+	IF (%pages MOD 2) = 0 THEN
+		%evenmax = %pages
+		%oddmax  = %pages - 1
+		%oddflag = OFF
+	ELSE
+		%evenmax = %pages - 1
+		%oddmax  = %pages - 1 !! -1:空排紙対応
+		%oddflag = ON
+	END IF
+END SUB
+
+
+!! ----------------------------------------------------------------
+!!	情報取得
+!! ----------------------------------------------------------------
+SUB GetOriginalFormat %margin, %paperlayout, %header, %footer
+	!! マージン
+	%margin = GetDocumentMargin()
+	!! ヘッタ
+	%header = GetDocumentHeader()
+	!! フッタ
+	%footer = GetDocumentFooter()
+	!! ページ位置
+	%paperlayout = GetDocumentLayout()
+END SUB
+
+
+!! ----------------------------------------------------------------
+!!	情報設定
+!! ----------------------------------------------------------------
+SUB SetNewFormat %margin, %paperlayout, %header, %footer
+	!! マージン
+IF TRUE THEN
+	ForceSwapMargin(%margin)
+ELSE
+	DocumentMargin(%margin)
+END IF
+	!! ヘッタ
+	DocumentHeader(%header)
+	!! フッタ
+	DocumentFooter(%footer)
+	!! ページ位置
+	DocumentLayout(%paperlayout)
+END SUB
+
+
+!! ----------------------------------------------------------------
+!! 裏面ページのためにパケット内部の値を左右入れ替える
+!! ----------------------------------------------------------------
+SUB Cnv2BackPageFormat %margin, %paperlayout, %header, %footer
+	!! マージン
+	Aswap(%margin, "左端ﾏｰｼﾞﾝ","右端ﾏｰｼﾞﾝ")
+　	!! ヘッダ 1234 
+	%headorfoot = {"ﾍｯﾀﾞ","ﾌｯﾀﾞ"}
+	%hfmax = 4
+	FOREACH %hf IN %headorfoot
+		FOR %j = 1 TO %hfmax 
+			%IndexEntry = "" & %hf & %j & "位置"
+			SELECT CASE %hf
+			CASE "ﾍｯﾀ"
+				LRsetup(%header, %IndexEntry)
+			CASE "ﾌｯﾀ"
+				LRsetup(%footer, %IndexEntry)
+			END SELECT
+		NEXT
+	NEXT
+	!! ページ位置
+	LRsetup(%paperlayout,"ﾍﾟｰｼﾞ位置左右")
+END SUB
+
+
+!! ----------------------------------------------------------------
+!! 1:左  3:右 の設定を逆にする
+!! ----------------------------------------------------------------
+SUB LRsetup %array, %IndexEntry
+	SELECT CASE %array(%IndexEntry)
+	CASE 1		!! 左なら右に
+		%array(%IndexEntry) = 3
+	CASE 3		!! 右なら左に
+		%array(%IndexEntry) = 1
+	END SELECT
+END SUB
+
+
+!! ----------------------------------------------------------------
+!! インデックスによる値の交換
+!! ----------------------------------------------------------------
+SUB Aswap %array, %IndexEntryA, %IndexEntryB
+	%tmp = %array(%IndexEntryA)
+	%array(%IndexEntryA) = %array(%IndexEntryB)
+	%array(%IndexEntryB) = %tmp
+END SUB
+
+
+!! ----------------------------------------------------------------
+!! 左右マージンの入れ替え
+!! ----------------------------------------------------------------
+SUB ForceSwapMargin %margin
+	%m = %margin
+	%cm = GetDocumentMargin()
+	%L = "左端ﾏｰｼﾞﾝ"
+	%R = "右端ﾏｰｼﾞﾝ"
+	FOR %i = 1 TO 2
+		!! 関数実行を成功させるため小さくなる方をさきにやる
+		IF %cm(%L) > %margin(%L) THEN
+			%margin(%R) = %cm(%R)
+			DocumentMargin(%margin)
+			%margin(%R) = %m(%R)
+			DocumentMargin(%margin)
+		END IF
+		%tmp = %R
+		%R = %L
+		%L = %tmp
+	NEXT
+
+END SUB
+
+
+!! ----------------------------------------------------------------
+!! メイン・メニュー
+!! ----------------------------------------------------------------
+FUNCTION mainmenu
+	mainmenu = SelectItem( { 	\\
+		{"１３４２５","A/ﾁ"},	\\
+		{"１３２４５","B/ｺ"},	\\
+		{"終了","Q/ﾀ"}		\\
+		})
+END FUNCTION
+
+
+

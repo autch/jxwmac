@@ -1,0 +1,166 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!*********************************************************************
+!!マクロ名（簡易辞書・削除）
+!!見出し　（簡易辞書・削除サブマクロ）
+!!ファイル名（DEL_DIC.TXT）
+!!
+!!  		スペルチェック用簡易辞書削除
+!!						1993.01.22　TF
+!!						1993.03.17  TF
+!!
+!!　指定の語を辞書ファイル（$dir & $file）から削除する。
+!!  
+!!*********************************************************************
+
+common $dictionary
+
+if $dictionary = ""
+	message("簡易辞書を実行してください")
+	stop
+end if
+
+!!*****************************************************
+!!グローバル変数
+!!	$delstr		:削除する語
+!!	$dir		:辞書ファイルのディレクトリ
+!!	$file		:辞書ファイル名
+!!	$b_file		:バックアップ辞書ファイル名
+!!*****************************************************
+
+
+!!***************************
+!!◆メイン
+!!***************************
+
+%tmp = BreakDownPath( $dictionary)
+$dir = %tmp("drive") & %tmp("directory")
+$file = %tmp("file")
+
+$b_file = "dic.$xt"
+
+ErrorBreakMode 0,0,0
+
+!!文字列入力
+IF InputDelStr() = FALSE THEN
+	STOP
+END IF
+
+!!辞書有無チェック
+IF ExistFile( $dir & $file ) = FALSE THEN
+	Message "辞書(" & $dir & $file  & ")がありません"
+	STOP
+END IF
+
+!!語削除
+IF DeleteDelStr() = FALSE THEN
+	STOP
+END IF
+end
+!!***************************
+!!◆文字列入力
+!!***************************
+FUNCTION InputDelStr
+	InputDelStr = TRUE
+	CreateDialog %DELINF
+	LocationDialog %DELINF, 10, 4, 60, 2
+	CreateTextField %DELINF, "dstr", 10, 2, 50,,,1
+	SetControlTitle %DELINF, "dstr", 1,  2, "語"
+	CreateStaticString %DELINF, "msg", 1, 1, "指定の語を削除します"
+	%INF = DeleteAfterShowDialog( %DELINF )
+	IF IsBlank(%INF) = TRUE THEN
+		InputDelStr = FALSE
+		EXIT FUNCTION
+	END IF
+	$delstr = %INF( "dstr" )
+	IF len($delstr) = 0 THEN
+		Message "語が設定されていません"
+		InputDelStr = FALSE
+		EXIT FUNCTION
+	END IF
+END FUNCTION
+
+
+!!***************************
+!!◆語削除
+!!***************************
+FUNCTION DeleteDelStr
+	DeleteDelStr = TRUE
+	%old = 1
+	%new = 2
+
+	IF ExistFile( $dir & $b_file ) = TRUE THEN	!!有り
+		DeleteFile( $dir & $b_file )
+	END IF
+	MoveFile( $dir & $file, $dir & $b_file )
+
+	Create %new, $dir & $file, "NEW"
+	IF Missing(%new) = TRUE THEN 
+		Message "辞書ファイル(" & $dir & $file & ")を更新出来ませんでした"
+		MoveFile( $dir & $b_file, $dir & $file )
+		DeleteDelStr = FALSE
+		EXIT FUNCTION
+	END IF
+
+	open %old, $dir & $b_file, "INPUT"
+	IF MISSING(%old)=TRUE THEN
+		Message $dir & $file & " をオープン出来ませんでした"
+		MoveFile( $dir & $b_file, $dir & $file )
+		DeleteDelStr = FALSE
+		Close %new
+		EXIT FUNCTION
+	END IF
+
+	%hit = 0
+	Guidance "しばらくお待ち下さい"
+	DO
+		MATINPUT %old, %tmp
+		IF MISSING(%old)=TRUE THEN
+			EXIT DO
+		END IF
+		IF %tmp(1) = "" THEN
+			EXIT DO
+		END IF
+		IF EXACT( $delstr, %tmp(1)) = TRUE THEN
+			%hit = 1
+		ELSE
+			MatPrint %new, %tmp
+		END IF
+	LOOP
+	Guidance ""
+	Close %old
+	Close %new
+	IF %hit = 0 THEN
+		Message "指定の語は登録されていません"
+	ELSE
+		Message "指定の語を削除しました"
+	END IF
+END FUNCTION
+

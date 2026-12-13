@@ -1,0 +1,52 @@
+# jxwmac
+
+一太郎 Ver.5 (DOS 版、1993) のマクロ言語 PlayRite を、いまの環境で動かす処理系。
+TypeScript で書いており、いまは端末 (TUI) で動く。一太郎そのもの (文書の編集モデル) は再現せず、
+ダイアログ・ファイル・文字画面だけで動くマクロ (JELIZA・しりとり・辞書・ゲームなど) を対象にする。
+
+対象の範囲は [docs/research/scope.md](docs/research/scope.md)、調査の結果は [docs/research/README.md](docs/research/README.md)、
+仕様が決まらず推測で決めた動作は [docs/semantics.md](docs/semantics.md) にまとめている。
+
+## 必要なもの
+
+- Node.js 22.18 以降 (TypeScript をそのまま実行する)
+- 80×25 以上の端末
+
+## 使い方
+
+```sh
+npm install
+node src/cli.ts --data <データのディレクトリ> JSDOC/JELIZA.TXT
+node src/cli.ts --macros JSDOC 簡易辞書      # MACNAME.LST の登録マクロ名でも指定できる
+node src/cli.ts --macros JSDOC --list
+```
+
+マクロから見えるファイルは DOS のドライブ `A:` になる。`A:` は 2 層で、
+読み込みは `--work` → `--data` の順に探し、書き込みは常に `--work` (省略時は `$XDG_DATA_HOME/jxwmac/A`) に行う。
+マクロが読むデータファイル (`JELIZA.DAT` `SIRITORI.DAT` `SMPDIC.DIC` など) は一太郎の製品に含まれるもので、
+このリポジトリには入っていない。手元にある場合は、そのディレクトリを `--data` (または環境変数 `JXWMAC_DATA`) で指定する。
+
+| キー | 動作 |
+|---|---|
+| Enter | ダイアログを確定 / フォーカスのあるボタンを押す |
+| ESC | 取り消す |
+| Tab / Shift+Tab、↑↓ | ダイアログ内のフォーカス移動 (リストでは選択の移動) |
+| 頭文字 (`Y` `N` など) | ボタン・ラジオボタン・メニュー項目を選ぶ |
+| Ctrl+C | マクロを中断する |
+
+端末が ○ □ │ などの「幅が曖昧な文字」を 2 桁で描く設定なら `--ambiguous-wide` を付ける。
+
+## 開発
+
+```sh
+npm test            # node:test
+npm run typecheck   # tsc --noEmit
+```
+
+| ディレクトリ | 中身 |
+|---|---|
+| `src/core/` | 字句解析・構文解析・インタプリタ・組込関数・文字画面 (UI に依存しない) |
+| `src/tui/` | 端末のホスト (セルバッファの差分描画、ダイアログ、キー入力) |
+| `src/node/` | Node 用のファイルシステムとマクロの読み込み |
+| `test/` | テスト。`JSDOC/` のマクロを実際に動かすものもある (データはテスト用に作ったもの) |
+| `tools/` | 調査用のスクリプト。`extract_tables.py` は手元の一太郎 5 から関数表などを抽出する |

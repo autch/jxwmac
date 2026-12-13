@@ -1,0 +1,326 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!マクロ名(メール送信)
+!!見出し(指定した範囲をメールとして送信）
+!!ファイル名（MAIL2.TXT)
+!!********************************************************************
+!!　一太郎VER5版 （暫定版）
+!!
+!!	メールもどき
+!!
+!!	　機　能　：　このマクロは一太郎上で範囲指定した文書をメールとして
+!!		　　　送信するマクロです。送信した情報は記録として、サイド
+!!		　　　ノート上に残すこともできます。
+!!	　作成者　：　Buch
+!!	　作成日　：　93/04/12	新規
+!!
+!!　※注意事項
+!!	このマクロは、弊社のOffice Managerと併用して使用することを想定して
+!!	作成したマクロサンプルです。
+!!	実際にメールを送信するためには、Office　Managerのオプションとして、
+!!	今後発売予定のFAXゲートウエイ等に添付されたユーティリティソフトの
+!!	［JSEND.EXE］を、別途ご購入ください。
+!!	なお［JSEND.EXE］については、下記までFAXにてお問い合わせください。
+!!
+!!	770-75	徳島市沖浜東3ｰ46
+!!		株式会社ジャストシステム
+!!			技術部開発企画一太郎マクロ担当係
+!!
+!!			FAX番号	(0886)23-5961
+!!*****************************************************************************
+$slist={"","","",1,2,2,2,1}
+$blist={{"指定なし","A/ﾁ"},{"返要","B/ｺ"},{"伝言","C/ｿ"},\\
+	{"回覧","D/ｼ"},{"稟議","E/ｲ"}}
+$ynlist={{"する","Y/ﾝ"},{"しない","N/ﾐ"}}
+
+errorbreakmode 0,0,0
+call	main()
+
+
+!!----- main ------------------------------------------------------------------
+function main
+	do
+	%sel = select_range()		!! 送信範囲の設定
+	if %sel=0 then
+		message "処理を中止します",0
+		exit do
+	elseif %sel<>0 then
+		%ret = display_send_panel()
+		if %ret=0 then
+			message "処理を中止します",0
+			exit do
+		else
+			%ret2 = show_send_panel()
+			if %ret2=0 then
+				message "送信を中止します",0
+				exit do
+			else
+				if $slist(8)=1 then
+					sidenote_set()
+				end if
+				send_mail()
+				dos_send_sub()
+				message "送信しました",0
+			end if
+		end if
+	end if
+	loop
+end function
+
+
+!!----- select_range ----------------------------------------------------------
+function select_range()
+	message "送信する範囲を指定してください",0
+	range? 3			!! 段落範囲指定
+	if errorcode()=201 then
+		select_range=0
+		exit function
+	else
+		%arearet = getrange()		!! 範囲情報取得
+		$gstr    = getstring()		!! 範囲文字列取得
+
+		!! サイドセル入力のため同範囲を再度取得
+		$point(1) = %arearet("始点ページ")
+		$point(2) = %arearet("始点行")
+		$point(3) = %arearet("始点桁")
+		$point(4) = %arearet("終点ページ")
+		$point(5) = %arearet("終点行")
+		$point(6) = %arearet("終点桁")
+	end if
+	select_range=1
+end function
+
+
+!!----- display_send_panel ----------------------------------------------------
+function display_send_panel
+	createdialog %dsp
+	locationdialog %dsp,1,1,,10
+	createtextfield %dsp,"str0",16,1,32,32,$slist(1),1	!! SERVER
+	setcontroltitle %dsp,"str0",2,1,"送 信 者"
+	createtextfield %dsp,"str1",16,2,32,32,$slist(2),1	!! 送信先
+	setcontroltitle %dsp,"str1",2,2,"受 信 者"
+	createtextfield %dsp,"str2",16,3,38,38,$slist(3),1	!! 見出し
+	setcontroltitle %dsp,"str2",2,3,"見 出 し"
+	createstaticline %dsp,"line1",2,4,77,4
+
+	createradiobutton %dsp,"but3",16,5,$ynlist,1,$slist(5)	!! 重要指定
+	setcontroltitle %dsp,"but3",2,5,"重要指定"
+	createradiobutton %dsp,"but4",16,6,$ynlist,1,$slist(6)	!! 至急指定
+	setcontroltitle %dsp,"but4",2,6,"至急指定"
+	createradiobutton %dsp,"but5",16,7,$ynlist,1,$slist(7)	!! 親展指定
+	setcontroltitle %dsp,"but5",2,7,"親展指定"
+	createradiobutton %dsp,"but2",16,8,$blist,1,$slist(4)	!! 種類
+	setcontroltitle %dsp,"but2",2,8,"ﾒｰﾙ種類"
+	createstaticline %dsp,"line2",2,9,77,9
+	
+	createradiobutton %dsp,"but6",16,10,$ynlist,1,$slist(8)	!! ﾃﾞｰﾀ保存
+	setcontroltitle %dsp,"but6",2,10,"ﾃﾞｰﾀ保存"
+	%ret=deleteaftershowdialog(%dsp)
+
+	if %ret=NIL
+		display_send_panel=0
+		exit function
+	end if
+	$slist(1)=%ret("str0")
+	$slist(2)=%ret("str1")
+	$slist(3)=%ret("str2")
+	$slist(4)=%ret("but2")
+	$slist(5)=%ret("but3")
+	$slist(6)=%ret("but4")
+	$slist(7)=%ret("but5")
+	$slist(8)=%ret("but6")
+	display_send_panel=1
+end function
+
+
+!!----- show_send_panel -------------------------------------------------------
+function show_send_panel
+	createdialog %dsp1
+	locationdialog %dsp1,1,1,,13
+	
+	createstaticstring %dsp1,"mes0",2,1,\\
+	"■送信者　　　　"&$slist(1)
+	createstaticstring %dsp1,"mes1",2,2,\\
+	"■受信者　　　　"&$slist(2)
+	createstaticstring %dsp1,"mes2",2,3,\\
+	"■見出し　　　　"&$slist(3)
+	createstaticstring %dsp1,"mes3",2,4,\\
+	"■送信日時　　　"&thisdate()&"　"&thistime()
+	createstaticline %dsp1,"line1",2,5,77,5
+
+	createstaticstring %dsp1,"mes4",2,6,midb($gstr(1),1,72)
+	createstaticstring %dsp1,"mes5",2,7,midb($gstr(2),1,72)
+	createstaticstring %dsp1,"mes6",2,8,midb($gstr(3),1,72)
+	createstaticstring %dsp1,"mes7",2,9,midb($gstr(4),1,72)
+	createstaticstring %dsp1,"mes8",2,10,midb($gstr(5),1,72)
+
+	createstaticstring %dsp1,"mes9",2,12,\\
+	"送信してよろしいですか"
+	createpushbutton %dsp1,"pbut1",28,12,"はい","Y/ﾝ",1
+	createpushbutton %dsp1,"pbut2",38,12,"いいえ","N/ﾐ",2
+
+	%ret=deleteaftershowdialog(%dsp1)
+	if %ret=NIL
+		show_send_panel=0
+		exit function
+	end if
+		if %ret("pbut2")=2 then
+		show_send_panel=0
+		exit function
+	end if
+	show_send_panel=1
+end function
+
+
+!!----- sidenote_set ----------------------------------------------------------
+function sidenote_set
+	%stat=getoptiondisplay()
+	if %stat("サイドノート形式")=2 then	!! 形式は一覧型
+		optiondisplay ,,,,,,,,,,,1,,,,
+		$card=1
+	end if
+	sidenote_option()		!! サイドノート表示形式設定
+
+	if 0=getsidenotearea() then
+		sidenotearea 1,2
+	end if
+
+	rangemode 3
+	jump $point(1),$point(2),$point(3)
+	rangestart
+	jump $point(4),$point(5),$point(6)
+	rangeend 1,1
+
+	jump $point(1),$point(2),1
+	!! 指定した範囲にサイドセル設定
+
+	sidenote $slist(1),$slist(2),,,,,
+
+	if 0<>getsidenotearea() then	!! サイドノートが開いていたら閉じる
+		sidenotearea 0
+	end if
+
+	if $card=1 then
+		optiondisplay ,,,,,,,,,,,2,,,,
+	end if
+end function
+
+
+!!----- sidenote_option -------------------------------------------------------
+sub sidenote_option
+	sidenoteitem 1,1,12,1,"送信者"
+	sidenoteitem 2,1,12,1,"受信者"
+end sub
+
+
+
+!!----- send_mail -------------------------------------------------------------
+function send_mail
+	%line1 ="********** ﾒｰﾙ情報 **********"&char(13)&char(10)
+	%line2 ="■　送信者          "&$slist(1)&char(13)&char(10)
+	%line3 ="■  パスワード      "&char(13)&char(10)
+	%line4 ="■　見出し          "&$slist(3)&char(13)&char(10)
+
+	%ndate=thisdate()
+	%year=midb(%ndate,1,4)
+	%month=midb(%ndate,6,2)
+	%date=midb(%ndate,9,2)
+	%ntime=thistime()
+	%hour=midb(%ntime,1,2)
+	%minute=midb(%ntime,4,2)
+
+	%line5 ="■　送信日時        "\\
+		&%year&"年  "&%month&"月  "&%date&\\"日    "&%hour&"時  "&%minute&"分"&char(13)&char(10)
+	%line6 ="■  有効期限指定    "&char(13)&char(10)
+	%line7 ="■　添付ﾌｧｲﾙ        0 個"&char(13)&char(10)
+	%line8 ="■　ﾂｰﾙ             JEDIT"&char(13)&char(10)
+	%line9 ="■　ﾜｲﾙﾄﾞｶｰﾄﾞ       *.TXT"&char(13)&char(10)
+	%line10="■　受信者"&char(13)&char(10)
+        %line11="      ・"&$slist(2)&char(13)&char(10)
+	%line12="*****************************"&char(13)&char(10)
+
+	create 1,"mail.txt","NEWOLD"
+	%l1=lenb(%line1)
+	write 1,%l1,%line1
+	%l2=lenb(%line2)
+	write 1,%l2,%line2
+	%l3=lenb(%line3)
+	write 1,%l3,%line3
+	%l4=lenb(%line4)
+	write 1,%l4,%line4
+	%l5=lenb(%line5)
+	write 1,%l5,%line5
+	%l6=lenb(%line6)
+	write 1,%l6,%line6
+	%l7=lenb(%line7)
+	write 1,%l7,%line7
+	%l8=lenb(%line8)
+	write 1,%l8,%line8
+	%l9=lenb(%line9)
+	write 1,%l9,%line9
+	%l10=lenb(%line10)
+	write 1,%l10,%line10
+	%l11=lenb(%line11)
+	write 1,%l11,%line11
+	%l12=lenb(%line12)
+	write 1,%l12,%line12
+
+	%linea=""
+	%cnt=maxsize($gstr)
+	if %cnt>1 then
+		for %i=1 to %cnt
+			%linea=%linea&$gstr(%i)
+		next
+	else
+		%linea=$gstr(1)
+	end if
+
+	%linea=%linea&char(13)&char(10)
+	%lop=lenb(%linea)
+	write 1,%lop,%linea
+	close 1
+end function
+
+
+!!----- dos_send --------------------------------------------------------------
+function dos_send
+	system "jsend /Xmail.txt",0
+end function
+
+!!----- dos_send_sub ----------------------------------------------------------
+function dos_send_sub
+	createdialog %exp
+	locationdialog %exp,1,3,,2
+	createstaticstring %exp,"mes1",3,1,"※注意事項"
+	createstaticstring %exp,"mes2",3,2,\\
+	"このマクロサンプルでは実際のメール送信はできません"
+	%ret=deleteaftershowdialog(%exp)
+end function
+

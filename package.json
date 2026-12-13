@@ -1,0 +1,22 @@
+{
+  "name": "jxwmac",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PlayRite (一太郎 Ver.5 DOS マクロ) interpreter with TUI host",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "jxwmac": "src/cli.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test 'test/**/*.test.ts'",
+    "start": "node src/cli.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^5.9.3"
+  }
+}

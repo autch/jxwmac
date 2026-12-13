@@ -1,0 +1,291 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!■マクロ名（指定文字列フォント設定）				■
+!!■見出し（指定文字列の一括フォント設定）			■
+!!■ファイル名（set_font.txt）					■
+!!■								■
+!!■	指定文字列　一括フォント変換				■
+!!■		          				Y.T     ■
+!!■	　　							■
+!!■	概要：  検索文字列を指定して、その文字列に設定した	■
+!!■		フォント変更を一括に行う			■
+!!■								■
+!!■		★設定フォントの種類が増えた場合は、追加する	■
+!!■		　必要がある。					■
+!!■								■
+!!■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+!!
+!!■全体の流れ
+!!start
+	ErrorBreakMode(0,0,0)
+	$GJE=GetJWEnvironment()
+	$TextHight = CrtTextHeight()
+	if $TextHight<25
+		JWEnvironment(2)
+	elseif $TextHight>25
+		JWEnvironment(1)
+	end if
+	前処理			!! 初期値設定
+	設定Ｐ			!! 設定パネルへ
+	設定２
+	変換
+	検索と実行		!! 検索してフォント変更を行う
+	JWEnvironment($GJE)
+	終了処理		!! 終了のメッセージ
+end
+
+!!!!!!!!!!!!!!!!■■■■■サブルーチン■■■■■!!!!!!!!!!!!!!!!!!
+!!
+!!■■定数など■■
+sub 前処理
+	$kosuu = 0
+	$list1 = {{"文書頭","S/ﾄ"}, {"文書末","E/ﾏ"}}
+	$list2 = {{"する","Y/ﾊ"}, {"しない", "N/ｲ"}}
+	$list3 = {{"はい","Y/ﾊ"},{"いいえ","N/ｲ"},{"中断","A/ﾁ"}}
+
+	%fontlist = GetFontList			!!使用可能なﾌｫﾝﾄの取得
+	$wa_num = 4
+	$o_num = 6
+	$font1 = {"不変","標準","ｼｽﾃﾑ明朝","ｼｽﾃﾑｺﾞｼｯｸ"}
+	$font2 = {"不変","標準","和文ﾌｫﾝﾄ"}
+	$font3 = {"不変","標準","和文ﾌｫﾝﾄ","ｼｽﾃﾑ欧文","ｼｽﾃﾑ欧文Italic","ｼｽﾃﾑ欧文Bold"}
+	$font4 = {"不変","標準","和文ﾌｫﾝﾄ","欧文ﾌｫﾝﾄ"}
+	$wabun = {2,0,8,16}
+	$obun  = {2,0,3,1160,1161,1162}
+	$kana  = {2,0,3,4}
+	%i = 1
+	do
+		if Exist(%fontlist(%i)) = 0 then
+ 			exit do
+		end if
+		if %fontlist(%i)>=100 and %fontlist(%i)<200	!! 和文フォント追加
+			$wa_num = $wa_num+1
+			$wabun($wa_num) = %fontlist(%i)
+			select case %fontlist(%i)
+				case 168
+					$font1($wa_num) = "JS明朝"
+				case 176
+					$font1($wa_num) = "JSｺﾞｼｯｸ"
+			end select
+		elseif %fontlist(%i)>=800 and %fontlist(%i)<900	!! 欧文フォント追加
+			$o_num = $o_num+1
+			$obun($o_num) = %fontlist(%i)
+			select case %fontlist(%i)
+				case 840
+					$font3($o_num) = "Helvetica-R"
+				case 841
+					$font3($o_num) = "Helvetica-B"
+				case 842
+					$font3($o_num) = "Helvetica-H"
+				case 856
+					$font3($o_num) = "Times-R"
+				case 857
+					$font3($o_num) = "Times-I"
+				case 858
+					$font3($o_num) = "Times-SB"
+			end select
+		end if
+		%i = %i+1
+	loop
+end sub
+
+!!■■文字列検索の設定パネル■■
+sub 設定Ｐ
+	do
+	 	CreateDialog $input1
+		LocationDialog $input1, 1,3,,5
+
+		CreateTextField $input1,"cont1", 19, 1, 40,40,,1
+		SetControlTitle $input1,"cont1",1,1,"検索文字列"
+		CreateRadioButton $input1,"cont2", 19, 2, $list2
+		SetControlTitle $input1,"cont2",1,2,"確認"
+		CreateRadioButton $input1,"cont3", 19, 3, $list1,,2
+		SetControlTitle $input1,"cont3",1,3,"検索方向"
+		CreateRadioButton $input1,"cont4", 27, 4, $list2
+		SetControlTitle $input1,"cont4",1,4,"大文字・小文字の区別"
+		CreateRadioButton $input1,"cont5", 27, 5, $list2
+		SetControlTitle $input1,"cont5",1,5,"全角・半角の区別"
+
+		%dia = DeleteAfterShowDialog($input1)
+		if ErrorCode()<>0 then
+			stop
+		end if
+		if %dia("cont1")<>"" then
+			exit do
+		end if
+		Message("検索文字列が正しく設定されていません。")
+	loop
+	$keyword = %dia("cont1")         	!!検索文字列
+	$kakunin = %dia("cont2")                !!確認の有無
+	$sdir    = %dia("cont3")                !!検索方向
+	$keylen  = Len($keyword) - 1            !!検索文字列長
+	$daisyo	 = %dia("cont4")                !!大文字・小文字の区別
+	$zenhan  = %dia("cont5")                !!全角・半角の区別
+end sub
+
+!!
+!!■■書体の設定パネル■■
+sub 設定２
+	do
+	 	CreateDialog $input2
+		LocationDialog $input2, 1,1,80,19
+		CreateListBox $input2,"box1",2,3,16,12,$font1
+		CreateTextField $input2,"cont1",2,19,14,14,$font1(1),1
+		SetControlTitle $input2,"cont1",1,18,"和文ﾌｫﾝﾄ"
+		LinkListBox $input2,"box1","cont1"
+
+		CreateListBox $input2,"box2",21,3,16,12,$font2
+		CreateTextField $input2,"cont2",21,19,14,14,$font2(1),1
+		SetControlTitle $input2,"cont2",20,18,"かなﾌｫﾝﾄ"
+		LinkListBox $input2,"box2","cont2"
+
+		CreateListBox $input2,"box3",40,3,16,12,$font3
+		CreateTextField $input2,"cont3",40,19,14,14,$font3(1),1
+		SetControlTitle $input2,"cont3",39,18,"欧文ﾌｫﾝﾄ"
+		LinkListBox $input2,"box3","cont3"
+
+		CreateListBox $input2,"box4",59,3,16,12,$font4
+		CreateTextField $input2,"cont4",59,19,14,14,$font4(1),1
+		SetControlTitle $input2,"cont4",58,18,"数字ﾌｫﾝﾄ"
+		LinkListBox $input2,"box4","cont4"
+
+		%dia1 = DeleteAfterShowDialog($input2)
+		if ErrorCode()<>0 then
+			if Alert("中止しますか？")=1 then
+				stop
+			end if
+			continue do
+		end if
+		$num(1)   = echeck1(%dia1("cont1"),1,$wa_num )
+		$num(2)   = echeck1(%dia1("cont2"),2,3 )
+		$num(3)   = echeck1(%dia1("cont3"),3,$o_num)
+		$num(4)   = echeck1(%dia1("cont4"),4,4 )
+		if $num(1) = -1 OR $num(2) = -1 OR $num(3)= -1 OR $num(4)=-1
+			message "正しくフォントを設定してください"
+		else
+			exit do
+		end if
+	loop
+end sub
+
+!!■■設定モードチェック■■
+function echeck1 %str,%no,%num
+	if %no = 1 then
+		$listname = $font1
+	elseif %no = 2 then
+		$listname = $font2
+	elseif %no = 3 then
+		$listname = $font3
+	else	
+		$listname = $font4
+	end if
+	for %i = 1 to %num
+		if $listname(%i) = %str then
+			echeck1 = %i
+			exit function
+		end if
+	next
+	echeck1 = -1
+end function	  
+
+
+!!■■書体番号への変換■■
+sub 変換
+	$fno(1) = $wabun($num(1))
+	if $num(2) = 3 then
+		$fno(2) = $num(2)
+	else 
+		$fno(2) = $kana($num(2))
+	end if
+	if $num(3) = 3 then
+		$fno(3) = $num(3)
+	else 
+		$fno(3) = $obun($num(3))
+	end if
+	if $num(4)=3 or $num(4)=4 then
+		$fno(4) = $num(4)
+	else 
+		$fno(4) = $kana($num(4))
+	end if
+end sub
+
+
+!!■■検索＆書体変更実行■■
+sub 検索と実行
+   	ErrorBreakMode 0,1,0
+	Guidance "検索開始位置を指定してください"
+	MoveCursor?		!!リターンキーでのみ確定（マウス不可）
+	Guidance ""
+	do
+		PointingMode
+		Pointing
+		SearchString $keyword,3-$sdir,2-$daisyo,2-$zenhan
+		%a = ErrorCode
+		if %a <> 0 then
+		    	exit sub
+		end if
+
+		RangeMode 1
+		RangeStart
+		if $keylen > 0
+			CursorRight $keylen
+		end if
+		RangeEnd 1,1
+		if $kakunin = 1 then
+			%a = Alert( "書体変更しますか？", 1, $list3 )
+			if %a = 1 then
+				$kosuu = $kosuu + 1
+				font $fno(1),$fno(2),$fno(3),$fno(4)
+			end if
+		        if %a = 3 then
+	        		exit sub
+		        end if
+        	else
+			$kosuu = $kosuu + 1
+	       		font $fno(1),$fno(2),$fno(3),$fno(4)
+		end if
+
+		if $sdir = 1 then
+			if $keylen > 0 then
+				CursorLeft $keylen
+			end if
+		end if
+
+		CancelMode
+	loop until 0
+end sub
+
+
+!!■■終了処理■■
+sub 終了処理
+    message $kosuu & "個の文字列を書体変更しました"
+end sub
+

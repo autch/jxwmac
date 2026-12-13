@@ -1,0 +1,1097 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!マクロ名（学習支援ツール）
+!!見出し（一問一答式カードユーティリティ）
+!!ファイル名（tom.txt）
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!
+!!    学習支援ツール
+!!
+!!				              by TOLKIEN    1993.04.01
+!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!  メイン処理
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    call 初期設定()
+    call ループ処理()
+    message "お疲れさまでした", 0
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!  サブルーチン
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+sub ループ処理() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    %f = { "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8" }
+    do
+	call メインパネル()
+	%r = DeleteAfterShowDialog($パネル)
+	if %r = NIL then
+	    %e = alert( "終了します", 1, {{"保存","S/ｾ"},{"強制","E/ｴ"},{"中止","C/ﾁ"}} )
+	    select case %e
+		case 1
+		    call 通常セーブ()
+		    exit do
+		case 2
+		    exit do
+!!		case 3			!! 何もしない
+	    end select
+	else
+	    for %i = 1 to 8
+		if %r( %f( %i ) ) = 1 then
+		    exit for
+		end if
+	    next
+	    call コマンド処理( %i )
+	end if
+    loop
+
+end sub
+
+sub コマンド処理( %n ) !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    select case %n
+	case 1
+	    call 出題処理()
+	case 2
+	    call 作成処理()
+	case 3
+	    call 一覧処理()
+	case 4
+	    call 検索処理()
+	case 5
+	    call ロード処理()
+	case 6
+	    call セーブ処理()
+	case 7
+	    call コピー処理()
+	case 8
+	    call カード処理()
+    end select
+
+end sub
+
+sub 出題処理() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    %f = alert( "出題タイプ", 1, {{"ｶｰﾄﾞ","D/ｶ"},{"ﾘｽﾄ","L/ﾘ"}} )
+    select case %f
+	case 1
+	    call カード出題()
+	case 2
+	    call リスト出題()
+    end select
+
+end sub
+
+sub カード出題() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    do
+	call 出題パネル()
+	%r = DeleteAfterShowDialog($パネル)
+	if %r = NIL then
+	    $中止フラグ = 1
+	else
+	    $ランダム = %r("rand") - 1
+	    $限定モード = %r("lim") - 1
+	    $限定レベル = %r("star") - 1
+	    call 問題出題()
+	end if
+	if $中止フラグ = 1 then
+	    exit do
+	elseif alert( "もう一度出題しますか？", 1 ) <> 1 then
+	    exit do
+	end if
+    loop
+
+end sub
+
+sub リスト出題() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    %p = 1
+    do
+    %j = 2
+    remove %l
+    %l( 1 ) = "出題終了"
+    for %i = %p to $問題数
+	%l( %j ) = using( "###. ", %i ) & $問題( %i )
+	%j = %j + 1
+    next 
+    %l( %j ) = "再出題"
+	%r = SelectListBox( %l, "リスト出題" & "【" & $カード名 & "】" )
+	select case %r
+	    case NIL, 1
+		exit do
+	    case %j
+		%p = 1
+	    case else
+		%p = %p + %r - 2
+		message $解答( %p )
+	end select
+    loop
+
+end sub
+
+sub 問題出題() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    call 問題限定()
+    if $出題数 = 0 then
+	message "該当する問題がありません", 0
+	exit sub
+    end if
+    call 問題シャフル()
+
+    for %i = 1 to $出題数
+	call 問題表示( %i )
+	if $中止フラグ = 1 then
+	    if alert( "出題を中止しますか？", 1 ) = 1 then
+		exit sub
+	    else
+		%i = %i - 1
+	    end if
+	end if
+	if $フラグ = 1 then
+	    if %i = 1 then
+		%i = 0
+	    else
+		%i = %i - 2
+	    end if
+	end if
+    next
+
+end sub
+
+sub 問題限定() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    $出題数 = 0
+    for %i = 1 to $問題数
+	select case $限定モード
+	    case 0
+		$出題数 = $出題数 + 1
+	    case 1
+		if $スター( %i ) = $限定レベル then
+		    $出題数 = $出題数 + 1
+		end if
+	    case 2
+		if $スター( %i ) >= $限定レベル then
+		    $出題数 = $出題数 + 1
+		end if
+	end select
+    next
+
+end sub
+
+sub 問題シャフル() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    %j = 1
+    for %i = 1 to $問題数
+	select case $限定モード
+	    case 0
+		$出題表( %i ) = %i
+	    case 1
+		if $スター( %i ) = $限定レベル then
+		    $出題表( %j ) = %i
+		    %j = %j + 1
+		end if
+	    case 2
+		if $スター( %i ) >= $限定レベル then
+		    $出題表( %j ) = %i
+		    %j = %j + 1
+		end if
+	end select
+    next
+
+    if $ランダム = 1 then
+	for %i = 1 to $出題数
+	    %r = ip( rand*100 ) mod $出題数 + 1
+	    %t = $出題表( %i )
+	    $出題表( %i ) = $出題表( %r )
+	    $出題表( %r ) = %t
+	next
+    end if
+
+end sub
+
+sub 問題表示( %n ) !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    $フラグ = 0
+    call 問題パネル( %n )
+    %r = DeleteAfterShowDialog($パネル)
+    if %r = NIL then
+	$中止フラグ = 1
+	exit sub
+    end if
+    if %r("pre") = 1 then
+	$フラグ = 1
+    end if
+    if %r("ans") = 1 then
+	call 解答表示( %n )
+    end if
+
+end sub
+
+sub 解答表示( %n ) !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    call 解答パネル( %n )
+    %r = DeleteAfterShowDialog($パネル)
+    if %r = NIL then
+	$中止フラグ = 1
+	exit sub
+    end if
+    if %r("chk") = 1 then
+	call 問題作成( $出題表( %n ) )
+    end if
+
+end sub
+
+sub 問題作成( %n ) !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    call 作成パネル( %n )
+    %r = DeleteAfterShowDialog($パネル)
+    if %r = NIL then
+	$中止フラグ = 1
+	exit sub
+    end if
+    $問題( %n ) = %r("qes")
+    $解答( %n ) = %r("ans")
+    $スター( %n ) = %r("star") - 1
+
+end sub
+
+sub 作成処理() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    $問題( $問題数 + 1 ) = ""
+    $解答( $問題数 + 1 ) = ""
+    $スター( $問題数 + 1 ) = 0
+    do
+	call 問題作成( $問題数 + 1 )
+	if $中止フラグ = 1 or $問題( $問題数 + 1 ) = "" or $解答( $問題数 + 1 ) = "" then
+	    if alert( "作成を終了します", 1 ) = 1 then
+		remove $問題( $問題数 + 1 )
+		remove $解答( $問題数 + 1 )
+		remove $スター( $問題数 + 1 )
+		exit do
+	    end if
+	else
+	    $問題数 = $問題数 + 1
+	    $問題( $問題数 + 1 ) = ""
+	    $解答( $問題数 + 1 ) = ""
+	    $スター( $問題数 + 1 ) = 0
+	end if
+    loop
+
+end sub
+
+sub 一覧処理() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    call 一覧パネル()
+    %r = DeleteAfterShowDialog($パネル)
+    if %r = NIL then
+	exit sub
+    end if
+    $一覧タイプ = %r("lim")
+    $表示タイプ = %r("mode") + 1
+    call 一覧表示( 0 )
+
+end sub
+
+sub 検索処理() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    %f = alert( "コマンド選択", 1, {{"検索","F/ｹ"},{"置換","P/ﾁ"}} )
+    select case %f
+	case 1
+	    call 検索パネル()
+	    %r = DeleteAfterShowDialog($パネル)
+	    if %r = NIL then
+		exit sub
+	    end if
+	    if %r("word") = NIL then
+		exit sub
+	    end if
+	    $検索文字列 = %r("word")
+	    $表示タイプ = %r("mode")
+	    call 一覧表示( 1 )
+	case 2
+	    call 置換処理()
+    end select
+
+end sub
+
+sub 置換処理() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    置換パネル()
+    %r = DeleteAfterShowDialog($パネル)
+    if %r = NIL then
+	exit sub
+    else
+	$検索文字列 = %r("key")
+	if $検索文字列 = NIL then
+	    exit sub
+	end if
+    end if
+    $フラグ = 0
+    $置換文字列 = %r("chg")
+    $表示タイプ = %r("mode")
+    call 一覧表示( 2 )
+
+end sub
+
+sub 一覧表示( %n ) !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    do
+	call 一覧限定( %n )
+	if $中止フラグ = 1 then
+	    exit do
+	end if
+
+	select case $表示タイプ
+	    case 1
+		%t = "複合"
+	    case 2
+		%t = "問題"
+	    case 3
+		%t = "解答"
+	end select
+
+	select case %n
+	    case 0
+		if $一覧タイプ = 1 then
+		    %t = "全" & %t & "一覧"
+		else
+		    %t = %t & "一覧 ( " & "☆ = " & $一覧タイプ - 2 & " )"
+		end if
+	    case 1
+		%t = %t & "検索 ( " & $検索文字列 & " )"
+	    case 2
+		%t = %t & "置換 ( " & $検索文字列 & " → " & $置換文字列 & " )"
+	end select
+
+	%r = SelectListBox( $一覧データ, %t )
+	select case %r
+	    case NIL, 1
+		exit do
+	    case 2
+		if %n <> 2 then
+		    call 全問削除()
+		else
+		    call 全問置換()
+		end if
+	    case else
+		select case %n
+		    case 0
+			if %r = 3 then
+			    call 解除処理()
+			else
+			    call 一覧コマンド( %r - 3 )
+			end if
+		    case 1
+			call 一覧コマンド( %r - 2 )
+		    case 2
+			call 置換コマンド( %r - 2 )
+		end select
+	end select
+	if $中止フラグ = 1 then
+	    exit do
+	end if
+    loop
+
+end sub
+
+sub 一覧限定( %n ) !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    remove $一覧データ
+    remove $一覧番号
+    if %n <> 0 then
+	call 一覧検索( %n - 1 )
+	exit sub
+    end if
+
+    $一覧データ( 1 ) = "一覧終了"
+    $一覧データ( 2 ) = "一覧削除"
+    $一覧データ( 3 ) = "一覧解除"
+    if $一覧タイプ = 1 then
+	for %i = 1 to $問題数
+	    if $表示タイプ = 2 then
+		$一覧データ( %i + 3 ) = using( "###. ", %i ) & $問題( %i )
+	    else
+		$一覧データ( %i + 3 ) = using( "###. ", %i ) & $解答( %i )
+	    end if
+		$一覧番号( %i ) = %i
+	next
+    else
+	%j = 1
+	for %i = 1 to $問題数
+	    if $スター( %i ) = ( $一覧タイプ -2 ) then
+		if $表示タイプ = 2 then
+		    $一覧データ( %j + 3 ) = using( "###. ", %i ) & $問題( %i )
+		else
+		    $一覧データ( %j + 3 ) = using( "###. ", %i ) & $解答( %i )
+		end if
+		$一覧番号( %j ) = %i
+		%j = %j + 1
+	    end if
+	next
+	if %j = 1 then
+	    message "該当問題がありません", 0
+	    $中止フラグ = 1
+	end if
+    end if
+
+end sub
+
+sub 一覧検索( %n ) !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    %j = 1
+    $一覧データ( 1 ) = midb( "検索終了置換終了", ( %n * 8 ) + 1, 8 )
+    $一覧データ( 2 ) = midb( "検索削除全問置換", ( %n * 8 ) + 1, 8 )
+    for %i = 1 to $問題数
+	select case $表示タイプ
+	    case 1
+		if findb( $検索文字列, $問題( %i ) ) > 0 or findb( $検索文字列, $解答( %i ) ) > 0 then
+		    $一覧データ( %j + 2 ) = using( "###. ", %i ) & $問題( %i )
+		    $一覧番号( %j ) = %i
+		    %j = %j + 1
+		end if
+	    case 2
+		if findb( $検索文字列, $問題( %i ) ) > 0 then
+		    $一覧データ( %j + 2 ) = using( "###. ", %i ) & $問題( %i )
+		    $一覧番号( %j ) = %i
+		    %j = %j + 1
+		end if
+	    case 3
+		if findb( $検索文字列, $解答( %i ) ) > 0 then
+		    $一覧データ( %j + 2 ) = using( "###. ", %i ) & $解答( %i )
+		    $一覧番号( %j ) = %i
+		    %j = %j + 1
+		end if
+	end select
+    next
+    if %j = 1 then
+	if $フラグ = 1 then
+	    message "置換を終了しました", 0
+	else
+	    message "検索文字が見つかりません", 0
+	end if
+	$中止フラグ = 1
+	exit sub
+    end if
+
+end sub
+
+sub 一覧コマンド( %n ) !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    %r = alert( "コマンド選択", 1, {{"訂正","T/ﾃ"},{"削除","D/ｹ"}} )
+    select case %r
+	case 1
+	    call 問題作成( $一覧番号( %n ) )
+	case 2
+	    if alert( "削除します", 1 ) = 1 then
+		for %i = ( $一覧番号( %n )+1 ) to $問題数
+		    $問題( %i - 1 ) = $問題( %i )
+		    $解答( %i - 1 ) = $解答( %i )
+		    $スター( %i - 1 ) = $スター( %i )
+		next
+		remove $問題( $問題数 )
+		remove $解答( $問題数 )
+		remove $スター( $問題数 )
+		$問題数 = $問題数 - 1
+	    end if
+    end select
+
+end sub
+
+sub 全問削除() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    if alert( "表示問題を全て削除します", 1 ) = 1 then
+	for %i = size( $一覧番号 ) to 1 step -1
+	    for %j = ( $一覧番号( %i )+1 ) to $問題数
+		$問題( %j - 1 ) = $問題( %j )
+		$解答( %j - 1 ) = $解答( %j )
+		$スター( %j - 1 ) = $スター( %j )
+	    next
+	    remove $問題( $問題数 )
+	    remove $解答( $問題数 )
+	    remove $スター( $問題数 )
+	    $問題数 = $問題数 - 1
+	next
+	$中止フラグ = 1
+    end if
+
+end sub
+
+sub 置換コマンド( %n ) !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    if alert( "置換します", 1 ) = 1 then
+	select case $表示タイプ
+	    case 1
+		call 問題置換( $一覧番号( %n ) )
+		call 解答置換( $一覧番号( %n ) )
+	    case 2
+		call 問題置換( $一覧番号( %n ) )
+	    case 3
+		call 解答置換( $一覧番号( %n ) )
+	end select
+    end if
+
+end sub
+
+sub 全問置換() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    if alert( "全検索文字を置換します", 1 ) = 1 then
+	for %i = 1 to size( $一覧番号 )
+	    select case $表示タイプ
+		case 1
+		    call 問題置換( $一覧番号( %i ) )
+		    call 解答置換( $一覧番号( %i ) )
+		case 2
+		    call 問題置換( $一覧番号( %i ) )
+		case 3
+		    call 解答置換( $一覧番号( %i ) )
+	    end select
+	next
+	$中止フラグ = 1
+    end if
+
+end sub
+
+sub 問題置換( %n ) !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    %p = 1
+    do
+	%r = findb( $検索文字列, $問題( %n ), %p )
+	if %r = 0 then
+	    exit do
+	end if
+
+	%len = lenb( $検索文字列 )
+	$問題( %n ) = replaceb( $問題( %n ), %r, %len, $置換文字列 )
+	%p = %r - %len + lenb( $置換文字列 )
+    loop
+    $フラグ = 1
+
+end sub
+
+sub 解答置換( %n ) !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    %p = 1
+    do
+	%r = findb( $検索文字列, $解答( %n ), %p )
+	if %r = 0 then
+	    exit do
+	end if
+
+	%len = lenb( $検索文字列 )
+	$解答( %n ) = replaceb( $解答( %n ), %r, %len, $置換文字列 )
+	%p = %r - %len + lenb( $置換文字列 )
+    loop
+    $フラグ = 1
+
+end sub
+
+sub 解除処理() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    if alert( "表示問題のスターを解除します", 1 ) = 1 then
+	for %i = 1 to size( $一覧番号 )
+	    $スター( $一覧番号( %i ) ) = 0
+	next
+	$中止フラグ = 1
+    end if
+
+end sub
+
+sub ロード処理() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    call ファイル選択()
+    if $中止フラグ = 1 then
+	exit sub
+    end if
+
+    open 1, $カレント & $ロード名 & ".tom"
+    if missing( 1 ) = TRUE then
+	message "ファイルオープンエラー", 0
+	exit sub
+    end if
+
+    %r = alert( "ロードタイプ", 1, {{"新規","N/ｼ"},{"追加","A/ﾂ"}} )
+    select case %r
+	case 1
+	    call 新規ロード()
+	case 2
+	    call 追加ロード()
+    end select
+
+end sub
+
+sub ファイル選択() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+    $中止フラグ = 0
+    if Right( $カレント, 2 ) <> ":\"
+	%path = Left( $カレント, len($カレント)-1 )
+    else
+	%path = $カレント
+    end if
+    %f = getFileList( %path, "*.tom" )
+    if %f = NIL then
+	message "ファイルが見つかりません", 0
+	$中止フラグ = 1
+	exit sub
+    end if
+    for %i = 1 to size( %f )
+	%j = getFileState( $カレント & %f( %i ))
+	%l = lenb( %f( %i ) )
+	%atri( %i ) = using( "<#######", leftb( %f( %i ), %l-4 ) ) & ".TOM    " & using( "#####  ", %j( "SIZE" ) ) & %j( "DATE" ) & "  " & %j( "TIME" )
+    next
+    %r = SelectListBox( %atri, "ファイル選択 ( " & $カレント & " )" )
+    if %r = NIL then
+	$中止フラグ = 1
+	exit sub
+    end if
+    $ロード名 = leftb( %f( %r ), ( lenb( %f( %r ) )-4 ))
+
+end sub
+
+sub 新規ロード() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    if $問題数 > 0 then
+	for %i = 1 to $問題数
+	    remove $問題( %i )
+	    remove $解答( %i )
+	    remove $スター( %i )
+	next
+	$問題数 = 0
+    end if
+    lineInput 1, $問題数
+    lineInput 1, $見出し
+    matInput 1, $問題
+    matInput 1, $解答
+    matInput 1, $スター
+    close 1
+    $問題数 = $問題数 * 1   !!ロード直後は文字列型になっているので
+    $カード名 = $ロード名
+
+end sub
+
+sub 追加ロード() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    lineInput 1, %問題数
+    lineInput 1, %見出し
+    matInput 1, %問題
+    matInput 1, %解答
+    matInput 1, %スター
+    close 1
+    for %i = $問題数 + 1 to $問題数 + %問題数
+	$問題( %i ) = %問題( %i - $問題数 )
+	$解答( %i ) = %解答( %i - $問題数 )
+	$スター( %i ) = %スター( %i - $問題数 )
+    next
+    $問題数 = $問題数 + %問題数
+
+end sub
+
+sub セーブ処理() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    call カード処理()
+    if $中止フラグ = 1 then
+	exit sub
+    end if
+    if $カード名 = "" then
+	message "カード名が無効です", 0
+	exit sub
+    end if
+
+    %r = alert( "セーブタイプ", 1, {{"通常","S/ｾ"},{"太郎","T/ﾀ"}} )
+    select case %r
+	case 1
+	    call 通常セーブ()
+	case 2
+	    call 太郎セーブ()
+    end select
+
+end sub
+
+sub カード処理() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    call カードパネル()
+    %r = DeleteAfterShowDialog($パネル)
+    if %r = NIL then
+	$中止フラグ = 1
+	exit sub
+    else
+	if Right(%r("path"),2)<>":\" and Right(%r("path"),1)="\"
+		%wpath = Left( %r("path"), len(%r("path"))-1 )
+	else
+		%wpath = %r("path")
+	end if
+	if existFile( %wpath ) <> NIL then
+	    $カレント = %r("path")
+	    $カード名 = %r("card")
+	    $見出し = %r("view")
+	    if Right( $カレント, 1 ) <> "\"	!! \ を 付加する
+		$カレント = $カレント & "\"
+	    end if
+	else
+	    message "ディレクトリの指定が無効です", 0
+	    $中止フラグ = 1
+	    exit sub
+	end if
+    end if
+
+end sub
+
+sub 通常セーブ() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    %d = $カレント & $カード名 & ".tom"
+    open 1, %d
+    if missing( 1 ) = TRUE then
+	create 1, %d
+    else
+	if alert( "上書きします", 1 ) <> 1 then
+	    close 1
+	    exit sub
+	end if
+	erase 1
+    end if
+    linePrint 1, $問題数
+    linePrint 1, $見出し
+    matPrint 1, $問題
+    matPrint 1, $解答
+    matPrint 1, $スター
+    close 1
+
+end sub
+
+sub 太郎セーブ() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    newDocument
+    insert "　" & "【" & $カード名 & "】 " & $見出し, 1
+    insertReturn
+    for %i = 1 to $問題数
+	insert using( " □###. ", %i ) & $問題( %i ), 1
+    next 
+    insertReturn
+    insert "--------------------------------< 解答 >--------------------------------", 1
+    for %i = 1 to $問題数
+	insert " " & %i & ". "  & $解答( %i )
+    next 
+    insertReturn
+    %d = $カレント & $カード名 & ".jaw"
+    saveDocument %d, $見出し
+    quit
+
+end sub
+
+sub コピー処理() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    %r = alert( "コマンド選択", 1, {{"ｺﾋﾟｰ","C/ｺ"}, {"ｶｯﾄ","T/ｶ"}, {"ﾍﾟｰｽﾄ","P/ﾍ"}} )
+    select case %r
+	case 1
+	    call クリップ処理( 0 )
+	case 2
+	    call クリップ処理( 1 )
+	case 3
+	    call ペースト処理()
+    end select
+
+end sub
+
+sub クリップ処理( %c ) !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    if $問題数 = 0 then
+	message "問題がありません", 0
+	exit sub
+    end if
+    for %i = 1 to $問題数
+	%l( %i ) = using( "###. ", %i ) & $問題( %i )
+    next 
+    %s = SelectListBox( %l, "開始位置を選んでください" )
+    if %s = NIL then
+	exit sub
+    end if
+
+    remove %l
+    for %i = %s to $問題数
+	%l( %i - %s + 1 ) = using( "###. ", %i ) & $問題( %i )
+    next 
+    %n = SelectListBox( %l, "終了位置を選んでください" )
+    if %n = NIL then
+	exit sub
+    end if
+    %r = alert( midb( "コピーカット", ( %c * 6 ) + 1, 6 ) & "します", 1 )
+    if %r = NIL then
+	exit sub
+    end if
+
+    remove $カット問題
+    remove $カット解答
+    remove $カットスター
+    %e = %n + %s - 1
+    for %i = 1 to %n
+	$カット問題( %i ) = $問題( %i + %s - 1 )
+	$カット解答( %i ) = $解答( %i + %s - 1 )
+	$カットスター( %i ) = $スター( %i + %s - 1 )
+    next
+    if %c = 0 then
+	call ペースト処理()
+	exit sub
+    end if
+    for %i = ( %e + 1 ) to $問題数
+	$問題( %i - %n ) = $問題( %i )
+	$解答( %i - %n ) = $解答( %i )
+	$スター( %i - %n ) = $スター( %i )
+    next
+    for %i = ( $問題数 - %n + 1 ) to $問題数
+	remove $問題( %i )
+	remove $解答( %i )
+	remove $スター( %i )
+    next
+    $問題数 = $問題数 - %n
+
+end sub
+
+sub ペースト処理() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    %n = size( $カット問題 )
+    if %n = 0 then
+	message "データがありません", 0
+	exit sub
+    end if
+    for %i = 1 to $問題数
+	%l( %i ) = using( "###. ", %i ) & $問題( %i )
+    next 
+    %l( $問題数 +1 ) = "最終列挿入"
+    %s = SelectListBox( %l, "ペースト位置を選んでください" )
+    if %s = NIL then
+	exit sub
+    end if
+
+    if alert( "ペーストします", 1 ) = 1 then
+	for %i = ( $問題数 + 1 ) to ( $問題数 + %n )
+	    $問題( %i ) = ""
+	    $解答( %i ) = ""
+	    $スター( %i ) = 0
+	next
+	for %i = $問題数 to %s step -1
+	    $問題( %i + %n ) = $問題( %i )
+	    $解答( %i + %n ) = $解答( %i )
+	    $スター( %i + %n ) = $スター( %i )
+	next
+	for %i = 1 to %n
+	    $問題( %s + %i - 1 ) = $カット問題( %i )
+	    $解答( %s + %i - 1 ) = $カット解答( %i )
+	    $スター( %s + %i - 1 ) = $カットスター( %i )
+	next
+	$問題数 = $問題数 + %n
+    end if
+
+end sub
+
+sub 初期設定() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    message "PROGRAMED by TOLKIEN", 0
+    errorBreakMode 0, 0, 0
+    randomize( right( thistime, 2 ))
+    $問題数 = 0
+    $カード名 = "Card1"
+    $見出し = "学習支援ツール"
+    $カレント = getCurrentDirectory( 0 )
+    $ランダム = 1
+    $限定モード = 0
+    $限定レベル = 0
+
+end sub
+
+sub メインパネル() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    パネル作成()
+    標準タイトル()
+    CreateStaticLine $パネル, "line", 1, 2, 74, 2
+    CreatePushButton $パネル, "f2", 12, 4, "作成", "M/ｻ", 1
+    CreatePushButton $パネル, "f5", 39, 4, "ﾛｰﾄﾞ", "L/ﾛ", 1
+    CreatePushButton $パネル, "f8", 66, 4, "ｶｰﾄﾞ", "D/ｶ", 1
+
+    if $問題数 <> 0 then
+	CreatePushButton $パネル, "f1", 3, 4, "出題", "X/ｼ", 1
+	CreatePushButton $パネル, "f3", 21, 4, "一覧", "V/ｲ", 1
+	CreatePushButton $パネル, "f4", 30, 4, "検索", "F/ｹ", 1
+	CreatePushButton $パネル, "f6", 48, 4, "ｾｰﾌﾞ", "S/ｾ", 1
+    else
+	CreatePushButton $パネル, "f1", 3, 4, "----", "X/ｼ", 2
+	CreatePushButton $パネル, "f3", 21, 4, "----", "V/ｲ", 2
+	CreatePushButton $パネル, "f4", 30, 4, "----", "F/ｹ", 2
+	CreatePushButton $パネル, "f6", 48, 4, "----", "S/ｾ", 2
+	if size( $カット問題 ) = 0 then
+	    CreatePushButton $パネル, "f7", 57, 4, "----", "C/ｺ", 2
+	    exit sub
+	end if
+    end if
+    CreatePushButton $パネル, "f7", 57, 4, "ｺﾋﾟｰ", "C/ｺ", 1
+
+end sub
+
+sub 出題パネル() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    パネル作成()
+    標準タイトル()
+    CreateRadioButton $パネル, "rand", 16, 2, {{"番号順","N/ﾅ"},{"ランダム","R/ﾗ"}},, $ランダム +1
+    CreateRadioButton $パネル, "lim", 16, 3, {{"しない","N/ﾅ"},{"指定値","O/ｼ"},{"指定値以上","U/ｳ"}},, $限定モード +1
+    CreateRadioButton $パネル, "star", 16, 4, {{"０個","0/0"},{"１個","1/1"},{"２個","2/2"},{"３個","3/3"},{"４個","4/4"},{"５個","5/5"}},, $限定レベル +1
+    SetControlTitle $パネル, "rand", 4, 2, "出題形式"
+    SetControlTitle $パネル, "lim", 4, 3, "限定出題"
+    SetControlTitle $パネル, "star", 4, 4, "限定指定"
+
+end sub
+
+sub 問題パネル( %i ) !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    %n = $出題表( %i )
+    %l = lenb( $問題( %n ) )
+    if %l > 70 then
+	%q1 = leftb( $問題( %n ), 70 )
+	%q2 = midb( $問題( %n ), 71, %l - 70 )
+    else
+	%q1 = $問題( %n )
+	%q2 = "　"
+    end if
+
+    パネル作成()
+    出題タイトル( %n )
+    CreateStaticString $パネル, "t2", 67, 1, %i & "/" & $出題数
+    CreateStaticString $パネル, "q1", 4, 2, %q1
+    CreateStaticString $パネル, "q2", 2, 3, %q2
+    CreatePushButton $パネル, "pre", 47, 4, "前問", "P/ﾏ", 1
+    CreatePushButton $パネル, "ans", 56, 4, "解答", "A/ｺ", 1
+    CreatePushButton $パネル, "skip", 65, 4, "ｽｷｯﾌﾟ", "S/ｽ", 1
+
+end sub
+
+sub 解答パネル( %i ) !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    %n = $出題表( %i )
+    パネル作成()
+    出題タイトル( %n )
+    CreateStaticString $パネル, "t2", 67, 1, %i & "/" & $出題数
+    CreateStaticString $パネル, "qes", 4, 2, $問題( %n )
+    CreateStaticString $パネル, "ans", 2, 3, "【解答】" & $解答( %n )
+    CreatePushButton $パネル, "chk", 56, 4, "ﾁｪｯｸ", "C/ﾁ", 1
+    CreatePushButton $パネル, "ok", 65, 4, "確認", "K/ｶ", 1
+
+end sub
+
+sub 作成パネル( %n ) !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    パネル作成()
+    出題タイトル( %n )
+    CreateTextField $パネル, "qes", 14, 2, 54, 114, $問題( %n ), 1
+    CreateTextField $パネル, "ans", 14, 3, 44,, $解答( %n ), 1
+    CreateRadioButton $パネル, "star", 14, 4, {{"なし","0/0"},{"１個","1/1"},{"２個","2/2"},{"３個","3/3"},{"４個","4/4"},{"５個","5/5"}},,　$スター( %n ) + 1
+    SetControlTitle $パネル, "qes", 4, 2, "問題"
+    SetControlTitle $パネル, "ans", 4, 3, "解答"
+    SetControlTitle $パネル, "star", 4, 4, "スター"
+
+end sub
+
+sub 一覧パネル() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    $表示タイプ = 0
+    パネル作成()
+    標準タイトル()
+    CreateRadioButton $パネル, "lim", 16, 3, {{"しない","N/ﾅ"},{"０個","0/0"},{"１個","1/1"},{"２個","2/2"},{"３個","3/3"},{"４個","4/4"},{"５個","5/5"}},,1
+    CreateRadioButton $パネル, "mode", 16, 4, {{"問題","Q/ﾓ"},{"解答","A/ｺ"}}
+    SetControlTitle $パネル, "lim", 4, 3, "一覧限定"
+    SetControlTitle $パネル, "mode", 4, 4, "一覧要素"
+
+end sub
+
+sub 検索パネル() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    $表示タイプ = 0
+    パネル作成()
+    標準タイトル()
+    CreateTextField $パネル, "word", 16, 3, 40
+    CreateRadioButton $パネル, "mode", 16, 4, {{"しない","N/ﾅ"},{"問題","Q/ﾓ"},{"解答","A/ｺ"}}
+    SetControlTitle $パネル, "word", 4, 3, "検索文字"
+    SetControlTitle $パネル, "mode", 4, 4, "検索限定"
+
+end sub
+
+sub 置換パネル() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    $表示タイプ = 0
+    パネル作成()
+    標準タイトル()
+    CreateTextField $パネル, "key", 16, 2, 40
+    CreateTextField $パネル, "chg", 16, 3, 40
+    CreateRadioButton $パネル, "mode", 16, 4, {{"しない","N/ﾅ"},{"問題","Q/ﾓ"},{"解答","A/ｺ"}}
+    SetControlTitle $パネル, "key", 4, 2, "検索文字"
+    SetControlTitle $パネル, "chg", 4, 3, "置換文字"
+    SetControlTitle $パネル, "mode", 4, 4, "置換限定"
+
+end sub
+
+sub カードパネル() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    パネル作成()
+    標準タイトル()
+    CreateTextField $パネル, "path", 16, 2, 52, 200, $カレント, 1
+    CreateTextField $パネル, "card", 16, 3, 8,, $カード名, 1
+    CreateTextField $パネル, "view", 16, 4, 52, 54, $見出し, 1
+    SetControlTitle $パネル, "path", 4, 2, "カレント"
+    SetControlTitle $パネル, "card", 4, 3, "カード名"
+    SetControlTitle $パネル, "view", 4, 4, "見出し"
+
+end sub
+
+sub パネル作成() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    $中止フラグ = 0
+    CreateDialog $パネル
+    LocationDialog $パネル, 3, 10, 74, 4
+
+end sub
+
+sub 標準タイトル() !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    CreateStaticString $パネル, "t1", 2, 1, "【" & $カード名 & "】" & $見出し
+    CreateStaticString $パネル, "t2", 67, 1, "< " & $問題数 & " >"
+
+end sub
+
+sub 出題タイトル( %n ) !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    %t = "【" & $カード名 & "－" & %n & "】"
+    if $スター( %n ) >= 1 then
+	%t = %t & repeat("☆", $スター( %n ))
+    end if
+    CreateStaticString $パネル, "t1", 2, 1, %t
+
+end sub
+

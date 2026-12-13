@@ -1,0 +1,233 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!  0 '*****************************************************************
+!!  0 ' マクロ名（文字飾り）                                            
+!!  0 ' 見出し（一括文字飾り設定）                                      
+!!  0 ' ファイル名（STKAZARI.TXT）                                      
+!!  0 '									
+!!  0 '		一括文字飾り設定 for PlayRite           		
+!!  0 '						ver 1.00		
+!!  0 '									
+!!  0 '					1993. 1.20	By S.K		
+!!  0 '									
+!!  0 '  ・概要・　検索文字列を指定して、ヒットした文字に対して文字飾り	
+!!  0 '            を付ける。						
+!!  0 '            確認を取るかどうかの指定が可能である。		
+!!  0 '*****************************************************************
+
+!! *********************************************************************
+!!  実行メイン
+!! *********************************************************************
+!! main
+    init         		!! 初期化
+    ErrorBreakMode 0,0,0
+    inputdia1()                 !! 設定１
+    if $enum <> 12 then 
+	inputdia2()             !! 設定２
+    end if
+    runrun %dial1               !! 実行
+end
+
+!! *********************************************************************
+!!   入力１　　検索、飾り指定ダイアログ
+!! *********************************************************************
+sub inputdia1 
+    do 
+	CreateDialog $input1
+	LocationDialog $input1, 6,3, 68, 8
+	CreateTextField $input1,"cont1", 14, 1, 49,,,1
+	SetControlTitle $input1,"cont1",1,1,"検索文字列"
+
+	CreateRadioButton $input1,"cont2", 14, 2, $lists4,,2
+	SetControlTitle $input1,"cont2",1,2,"検索方向"
+
+	CreateRadioButton $input1,"cont3", 14, 3, $lists2
+	SetControlTitle $input1,"cont3",1,3,"大小文字"
+
+	CreateRadioButton $input1,"cont4", 14, 4, $lists2
+	SetControlTitle $input1,"cont4",1,4,"全半角"
+
+	CreateTextField $input1,"cont5", 14, 6, 10,10,$clist1(1)
+	SetControlTitle $input1,"cont5",1,6,"設定飾り"
+	CreateListBox $input1, "cont6", 35, 6, 14, 1, $clist1
+	LinkListBox $input1, "cont6", "cont5"
+
+	CreateRadioButton $input1,"cont7", 14, 8, $lists3
+	SetControlTitle $input1,"cont7",1,8,"確認"
+	%dia1 = DeleteAfterShowDialog($input1)
+	if %dia1 = NIL then
+		stop
+	end if
+	$keyword = %dia1("cont1")
+	$sdir    = %dia1("cont2")
+	$suprmode= %dia1("cont3")
+	$szhmode = %dia1("cont4")
+
+	$keylen  = Len($keyword) - 1
+	$kakunin = %dia1("cont7")
+	$enum    = echeck1(%dia1("cont5"))
+	if $enum = -1 then
+	    message "設定する飾りの指定がまちがってます"
+	end if
+    loop until $enum <> -1
+end sub
+
+!! *********************************************************************
+!!    入力画面２  飾り詳細設定ダイアログ
+!! *********************************************************************
+function inputdia2 
+    do 
+	CreateDialog $input1
+	LocationDialog $input1, 6,3, 68, 7
+	CreateStaticString $input1,"cont1", 2, 1, "検索文字列  (" & $keyword & ")"
+	CreateStaticString $input1, "cont2", 2, 2, "検索方向  (" & $lists4($sdir,1) & ")   大小文字  (" & $lists2($suprmode,1) & ")   全半角  (" & $lists2($szhmode,1) & ")"
+	CreateStaticString $input1,"cont3", 2, 3, "設定飾り  (" & $clist1($enum) & ")"
+	CreateStaticString $input1,"cont3a", 25, 3, "確認      (" & $lists3($kakunin, 1) & ")"
+	CreateRadioButton $input1, "cont4", 14, 5, $setcolor
+	SetControlTitle $input1,"cont4",1,5,"設定色"
+	CreateRadioButton $input1, "cont5", 14, 6, $setins
+	SetControlTitle $input1,"cont5",1,6,"設定モード"
+	
+	if $modename($enum) <> nil then
+	    CreateTextField $input1,"cont6", 14, 7, 20, 20, $modee($enum,1)
+	    SetControlTitle $input1,"cont6",  1, 7,$modename($enum)
+	    CreateListBox   $input1,"cont7", 40, 7, 20, 1, $modee($enum)
+	    LinkListBox $input1, "cont7", "cont6"
+	end if
+	    
+	%dia1 = DeleteAfterShowDialog($input1)
+	if %dia1 = NIL then
+		stop
+	end if
+        $cmode = %dia1("cont4")
+        $smode = %dia1("cont5")
+	if $modename($enum) <> nil then
+            $emode = echeck2(%dia1("cont6"))
+	    if $emode = -1 then 
+		message $modename($enum) & "の指定がまちがってます"
+	    end if
+	else
+	    $emode = 1
+	end if
+    loop until $emode <> -1
+end function
+
+!! *********************************************************************
+!!	設定モードチェック１
+!! *********************************************************************
+function echeck1 %str
+    for %i = 1 to 12
+	if $clist1(%i) = %str then
+	    echeck1 = %i
+	    exit function
+	end if
+    next
+    echeck1 = -1
+end function	  
+
+!! *********************************************************************
+!!	設定モードチェック２
+!! *********************************************************************
+function echeck2 %str
+    for %i = 1 to $modeenum($enum)
+	if $modee($enum, %i) = %str then
+	    echeck2 = %i
+	    exit function
+	end if
+    next
+    echeck2 = -1
+end function	  
+
+!! *********************************************************************
+!!	検索＆飾り付け実行
+!! *********************************************************************
+sub  runrun %dial1
+	PointingMode
+	Pointing
+	SelectString $keyword,3-$sdir,2-$suprmode,2-$szhmode,2-$kakunin
+	%a = ErrorCode
+	if %a <> 0 then
+	    exit sub
+	end if
+        setkazari
+end sub
+
+!! *********************************************************************
+!!	飾り付け実行
+!! *********************************************************************
+sub setkazari
+	select case $enum
+	case 1    !! アンダーライン
+		Underline $emode, $cmode, $smode
+	case 2    !! 取り消しﾗｲﾝ
+                StrikeThrough $emode, $cmode, $smode
+	case 3    !! 文字囲
+		CharacterBorder $emode, $cmode, $smode
+	case 4    !! 網掛け
+		Pattern $emode, $cmode, $smode
+	case 5    !! 強調
+		Bold $cmode, $smode
+	case 6	  !! 斜体
+		Slant $cmode, $smode
+	case 7    !! 中抜き
+		OpenFace $cmode, $smode
+	case 8    !! 反転
+		Reverse $cmode, $smode
+	case 9    !! 回転
+		Rotate $emode, $cmode, $smode
+	case 10   !! 文字色
+		Color $cmode, $smode
+	case 11   !! ﾌﾟﾘﾝﾀフォント
+		PrinterFont $emodo, $smode
+	case 12   !! 飾り消去
+		ClearStyle
+	end select
+end sub
+
+!! *********************************************************************
+!!	初期化
+!! *********************************************************************
+sub init
+	$kosuu = 0
+	$modeenum = {15, 3, 0, 7, 0,0,0,0, 3,0,4}
+	$modee = {{"細線", "中線", "太線", "細点線", "中点線", "太点線", "二重線", "細一点破線", "太一点破線", "細二点破線", "太二点破線", "細波線", "太波線", "二本波線", "斜め破線"}, {"細二重", "太二重", "一本線"}, nil, {"粗網", "中網", "密網", "右斜線", "左斜線", "点々", "丸々"}, nil, nil, nil, nil, {"右９０゜", "１８０゜", "左９０゜"}, nil, {"ﾌﾟﾘﾝﾀﾌｫﾝﾄ1","ﾌﾟﾘﾝﾀﾌｫﾝﾄ2", "ﾌﾟﾘﾝﾀﾌｫﾝﾄ3", "ﾌﾟﾘﾝﾀﾌｫﾝﾄ4"}}
+	$modename = {"線種", "ﾗｲﾝ種類", nil, "網種類", nil, nil, nil, nil, "角度", nil, "ﾌﾟﾘﾝﾀ" }
+	$clist1 = {"ｱﾝﾀﾞｰﾗｲﾝ","取消ﾗｲﾝ","文字囲","網掛け","強調","斜体","中抜き","反転","回転", "文字色", "ﾌﾟﾘﾝﾀﾌｫﾝﾄ", "飾り消去"}
+
+	$lists2 = {{"区別する","Y/ﾊ"}, {"区別しない", "N/ｲ"}}
+	$lists3 = {{"する","Y/ﾊ"}, {"しない", "N/ｲ"}}
+	$lists4 = {{"文頭方向","S/ﾄ"}, {"文末方向","E/ﾏ"}} 
+	$lists5 = {{"はい","Y/ﾊ"},{"いいえ","N/ｲ"},{"以後確認なし","K/ｶ"},{"中断","A/ﾁ"}}
+
+	$setins   = {{"追加","A/ﾂ"},{"上書","O/ｳ"}}
+	$setcolor = {{"黒白", "N/ｸ"},{"青", "B/ｵ"},{"赤","R/ｱ"},{"紫","P/ﾑ"},{"緑","G/ﾐ"},{"水色","C/ﾌ"},{"黄", "Y/ｷ"}}
+
+end sub
+

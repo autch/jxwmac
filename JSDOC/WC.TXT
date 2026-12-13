@@ -1,0 +1,132 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!! 【マクロ名】（行文字数）
+!! 【見出し】（テキストファイルサイズ表示）
+!! 【ファイル名】（WC.TXT）
+!!
+!! 【タイトル】ｗｃ コマンド
+!! 【機能概要】Ｃ Ｓｈｅｌｌ コマンドに存在する ｗｃ コマンドと同様の処理を
+!!             行い、集計結果をカーソル位置に追加します。
+!! 【入力情報】集計対象のファイルパス名（ワイルドカード可）
+!! 【障害状況】特になし
+!! 【記　　事】特になし
+!! 【作 成 者】ゴン
+!! 【作成日付】１９９３年３月４日（木）
+
+!! ＜メイン処理＞
+	ErrorBreakMode 0,0,0
+	Message("集計対象のディレクトリ名を指定してください", 0)
+!!挿入モードにする
+	%Insmode=GetInsertMode
+	挿入ﾓｰﾄﾞ
+
+	%dir = InputDirectory("")
+	call inputdir
+	%dir2 = %dir
+	if Right(%dir,2) <> ":\" and \\
+			Right(%dir,1) = "\" then
+		%dir2 = Left(%dir,Len(%dir)-1)
+	end if
+	if $dia = NIL then
+		message( "中断します")
+		stop
+	end if
+	%file = $dia("file")
+	%list = GetFileList(%dir2, %file, 1, 2, 1)
+	if %list = nil then
+		Insert("パスの指定が違うか、または該当するファイルがありません", 1)
+	else
+		Insert("    行数     バイト数　文字数　ファイル名", 1)
+		call wc(%dir, %list)
+	end if
+!!挿入上書きモードを元に戻す
+	挿入ﾓｰﾄﾞ %Insmode
+end
+
+!! ＜集計ファイル名の入力＞
+sub inputdir
+	CreateDialog %input1
+	LocationDialog %input1, 15, 5, 38, 1
+	CreateTextField %input1, "file", 23, 1, 12, , nil, 2
+	SetControlTitle %input1, "file", 3, 1, "集計するファイル名"
+	$dia = DeleteAfterShowDialog(%input1)
+end sub
+
+!! ＜１ディレクトリ内のファイルを集計する＞
+sub wc(%dir, %list)
+	$gline = 0
+	$gbyte = 0
+	$gchar = 0
+	ForEach %wname in %list
+		if %wname >< nil then
+			%wpath = %dir & %wname
+			schfile(%wpath)
+		else
+			Exit ForEach
+		end if
+	Next
+	Insert(using("  ######    ########  #######   ", \\
+		$gline, $gbyte, $gchar) & "TOTAL", 1)
+end sub
+
+!! ＜１ファイルの集計情報を取得する＞
+sub schfile(%path)
+	%line = 0
+	%byte = 0
+	%char = 0
+	Open(1, %path, "INPUT")
+	if Missing(1) then
+		%err = Ask(1,"ERRORCODE")
+		if %err = 351 then
+			Message %path & "がオープンできません" & \\
+			"現在編集中です"
+		else
+			Message %path & "がオープンできません"
+		end if
+		exit sub
+	end if
+	do
+		LineInput(1, %buf)
+		if Missing(1) then
+
+			exit do
+		end if
+		%line = %line + 1
+		%byte = %byte + Lenb(%buf) + 2 !! Add CR/LF
+		%char = %char + Len(%buf) !! 
+	loop
+	Close(1)
+	Insert(using("  ######    ########  #######   ", \\
+			%line, %byte, %char) & %path, 1)
+	$gline = $gline + %line
+	$gbyte = $gbyte + %byte
+	$gchar = $gchar + %char
+end sub
+

@@ -1,0 +1,328 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!マクロ名（簡単サイドセル設定）
+!!見出し（サイドセルデータを本文から入力）
+!!ファイル名（CELL.TXT）
+!!						By Buch & Cathy
+!!=====================================================================
+errorbreakmode 0,0,0
+
+$FLG_MENU=0
+CHECK_GAMEN
+
+do
+   select case $FLG_MENU=$FLG_MENU
+      case $FLG_MENU=0
+	select case $CHK_GAMEN
+	   case 1
+		optiondisplay ,,,,,,,,,,$RET_GAMEN("ｻｲﾄﾞﾉｰﾄ表示"),2
+	end select
+	select case $CHK_SYSTEM
+	   case 1
+		optionsystem $RET_SYSTEM("範囲の始点")
+	end select
+	exit do
+			!!=============================================
+			!!ｻｲﾄﾞｾﾙ設定
+			!!=============================================
+      case $FLG_MENU=1
+	CHECK_CELL				!!ｾﾙ状態ﾁｪｯｸ
+      case $FLG_MENU=2
+	DIALOG_CELL				!!ｾﾙ設定
+      case $FLG_MENU=3
+	SELECT_NOTE				!!ｻｲﾄﾞﾉｰﾄ確定方法
+      case $FLG_MENU=4
+	APPOINT_NOTE				!!範囲指定
+      case $FLG_MENU=5
+	DIALOG_NOTE				!!手入力／確認
+      case $FLG_MENU=6
+	APPOINT_PARAGRAPH			!!段落指定とｻｲﾄﾞﾉｰﾄ設定
+      case $FLG_MENU=7
+	LOOP_SAME				!!ｻｲﾄﾞﾉｰﾄの再設定？
+   end select
+loop
+!!=====================================================================
+!!DIALOG_CELL：ｾﾙ設定数
+!!=====================================================================
+function	DIALOG_CELL
+do
+   createdialog %CELL
+   locationdialog %CELL,20,5,40,4
+   select case $OPEN_CELL
+	case 0
+	   createstaticstring %CELL,"mes1",1,1,"ｻｲﾄﾞｾﾙ設定数を入力して下さい.最大3個まで"	
+	   createnumericfield %CELL,"ｾﾙ番号",25,3,1,1,3
+	case else
+	   createstaticstring %CELL,"mes1",1,1,"ｻｲﾄﾞﾉｰﾄ変更可能.ｾﾙ番号を入力して下さい"
+	   createnumericfield %CELL,"ｾﾙ番号",25,3,1,1,$OPEN_CELL
+   end select
+
+   createstaticstring %CELL,"mes4",30,4,"→ﾘﾀｰﾝｷｰ"
+   $RET_CELL=deleteaftershowdialog(%CELL)
+			!!=============================================
+			!!ｴﾗｰｺｰﾄﾞﾁｪｯｸ
+			!!=============================================
+   select case CHECK_ERROR()
+      case 0					!!RETURN
+	select case $RET_CELL("ｾﾙ番号")
+	   case 1 to 3				!!1 < ｾﾙ設定数 < 3のとき
+		select case $OPEN_CELL
+		   case 0
+			$KAUNT=$RET_CELL("ｾﾙ番号")-1
+			$KAZU=1
+			sidenotearea 1,$RET_CELL("ｾﾙ番号")
+						!!ｻｲﾄﾞｾﾙｵｰﾌﾟﾝ
+		   case else
+			$KAUNT=0
+			$KAZU=$RET_CELL("ｾﾙ番号")
+		end select
+		$FLG_MENU=3
+		exit do
+	end select
+
+      case 1					!!ESC
+	$FLG_MENU=0
+	exit do
+   end select
+loop
+end function
+!!=====================================================================
+!!SELECT_NOTE：ｻｲﾄﾞﾉｰﾄ確定方法の選択
+!!=====================================================================
+function	SELECT_NOTE
+createdialog %SELECT_N
+locationdialog %SELECT_N,20,5,40,4
+createstaticstring %SELECT_N,"mess1",5,1,"ｻｲﾄﾞﾉｰﾄ指定方法"
+createradiobutton %SELECT_N,"指定方法",13,3,{{"範囲指定","A/ｱ"},{"手入力","B/ｲ"}},2
+$RET_SEL=deleteaftershowdialog (%SELECT_N)
+			!!=============================================
+			!!ｴﾗｰｺｰﾄﾞﾁｪｯｸ
+			!!=============================================
+select case CHECK_ERROR()
+   case 0					!!RETURN
+	select case $RET_SEL("指定方法")
+	   case 1				!!範囲指定
+		$FLG_MENU=4
+	   case 2				!!手入力
+		$FLG_MENU=5
+	end select
+
+   case 1					!!ESC
+	$FLG_MENU=2
+end select
+end function
+!!=====================================================================
+!!APPOINT_NOTE：ｻｲﾄﾞﾉｰﾄの範囲指定
+!!=====================================================================
+function	APPOINT_NOTE
+commandguidance $KAZU & "番目のｾﾙのｻｲﾄﾞﾉｰﾄを指定（←/→）"
+range? 1					!!文字範囲指定
+			!!=============================================
+			!!ｴﾗｰｺｰﾄﾞﾁｪｯｸ
+			!!=============================================
+select case CHECK_ERROR()
+   case 0					!!RETURN
+	$FLG_MENU=5
+
+   case 1					!!ESC
+	$FLG_MENU=3
+end select
+$STR = getstring()				!!指定文字列取得
+commandguidance ""
+end function
+!!=====================================================================
+!!DIALOG_NOTE：ｻｲﾄﾞﾉｰﾄの確認
+!!=====================================================================
+function	DIALOG_NOTE
+$SETTEI_FORM = getsidenoteitem($KAZU)
+do
+   createdialog %STR_NOTE
+   locationdialog %STR_NOTE,10,5,60,6
+   createstaticstring %STR_NOTE,"MIDASI",1,1,"見出し（最大半角16文字まで）"
+   createtextfield %STR_NOTE,"見出し",7,2,16,16,$SETTEI_FORM("見出し"),1
+   createstaticstring %STR_NOTE,"S_NOTE",1,4,"ｻｲﾄﾞﾉｰﾄ（最大半角20文字まで）"
+  
+	select case $RET_SEL("指定方法")
+	   case 1				!!範囲指定
+		createtextfield %STR_NOTE,"NOTE",7,5,20,20,$STR(1),1
+
+	   case 2				!!手入力
+		createtextfield %STR_NOTE,"NOTE",7,5,20,20,,1
+	end select
+
+   createstaticstring %STR_NOTE,"KAKUNIN2",50,6,"→ﾘﾀｰﾝｷｰ"
+   $RET_NOTE=deleteaftershowdialog(%STR_NOTE)
+			!!=============================================
+			!!ｴﾗｰｺｰﾄﾞﾁｪｯｸ
+			!!=============================================
+   select case CHECK_ERROR()
+      case 0					!!RETURN
+	$STR_LEN=lenb($RET_NOTE("NOTE"))
+	$STR_LEN=$STR_LEN+1
+	select case $STR_LEN
+	   case 1 to 21				!!1 < ｻｲﾄﾞﾉｰﾄのﾊﾞｲﾄ数 < 20
+		%LEN=lenb($RET_NOTE("見出し"))
+		$STR_LEN=max($STR_LEN,%LEN,$SETTEI_FORM("ｶﾗﾑ幅"))
+		$STR_LEN=min($STR_LEN,21)
+		select case %LEN
+		   case 0
+			sidenoteitem $KAZU,1,$STR_LEN,1,$SETTEI_FORM("見出し")
+		   case else
+			sidenoteitem $KAZU,1,$STR_LEN,1,$RET_NOTE("見出し")
+						!!ｻｲﾄﾞｾﾙ表示形式
+		end select
+		$FLG_MENU=6
+		exit do
+
+	   case	0				!!ｻｲﾄﾞﾉｰﾄのﾊﾞｲﾄ数 = 0
+		message "ｻｲﾄﾞﾉｰﾄを入力して下さい",0
+	end select
+      case 1					!!ESC
+	$FLG_MENU=3
+	exit do
+   end select
+loop
+end function
+!!=====================================================================
+!!APPOINT_PARAGRAPH：段落指定
+!!=====================================================================
+function	APPOINT_PARAGRAPH
+commandguidance "｢" & $RET_NOTE("NOTE") & "｣を設定する段落を指定（↑/↓）◆ESC:次処理"
+do
+	range? 3
+			!!=============================================
+			!!ｴﾗｰｺｰﾄﾞﾁｪｯｸ
+			!!=============================================
+	select case CHECK_ERROR()
+	   case 0					!!RETURN
+		select case $KAZU
+		   case 1
+			sidenote $RET_NOTE("NOTE")
+		   case 2
+			sidenote "",$RET_NOTE("NOTE")
+		   case 3
+			sidenote "","",$RET_NOTE("NOTE")
+		end select
+
+	   case 1					!!ESC
+		$FLG_MENU=7
+		exit do
+	end select
+loop
+commandguidance ""
+end function
+!!=====================================================================
+!!LOOP_SAME：同じｻｲﾄﾞﾉｰﾄを設定するかしないかの選択
+!!=====================================================================
+function	LOOP_SAME
+%qa = alert("ｻｲﾄﾞﾉｰﾄを再設定して、他の段落に設定しますか？",1,{{"はい","Y/ﾊ"},{"いいえ","N/ｲ"}})
+			!!=============================================
+			!!ｴﾗｰｺｰﾄﾞﾁｪｯｸ
+			!!=============================================
+select case CHECK_ERROR()
+   case 0					!!RETURN
+	select case %qa
+	   case 1				!!はい
+		select case $RET_SEL("指定方法")
+		   case 1
+			$FLG_MENU=4
+		   case 2
+			$FLG_MENU=5
+		end select
+	   case 2				!!いいえ
+		select case $KAUNT
+		   case 0
+			$FLG_MENU=0
+		   case else
+			message "次のｾﾙのｻｲﾄﾞﾉｰﾄを設定します"
+			$KAZU=$KAZU+1
+			$KAUNT=$KAUNT-1
+			$FLG_MENU=3
+		end select
+	end select
+   case 1
+	$FLG_MENU=6
+end select
+end function
+!!=====================================================================
+!!CHECK_CELL：ｾﾙのｵｰﾌﾟﾝ/ｸﾛｰｽﾞ状態のﾁｪｯｸ		0:ｸﾛｰｽﾞ　1～7ｾﾙ番号
+!!=====================================================================
+function	CHECK_CELL
+$CHK_CELL = getsidenotearea()			!!ｾﾙのｵｰﾌﾟﾝ/ｸﾛｰｽﾞ状態取得
+select case $CHK_CELL
+   case 0					!!ｵｰﾌﾟﾝしていない
+	$OPEN_CELL = 0
+	jumpstart				!!文書の文頭
+   case else					!!ｵｰﾌﾟﾝしている
+	if getcursorarea()=2 then		!!ｶｰｿﾙがｾﾙ上にあれば
+		jumpsidenote 2			!!文書に移動
+	end if
+	jumpstart				!!文頭に移動
+	cursorleft 1				!!最右端のｻｲﾄﾞｾﾙ上に移動
+	$OPEN_CELL = getsidenotenumber()	!!最右端のｾﾙ番号取得
+end select
+$FLG_MENU=2
+end function
+!!=====================================================================
+!!CHECK_GAMEN：文書があるかどうか。ｵﾌﾟｼｮﾝ+画面のｻｲﾄﾞﾉｰﾄ表示と形式ﾁｪｯｸ
+!!=====================================================================
+function	CHECK_GAMEN
+jumpstart					!!文頭に移動
+%GET_CHR=getcharactertype()			!!ｶｰｿﾙ位置の文字種の取得
+if %GET_CHR=NIL then				!!編集中の文書がなければ
+	message "文書を編集して下さい",0
+   else
+	$RET_GAMEN = getoptiondisplay()		!!ｵﾌﾟｼｮﾝ+画面情報取得
+	$RET_SYSTEM=getoptionsystem()
+	select case $RET_GAMEN("ｻｲﾄﾞﾉｰﾄ形式")	!!ｻｲﾄﾞﾉｰﾄ形式がｶｰﾄﾞ型なら
+	   case 2
+		$CHK_GAMEN = 1
+		optiondisplay ,,,,,,,,,,1,1	!!一覧型(簡易表示)に変更
+	end select
+	select case $RET_SYSTEM("範囲の始点")
+	   case 2
+		$CHK_SYSTEM=1
+		optionsystem 1
+	end select
+	$FLG_MENU=1
+end if
+
+end function
+!!=====================================================================
+!!CHECK_ERROR：ｴﾗｰｺｰﾄﾞﾁｪｯｸ			0:RETURN　1:ESC
+!!=====================================================================
+function	CHECK_ERROR
+%FLG_ERR=0
+if errorcode() = 201 then
+	%FLG_ERR = 1				!!ESC
+end if
+CHECK_ERROR=%FLG_ERR				!!RETURN
+end function
+

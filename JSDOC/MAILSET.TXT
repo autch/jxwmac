@@ -1,0 +1,447 @@
+!!                  *************Attention************
+!!お客様は、このマクロサンプルプログラムを現状のままで、もしくは改変した
+!!プログラムを第三者に配布することができます。                          
+!!
+!!ただし、このプログラムは株式会社ジャストシステムが作成したのものであり、
+!!このプログラムの著作権は、株式会社ジャストシステムに帰属します。
+!!従いまして、以下の条件に同意、遵守していただいた上でご利用下さいますよ
+!!うお願いいたします。
+!!
+!!①このプログラム及びお客様が改変したプログラムを配布する場合は、無償に
+!!て行って下さい。
+!!
+!!②お客様が改変したプログラムは、お客様と株式会社ジャストシステムの共同
+!!の著作物となります。従って、改変したプログラムには、以下の表示を改変し
+!!たプログラムの冒頭に行って下さい。
+!!「このプログラムは、株式会社ジャストシステムから提供されたプログラムを
+!!利用して作成したものです。」
+!!
+!!③このプログラム及びお客様が改変したプログラムに関するお問い合わせには、
+!!弊社は一切お答えいたしません。
+!!
+!!④弊社は、このプログラムがお客様の使用目的に適合することの保証は行いま
+!!せん。このプログラムの使用結果につきましては、お客様の責任とさせていた
+!!だきます。
+!!
+!!**********************************************************************
+!!　（Ｃ）　1993　株式会社ジャストシステム 
+!!**********************************************************************
+
+!!マクロ名(メール設定)
+!!見出し(一太郎文書をメールとして設定）
+!!ファイル名い（MAILSET.TXT)
+!!********************************************************************
+!!　一太郎VER5版 （暫定版）
+!!
+!!	メール設定・送信マクロ with ビジョン
+!!
+!!	　機　能　：　このマクロは一太郎上で範囲指定した文書をメールとして
+!!		　　　送信するマクロです。送信した情報は記録として、サイド
+!!		　　　ノート上に残します。
+!!	　作成者　：　Buch
+!!	　作成日　：　93/03/11	新規
+!!		　　　93/03/17	修正
+!!		　　　93/04/01	最終修正
+!!
+!!　※注意事項
+!!	このマクロは、弊社のOffice Managerと併用して使用することを想定して
+!!	作成したマクロサンプルです。
+!!	実際にメールを送信するためには、Office　Managerのオプションとして、
+!!	今後発売予定のFAXゲートウエイ等に添付されたユーティリティソフトの
+!!	［JSEND.EXE］を、別途ご購入ください。
+!!	なお［JSEND.EXE］については、下記までFAXにてお問い合わせください。
+!!
+!!	770-75	徳島市沖浜東3ｰ46
+!!		株式会社ジャストシステム
+!!			技術部開発企画一太郎マクロ担当係
+!!
+!!			FAX番号	(0886)23-5961
+!!*********************************************************************
+
+!! 指示先リスト
+!! メール送信する可能性がある人を登録しておきます。
+
+	$namelist={\\
+		"伊勢龍司",\\
+		"及川康夫",\\
+		"木城貴美",\\
+		"佐川涼香",\\
+		"瀬戸宏",\\
+		"辻元広樹",\\
+		"戸田淳二",\\
+		"西川鮎子",\\
+		"野村康平",\\
+		"橋村幸子"}
+
+!! 所属サーバーリスト
+!! 登録した人が所属するサーバ名をリストより選択し番号を記入します。
+
+	$blsvlist={1,1,3,1,2,1,3,1,2,3}
+
+!! サーバ情報リスト
+!! ネットワーク上のサーバー名を登録しておきます。
+
+	$svlist={\\
+		"\\HOME\SYS:\APPS\JSLP\",\\	!! 全社共通
+		"\\EIGYO\SYS:\APPS\JSLP\",\\	!! 営業
+		"\\DEVE\SYS:\APPS\JSLP\"}	!! 開発
+
+!! 分類項目リスト
+!! 管理用に分類分けしておきます。
+
+	$blist={\\
+		{"技術","D/ｶ"},\\
+		{"営業","B/ｴ"},\\
+		{"製品","F/ｾ"},\\
+		{"人事","G/ｿ"},\\
+		{"その他","C/ｼ"}}
+
+!! 指示ランクリスト
+!! 指示の重要度を示すフラグです
+
+	$ranklist ={\\
+		{"至急","A/ｷ"},\\
+		{"重要","B/ｼ"},\\
+		{"普通","C/ﾌ"}}
+
+!! その他の設定
+!! その他マクロで利用するグローバル変数を定義しておきます。
+
+	$sellist = {{"あり","Y/ﾊ"},{"なし","N/ｲ"}}
+	$slist = {"","",1,1,1}
+	$card=0
+
+!! ﾒｰﾙ関連情報
+!! 送信者の名前を入力しておきます。
+
+	$send_person="メール送信@\\HOME\SYS:\APPS\JSLP\"
+
+
+!!===================================================================
+!!関数名：メイン
+!!機　能：サイドノート形式の設定とサブルーチンの呼び出し
+!!===================================================================
+	errorbreakmode 0,0,0
+	%stat=getoptiondisplay()
+	if %stat("サイドノート形式")=2 then	!! 形式は一覧型
+		optiondisplay ,,,,,,,,,,,1,,,,
+		$card=1
+	end if
+
+	set_sidenote()		!! サイドノート表示形式設定
+
+	$sjno=get_sj_number()	!! 指示書連番をファイルより取得
+	selection_form()
+	set_sj_number()		!! 指示書連番をファイルに書き戻し
+
+	guidance(" [メール設定] [メール送信] ")
+
+	if $card=1 then
+		optiondisplay ,,,,,,,,,,,2,,,,
+	end if
+
+	guidance("")
+	end
+!!===================================================================
+!!関数名：set_sidenote
+!!機　能：サイドノート表示方法の設定
+!!入　力：なし
+!!出　力：なし
+!!===================================================================
+sub set_sidenote
+	sidenoteitem 1,1,4,2,"NO."
+	sidenoteitem 2,1,12,1,"送信先"
+	sidenoteitem 3,0,1,2,"所属SV"
+	sidenoteitem 4,1,6,1,"分　類"
+	sidenoteitem 5,1,6,1,"ランク"
+	sidenoteitem 6,1,6,1,"状態"
+	sidenoteitem 7,0,32,1,"見出し"
+end sub
+
+
+!!===================================================================
+!!関数名：selection_form
+!!機　能：各種選択パネルの表示
+!!入　力：なし
+!!出　力：なし
+!!===================================================================
+function selection_form
+	do
+	guidance\\
+	"各項目を設定してください。確定すると範囲指定になります。"
+	%sel = disp_main_panel()
+	if %sel<>0 then
+		%rret=range_setup(3)
+		if %rret<>0 then
+			if $slist(5)<>2 then
+				%aret=alert("送信しますか",1)
+				if %aret=1 then
+					send_mail()
+				!!	dos_send()
+					dos_send_sub()
+					remake_note()
+				end if
+				$sjno=$sjno+1
+			end if
+			$slist = {"","",1,1,1}
+		end if
+	elseif %sel=0 then
+		exit do
+	end if
+	loop
+	if 0<>getsidenotearea() then	!! サイドノートが開いていたら閉じる
+		sidenotearea 0
+	end if
+end function
+
+
+!!===================================================================
+!!関数名：disp_main_panel
+!!機　能：指示書送付用項目選択パネル
+!!入　力：なし
+!!出　力：$slist･･･項目リスト
+!!===================================================================
+function disp_main_panel
+	createdialog %dsp
+	locationdialog %dsp,1,3,,8
+	createstaticstring %dsp,"mes1",3,1,"［メール設定送信システム　暫定版］"
+	createstaticstring %dsp,"mes2",59,1,"［送信先一覧］"
+	createlistbox %dsp,"lst1",59,3,16,6,$namelist,2,1
+	createtextfield %dsp,"str1",17,3,32,32,$slist(1),1
+	setcontroltitle %dsp,"str1",5,3,"送 信 先"
+	createtextfield %dsp,"str2",17,4,38,38,$slist(2),1
+	setcontroltitle %dsp,"str2",5,4,"見 出 し"
+	createstaticline %dsp,"line1",5,5,55,5
+	createradiobutton %dsp,"but1",17,6,$blist,1,$slist(3)
+	setcontroltitle %dsp,"but1",5,6,"送信分類"
+	createradiobutton %dsp,"but2",17,7,$ranklist,1,$slist(4)
+	setcontroltitle %dsp,"but2",5,7,"ラ ン ク"
+	createradiobutton %dsp,"but3",17,8,$sellist,1,$slist(5)
+	setcontroltitle %dsp,"but3",5,8,"送信予定"
+	linklistbox %dsp,"lst1","str1"
+	%ret=deleteaftershowdialog(%dsp)
+	if %ret=NIL
+		disp_main_panel=0
+		exit function
+	end if
+	$slist(1)=%ret("str1")
+	$slist(2)=%ret("str2")
+	$slist(3)=%ret("but1")
+	$slist(4)=%ret("but2")
+	$slist(5)=%ret("but3")
+	$selno=%ret("lst1")
+	disp_main_panel=1
+end function
+
+
+!!===================================================================
+!!関数名：range_setup
+!!機　能：メール文書取得とサイドセル設定
+!!入　力：なし
+!!出　力：なし
+!!===================================================================
+function range_setup
+	!! 指定によりサイドセルオープン
+	if 0=getsidenotearea() then
+		sidenotearea 1,5
+	end if
+
+	range? 3			!! 段落範囲指定
+	if errorcode()=201 then
+		range_setup=0
+		exit function
+	end if
+
+	%arearet = getrange()		!! 範囲情報取得
+	$gstr    = getstring()		!! 範囲文字列取得
+
+	!! サイドセル入力のため同範囲を再度取得
+	$point(1) = %arearet("始点ページ")
+	$point(2) = %arearet("始点行")
+	$point(3) = %arearet("始点桁")
+	$point(4) = %arearet("終点ページ")
+	$point(5) = %arearet("終点行")
+	$point(6) = %arearet("終点桁")
+
+	rangemode 3
+	jump $point(1),$point(2),$point(3)
+	rangestart
+	jump $point(4),$point(5),$point(6)
+	rangeend 1,1
+
+	jump $point(1),$point(2),1
+	!! 指定した範囲にサイドセル設定
+
+	if $slist(5)=1 then
+		%cond="未"
+	elseif $slist(5)=2 then
+		%cond="不"
+	end if
+	sidenote $sjno,$slist(1),$blsvlist($selno),\\
+		$blist($slist(3),1),$ranklist($slist(4),1),\\
+		%cond,$slist(2)
+	range_setup=1
+end function
+
+
+!!===================================================================
+!!関数名：remake_note
+!!機　能：メール送信後のサイドセルに送信情報を付加する
+!!入　力：なし
+!!出　力：なし
+!!===================================================================
+function remake_note
+	!! 記憶しておいた範囲を再設定
+	rangemode 3
+	jump $point(1),$point(2),$point(3)
+	rangestart
+	jump $point(4),$point(5),$point(6)
+	rangeend 1,1
+	jump $point(1),$point(2),1
+	!! 送信情報を付加する
+	sidenote ,,,,,"済",
+end function
+
+
+!!===================================================================
+!!関数名：get_sj_number
+!!機　能：現在の指示書NOを得る
+!!入　力：なし
+!!出　力：$sjno
+!!===================================================================
+function get_sj_number
+	open 1,"number.txt","OUTIN"
+	if missing(1)=TRUE then
+		get_sj_number=1
+		exit function
+	else
+		matinput 1,%snum
+		close 1
+		get_sj_number=%snum(2)
+	end if
+end function
+
+
+!!===================================================================
+!!関数名：set_sj_number
+!!機　能：現在の指示書NOを書き込む
+!!入　力：なし
+!!出　力：なし
+!!===================================================================
+function set_sj_number
+	%snum(1)="sjpro"
+	%snum(2)=$sjno
+	open 1,"number.txt","OUTIN"
+	if missing(1)=TRUE then
+		create 1,"number.txt","NEWOLD"
+	end if
+	matprint 1,%snum
+	close 1
+end function
+
+
+!!===================================================================
+!!関数名：make_send_file
+!!機　能：メール文書作成
+!!入　力：なし
+!!出　力：なし
+!!===================================================================
+function send_mail
+
+	%line1="********** ﾒｰﾙ情報 **********"&char(13)&char(10)
+	%line2="■　送信者          "&$send_person&char(13)&char(10)
+	%line21="■  パスワード     "&char(13)&char(10)
+	%line3="■　見出し          "&$slist(2)&char(13)&char(10)
+
+	%ndate=thisdate()
+	%year=midb(%ndate,1,4)
+	%month=midb(%ndate,6,2)
+	%date=midb(%ndate,9,2)
+
+	%ntime=thistime()
+	%hour=midb(%ntime,1,2)
+	%minute=midb(%ntime,4,2)
+
+	%line4="■　送信日時        "&%year&"年  "&%month&"月  "&%date&\\
+		"日    "&%hour&"時  "&%minute&"分"&char(13)&char(10)
+	%line5="■  有効期限指定    "&char(13)&char(10)
+	%line6="■　添付ﾌｧｲﾙ        0 個"&char(13)&char(10)
+	%line7="■　ﾂｰﾙ             JEDIT"&char(13)&char(10)
+	%line8="■　ﾜｲﾙﾄﾞｶｰﾄﾞ       *.TXT"&char(13)&char(10)
+	%line9="■　受信者"&char(13)&char(10)
+
+	%nsel=$blsvlist($selno)
+	%svname=$svlist(%nsel)
+        %line91="      ・"&$slist(1)&"@"&%svname&char(13)&char(10)
+	%line0="*****************************"&char(13)&char(10)
+
+	create 1,"mail.txt","NEWOLD"
+	%l1=lenb(%line1)
+	write 1,%l1,%line1
+	%l2=lenb(%line2)
+	write 1,%l2,%line2
+	%l21=lenb(%line21)
+	write 1,%l21,%line21
+	%l3=lenb(%line3)
+	write 1,%l3,%line3
+	%l4=lenb(%line4)
+	write 1,%l4,%line4
+	%l5=lenb(%line5)
+	write 1,%l5,%line5
+	%l6=lenb(%line6)
+	write 1,%l6,%line6
+	%l7=lenb(%line7)
+	write 1,%l7,%line7
+	%l8=lenb(%line8)
+	write 1,%l8,%line8
+	%l9=lenb(%line9)
+	write 1,%l9,%line9
+	%l91=lenb(%line91)
+	write 1,%l91,%line91
+	%l0=lenb(%line0)
+	write 1,%l0,%line0
+
+	%linea=""
+	%cnt=maxsize($gstr)
+	if %cnt>1 then
+		for %i=1 to %cnt
+			%linea=%linea&$gstr(%i)
+		next
+	else
+		%linea=$gstr(1)
+	end if
+
+	%linea=%linea&char(13)&char(10)
+	%lop=lenb(%linea)
+	write 1,%lop,%linea
+	close 1
+end function
+
+
+!!===================================================================
+!!関数名：dos_send
+!!機　能：作成したメール文書を送信する
+!!入　力：なし
+!!出　力：なし
+!!===================================================================
+function dos_send
+	!! 作成したメール文書をJSENDを利用して送信
+	system "jsend /Xmail.txt",0
+end function
+
+
+!!===================================================================
+!!関数名：dos_send_sub
+!!機　能：実際の送信にはJSENDが必要なことを示す表示
+!!入　力：なし
+!!出　力：なし
+!!===================================================================
+function dos_send_sub
+	createdialog %exp
+	locationdialog %exp,1,3,,2
+	createstaticstring %exp,"mes1",3,1,"※注意事項"
+	createstaticstring %exp,"mes2",3,2,\\
+	"　　このマクロサンプルでは実際のメール送信はできません"
+	%ret=deleteaftershowdialog(%exp)
+end function
+
