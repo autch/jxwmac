@@ -14,6 +14,22 @@ export type Attr = { color?: number; reverse?: boolean; underline?: boolean; bol
 
 const BLANK: Cell = { ch: " ", wide: false };
 
+/** 罫線の向き */
+export const K = { U: 1, D: 2, L: 4, R: 8 } as const;
+
+const KEISEN_CHARS: Record<number, string> = {
+  [K.L]: "─", [K.R]: "─", [K.L | K.R]: "─",
+  [K.U]: "│", [K.D]: "│", [K.U | K.D]: "│",
+  [K.D | K.R]: "┌", [K.D | K.L]: "┐", [K.U | K.R]: "└", [K.U | K.L]: "┘",
+  [K.U | K.D | K.R]: "├", [K.U | K.D | K.L]: "┤",
+  [K.L | K.R | K.D]: "┬", [K.L | K.R | K.U]: "┴",
+  [K.U | K.D | K.L | K.R]: "┼",
+};
+
+export function keisenChar(bits: number): string {
+  return KEISEN_CHARS[bits] ?? " ";
+}
+
 function blank(): Cell {
   return { ...BLANK };
 }
@@ -248,59 +264,67 @@ export class TextDocument {
 
   // ---- 罫線 ----
 
-  /** 矩形の枠を罫線文字で描く (全角罫線)。 */
+  /**
+   * 矩形の枠を全角罫線で描く。始点と終点が同じ行 (列) なら横線 (縦線) を引く。
+   * 罫線のセルは上下左右の向きを持ち、既存の罫線と重なると向きを合わせる (交点が ├ ┼ などになる)。
+   */
   drawBox(r1: number, c1: number, r2: number, c2: number, color?: number): void {
-    if (r1 > r2) [r1, r2] = [r2, r1];
-    if (c1 > c2) [c1, c2] = [c2, c1];
-    // 全角罫線は偶数桁 (0 始まり) にそろえる
-    c1 -= c1 % 2;
-    c2 -= c2 % 2;
-    const saveIns = this.insertMode;
-    const put = (r: number, c: number, ch: string) => {
+    this.boxCells(r1, c1, r2, c2, (r, c, bits) => {
       const ln = this.line(r);
       this.pad(ln, c + 2);
+      const old = ln[c];
+      const kb = (old?.keisen && old.wide ? (old.kb ?? 0) : 0) | bits;
       this.splitAt(ln, c);
       this.splitAt(ln, c + 2);
-      ln[c] = { ch, wide: true, keisen: true, color };
-      ln[c + 1] = { ch: "", wide: false, cont: true, keisen: true, color };
-    };
-    if (r1 === r2) {
-      for (let c = c1; c <= c2; c += 2) put(r1, c, "─");
-    } else if (c1 === c2) {
-      for (let r = r1; r <= r2; r++) put(r, c1, "│");
-    } else {
-      put(r1, c1, "┌");
-      put(r1, c2, "┐");
-      put(r2, c1, "└");
-      put(r2, c2, "┘");
-      for (let c = c1 + 2; c < c2; c += 2) {
-        put(r1, c, "─");
-        put(r2, c, "─");
-      }
-      for (let r = r1 + 1; r < r2; r++) {
-        put(r, c1, "│");
-        put(r, c2, "│");
-      }
-    }
-    this.insertMode = saveIns;
+      const ch = keisenChar(kb);
+      ln[c] = { ch, wide: true, keisen: true, kb, color: color ?? old?.color };
+      ln[c + 1] = { ch: "", wide: false, cont: true, keisen: true, color: color ?? old?.color };
+    });
     this.dirty = true;
   }
 
-  /** 矩形の枠の罫線を消す。 */
+  /** 矩形の枠 (または線) の罫線を消す。ほかの線と交わる部分の向きは残す。 */
   eraseBox(r1: number, c1: number, r2: number, c2: number): void {
+    this.boxCells(r1, c1, r2, c2, (r, c, bits) => {
+      const ln = this.lines[r];
+      const cell = ln?.[c];
+      if (!cell?.keisen || !cell.wide) return;
+      const kb = (cell.kb ?? 0) & ~bits;
+      if (kb === 0) {
+        ln[c] = blank();
+        ln[c + 1] = blank();
+      } else {
+        cell.kb = kb;
+        cell.ch = keisenChar(kb);
+      }
+    });
+    this.dirty = true;
+  }
+
+  /** 枠を構成するセルと、そのセルでの線の向きを列挙する。全角罫線は偶数桁 (0 始まり) にそろえる。 */
+  private boxCells(r1: number, c1: number, r2: number, c2: number, f: (r: number, c: number, bits: number) => void): void {
     if (r1 > r2) [r1, r2] = [r2, r1];
     if (c1 > c2) [c1, c2] = [c2, c1];
     c1 -= c1 % 2;
     c2 -= c2 % 2;
-    for (let r = r1; r <= r2; r++) {
-      const ln = this.lines[r];
-      if (!ln) continue;
-      for (let c = c1; c <= c2 + 1 && c < ln.length; c++) {
-        const edge = r === r1 || r === r2 || c === c1 || c === c1 + 1 || c === c2 || c === c2 + 1;
-        if (edge && ln[c].keisen) ln[c] = blank();
-      }
+    if (r1 === r2 && c1 === c2) return;
+    if (r1 === r2) {
+      for (let c = c1; c <= c2; c += 2) f(r1, c, (c > c1 ? K.L : 0) | (c < c2 ? K.R : 0));
+      return;
     }
-    this.dirty = true;
+    if (c1 === c2) {
+      for (let r = r1; r <= r2; r++) f(r, c1, (r > r1 ? K.U : 0) | (r < r2 ? K.D : 0));
+      return;
+    }
+    for (let c = c1; c <= c2; c += 2) {
+      const h = (c > c1 ? K.L : 0) | (c < c2 ? K.R : 0);
+      f(r1, c, h | (c === c1 || c === c2 ? K.D : 0));
+      f(r2, c, h | (c === c1 || c === c2 ? K.U : 0));
+    }
+    for (let r = r1 + 1; r < r2; r++) {
+      f(r, c1, K.U | K.D);
+      f(r, c2, K.U | K.D);
+    }
   }
 
   /** 文字列を探してカーソルを移す。見つからなければ false。 */

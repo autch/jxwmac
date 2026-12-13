@@ -14,6 +14,7 @@ export type Cell = {
   underline?: boolean;
   bold?: boolean;
   keisen?: boolean; // 罫線で描いたセル
+  kb?: number; // 罫線の向き (上 1・下 2・左 4・右 8)
 };
 
 export type ScreenView = {

@@ -5,8 +5,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { MemoryFileSystem } from "../src/core/memfs.ts";
 import { decodeSjis, encodeSjis } from "../src/core/sjis.ts";
-import type { DialogSpec } from "../src/core/host.ts";
-import { cancel, confirm, key } from "./helpers/fake-host.ts";
+import type { DialogSpec, ScreenView } from "../src/core/host.ts";
+import { cancel, confirm, key, type Answer } from "./helpers/fake-host.ts";
 import { jsdoc, runSource } from "./helpers/run.ts";
 
 function sjisFile(lines: string[]): Uint8Array {
@@ -169,5 +169,71 @@ describe("LOGO.TXT", () => {
     const d = r.session.doc;
     assert.equal(d.lineText(14).trimEnd(), " ".repeat(40) + "ＪＵＳＴＳＹＳＴＥＭ");
     for (let i = 0; i < 14; i++) assert.equal(d.lineText(i).trim(), "", `${i + 1} 行目に残像が残っていない`);
+  });
+});
+
+/** 文書の行を、罫線を含めて文字列にする。 */
+function docLines(r: { session: { doc: { lineCount: number; lineText(i: number): string } } }): string[] {
+  const d = r.session.doc;
+  return Array.from({ length: d.lineCount }, (_, i) => d.lineText(i).trimEnd());
+}
+
+describe("BJACK.TXT", () => {
+  it("罫線の枠とカードを描き、軍資金が尽きるまで遊べる", async () => {
+    const r = await runSource(jsdoc("BJACK.TXT"), (h) => {
+      // 「もう一枚カードを引きますか？」には、いつも「いいえ」
+      for (let i = 0; i < 100; i++) h.answers.push(confirm({ b2: 2 }));
+    });
+    const lines = docLines(r);
+    // 外枠の左右と、中央の横線との交点
+    assert.ok(lines[0].startsWith("┌"), lines[0]);
+    assert.ok(lines[9].startsWith("├") && lines[9].endsWith("┤"), lines[9]);
+    assert.ok(lines[18].startsWith("└"), lines[18]);
+    assert.match(lines[1], /☆☆☆ 吉四六 ☆☆☆  軍資金/);
+    assert.match(lines[10], /☆☆☆ あなた ☆☆☆  軍資金/);
+    // カードの枠 (左上の 1 枚目) と中身
+    assert.ok(lines[11].startsWith("│┌───┐"), lines[11]);
+    assert.ok(r.host.messages.includes("カードを切ります。"));
+    assert.ok(r.host.messages.some((m) => /であなたの(勝ち|負け)です$/.test(m)));
+    assert.equal(r.host.messages.at(-2), "Ｇａｍｅ Ｏｖｅｒ");
+  });
+});
+
+describe("POKER.TXT", () => {
+  it("選んだカードだけを交換する", async () => {
+    // 自分の n 枚目のカード (12〜18 行目、10*(n-1)+3 桁から 9 桁) をセルから取り出す
+    const card = (v: ScreenView, n: number) =>
+      v.lines
+        .slice(11, 18)
+        .map((ln) => ln.slice(10 * n + 2, 10 * n + 11).map((c) => (c.cont ? "" : c.ch)).join(""));
+    let before: ScreenView | null = null;
+    let after: ScreenView | null = null;
+    const exchange3 = confirm({ RB3: 2 }) as Extract<Answer, { dialog: unknown }>;
+    await runSource(jsdoc("POKER.TXT"), (h) => {
+      // 1 回目の交換で 3 枚目だけ「する」。2 回目は取り消す (ErrorBreakMode 0 なので続く)
+      h.answers.push({
+        dialog: (spec) => {
+          before = structuredClone(h.last);
+          return exchange3.dialog(spec);
+        },
+      });
+      h.answers.push({
+        dialog: () => {
+          after = structuredClone(h.last);
+          return null;
+        },
+      });
+    });
+    assert.ok(before && after);
+    for (const n of [0, 1, 3, 4]) assert.deepEqual(card(after, n), card(before, n), `${n + 1} 枚目は変わらない`);
+    assert.notDeepEqual(card(after, 2), card(before, 2), "3 枚目は交換された");
+  });
+
+  it("軍資金が尽きるまで遊べる", async () => {
+    const r = await runSource(jsdoc("POKER.TXT"), (h) => {
+      for (let i = 0; i < 400; i++) h.answers.push(confirm({ RB3: 2 }));
+    });
+    assert.ok(r.host.messages.includes("・・・ 勝  負 ・・・"));
+    assert.equal(r.host.messages.at(-2), "Ｇａｍｅ Ｏｖｅｒ");
   });
 });

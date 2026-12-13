@@ -337,6 +337,8 @@ export class Interp {
       throw new PRError(211, proc.name);
     }
     const locals = new Map<string, Slot>();
+    // 配列要素を渡したときは、呼び出しのあとで値を書き戻す (BJACK: `call getcard(%gc2(%idx2))`)
+    const copyBack: { ref: Ref; slot: Slot; initial: Value }[] = [];
     for (let i = 0; i < proc.params.length; i++) {
       const p = proc.params[i];
       const a = args[i];
@@ -345,6 +347,12 @@ export class Interp {
       if (e && e.k === "var") {
         // 参照渡し: 呼び出し元の変数と同じ Slot を共有する
         locals.set(p.key, this.slot(e.scope, e.key, true)!);
+      } else if (e && e.k === "index") {
+        const ref = await this.ref(e);
+        const initial = ref.peek() ?? null;
+        const slot: Slot = { v: copyValue(initial) };
+        locals.set(p.key, slot);
+        copyBack.push({ ref, slot, initial });
       } else {
         locals.set(p.key, { v: e ? copyValue(await this.eval(e)) : null });
       }
@@ -352,16 +360,20 @@ export class Interp {
     const saved = this.frame;
     const savedLine = this.line;
     this.frame = { locals, proc, result: { v: null } };
+    let result: Value;
     try {
       const f = await this.execBlock(proc.body);
       if (f && !(f.k === "exit" && (f.what === "sub" || f.what === "function"))) {
         throw new PRError(102);
       }
-      return this.frame.result.v;
+      result = this.frame.result.v;
     } finally {
       this.frame = saved;
       this.line = savedLine;
     }
+    // 書き戻しは呼び出し元のフレームに戻ってから行う
+    for (const c of copyBack) if (c.slot.v !== c.initial) c.ref.set(c.slot.v);
+    return result;
   }
 
   private async callBuiltin(name: string, key: string, b: Builtin, args: Arg[]): Promise<Value> {

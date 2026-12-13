@@ -612,6 +612,14 @@ class DialogUI {
         return null;
       }
     }
+    // 頭文字は、フォーカスのあるラジオボタンの項目を優先する (POKER は 5 組とも N/Y)
+    if (c?.type === "radio" && k.kind === 0 && !k.ctrl) {
+      const i = c.items.findIndex((it) => accelMatch(it.accel, k.key));
+      if (i >= 0) {
+        this.sel.set(c.name, i + 1);
+        return null;
+      }
+    }
     if (c?.type === "check" && k.key === " ") {
       this.checks.set(c.name, this.checks.get(c.name) ? 0 : 1);
       return null;

@@ -175,21 +175,14 @@ export function registerDocument(reg: Registry): void {
       c.bold = undefined;
     }),
   );
+  // 範囲の文字・罫線を空白にする (1:全部 2:文字のみ 3:罫線のみ)。消した文字の飾りも消える
   def(reg, ["Clear", "ｸﾘｱ"], (ip, a) => {
     const what = int(a, 0, 2);
     return decorate(ip, (c) => {
-      if ((what === 1 || what === 2) && !c.keisen) {
-        c.ch = c.cont ? "" : " ";
-        if (c.wide) {
-          c.wide = false;
-        }
-      }
-      if ((what === 1 || what === 3) && c.keisen) {
-        c.keisen = undefined;
-        c.ch = c.cont ? " " : " ";
-        c.cont = undefined;
-        c.wide = false;
-      }
+      const target = c.keisen ? what === 1 || what === 3 : what === 1 || what === 2;
+      if (!target) return;
+      for (const k of Object.keys(c)) delete (c as Record<string, unknown>)[k];
+      Object.assign(c, { ch: " ", wide: false });
     });
   });
 
