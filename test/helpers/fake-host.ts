@@ -19,6 +19,8 @@ export class FakeHost implements Host {
   answers: Answer[] = [];
   keys: KeyEvent[] = [];
   sleptMs = 0;
+  /** getKey のたびに記録した画面 (キーを待つ直前の状態)。 */
+  readonly snapshots: ScreenView[] = [];
 
   render(view: ScreenView): void {
     this.last = view;
@@ -49,6 +51,7 @@ export class FakeHost implements Host {
   }
 
   async getKey(wait: boolean): Promise<KeyEvent | null> {
+    if (this.last) this.snapshots.push({ ...this.last, lines: this.last.lines.map((ln) => ln.map((c) => ({ ...c }))) });
     const k = this.keys.shift();
     if (!k && wait) throw new Error("no more keys");
     return k ?? null;
@@ -77,9 +80,9 @@ export class FakeHost implements Host {
   }
 
   /** 文書領域を文字列で返す (行末の空白は除く)。 */
-  screenText(): string {
-    if (!this.last) return "";
-    return this.last.lines
+  screenText(view: ScreenView | null = this.last): string {
+    if (!view) return "";
+    return view.lines
       .map((ln) =>
         ln
           .filter((c) => !c.cont)

@@ -99,8 +99,15 @@ export class TextDocument {
   private putChar(ch: string, attr: Attr): void {
     const ln = this.line(this.row);
     const w = charWidth(ch);
-    const cells: Cell[] = [{ ch, wide: w === 2, ...attr }];
-    if (w === 2) cells.push({ ch: "", wide: false, cont: true, ...attr });
+    // 書いた文字は、カーソル位置にあった文字の飾り (色・反転など) を引き継ぐ。
+    // BL.TXT は、カーソル位置の 1 文字に色を付けてから、そこへブロックを書いている。
+    const base = this.col < ln.length ? ln[this.col] : undefined;
+    const a: Attr = {
+      ...(base ? { color: base.color, reverse: base.reverse, underline: base.underline, bold: base.bold } : {}),
+      ...attr,
+    };
+    const cells: Cell[] = [{ ch, wide: w === 2, ...a }];
+    if (w === 2) cells.push({ ch: "", wide: false, cont: true, ...a });
     this.pad(ln, this.col);
     this.splitAt(ln, this.col);
     if (this.insertMode) {
@@ -222,6 +229,9 @@ export class TextDocument {
           this.pad(ln, to + 1);
         }
       }
+      // 全角文字の途中で始まる・終わる場合は、その文字全体を含める
+      if (ln[from]?.cont && from > 0) from--;
+      if (ln[to]?.wide) to++;
       for (let c = from; c <= to && c < ln.length; c++) f(ln[c]);
     }
     this.dirty = true;
