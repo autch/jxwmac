@@ -138,3 +138,36 @@ describe("BL.TXT", () => {
     assert.equal(r.session.doc.lineText(0), "");
   });
 });
+
+describe("BUGS.TXT", () => {
+  it("虫を動かし、72 桁で折り返した情報行にループ回数と虫の数を出す", async () => {
+    const r = await runSource(jsdoc("BUGS.TXT"), (h) => h.answers.push(confirm()));
+    const d = r.session.doc;
+    // 1〜14 行目が虫と餌の場所、15 行目が情報行
+    for (let i = 0; i < 14; i++) assert.ok(d.lineLength(i) <= 72, `${i + 1} 行目の長さ`);
+    const info = d.lineText(14);
+    assert.ok(info.startsWith("ループ回数　50"), info);
+    assert.match(info, /虫の数　\d+ +匹/);
+    const field = Array.from({ length: 14 }, (_, i) => d.lineText(i)).join("");
+    assert.match(field, /虫/);
+    assert.match(field, /・/);
+  });
+
+  it("キーを押すと設定変更のダイアログが出る", async () => {
+    const r = await runSource(jsdoc("BUGS.TXT"), (h) => {
+      h.answers.push(confirm(), confirm({ ループ回数: 3 }));
+      h.keys.push(key("x"));
+    });
+    assert.equal(r.host.dialogs.length, 2);
+    assert.match(r.session.doc.lineText(14), /^ループ回数　3/);
+  });
+});
+
+describe("LOGO.TXT", () => {
+  it("文字を 1 つずつ飛ばして並べ、残像を消す", async () => {
+    const r = await runSource(jsdoc("LOGO.TXT"));
+    const d = r.session.doc;
+    assert.equal(d.lineText(14).trimEnd(), " ".repeat(40) + "ＪＵＳＴＳＹＳＴＥＭ");
+    for (let i = 0; i < 14; i++) assert.equal(d.lineText(i).trim(), "", `${i + 1} 行目に残像が残っていない`);
+  });
+});

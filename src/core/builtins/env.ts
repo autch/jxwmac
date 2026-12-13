@@ -63,7 +63,7 @@ export function registerEnv(reg: Registry): void {
   def(reg, "GetPageLineLength", (ip) =>
     PRArray.fromRecord({
       スタイル名: "",
-      一行文字数: ip.host.cols / 2,
+      一行文字数: ip.session.doc.lineWidth / 2,
       一ページ行数: 40,
       二段組文字数: 0,
       三段組文字数: 0,

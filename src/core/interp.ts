@@ -89,7 +89,7 @@ export class Interp {
     this.host = session.host;
     this.builtins = session.builtins;
     this.name = opts.name ?? "";
-    this.yieldEvery = opts.yieldEvery ?? 500;
+    this.yieldEvery = opts.yieldEvery ?? session.yieldEvery;
     this.frame = { locals: new Map(), proc: null, result: { v: null } };
   }
 
@@ -193,11 +193,15 @@ export class Interp {
 
   // ---- 文 ----
 
+  /** 実行した文の数 (統計用)。 */
+  totalSteps = 0;
+
   private async tick(): Promise<void> {
+    this.totalSteps++;
     if (++this.steps >= this.yieldEvery) {
       this.steps = 0;
       if (this.session.doc.dirty) this.session.refresh();
-      await this.host.yield();
+      await this.session.pace(this.yieldEvery);
     }
   }
 

@@ -32,7 +32,9 @@ const USAGE = `使い方: jxwmac [オプション] <マクロファイル | 登�
                      (省略時は $XDG_DATA_HOME/jxwmac/A)
   --ambiguous-wide   幅が曖昧な文字 (○ □ │ など) を端末が 2 桁で描く場合に指定
   --no-color         色を使わない
-  --delay MS         一定の文ごとに MS ミリ秒待つ (速すぎるアニメーションの調整)
+  --speed N          1 秒あたりに実行する文の数の上限 (既定 2000、0 で無制限)。
+                     待ち時間なしで画面を動かすマクロ (BUGS・LOGO など) の速さが変わる
+  --line-chars N     文書の一行文字数 (全角の字数、既定 36)。これを越えると次の行へ折り返す
   --list             MACNAME.LST の一覧を表示する
   -h, --help         この説明を表示する
 `;
@@ -50,7 +52,8 @@ async function main(): Promise<number> {
       work: { type: "string" },
       "ambiguous-wide": { type: "boolean" },
       "no-color": { type: "boolean" },
-      delay: { type: "string" },
+      speed: { type: "string" },
+      "line-chars": { type: "string" },
       list: { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
@@ -105,9 +108,15 @@ async function main(): Promise<number> {
   const host = new TuiHost({
     ambiguousWide: !!values["ambiguous-wide"],
     color: !values["no-color"],
-    yieldDelayMs: values.delay ? Number(values.delay) : 0,
   });
-  const session = new Session({ host, builtins: createBuiltins(), fs, loadMacro: loader });
+  const session = new Session({
+    host,
+    builtins: createBuiltins(),
+    fs,
+    loadMacro: loader,
+    lineChars: values["line-chars"] ? Number(values["line-chars"]) : undefined,
+    speed: values.speed !== undefined ? Number(values.speed) : 2000,
+  });
   session.title = macro.name;
   const ip = new Interp(macro.program, session, { name: macro.name });
 
@@ -116,6 +125,13 @@ async function main(): Promise<number> {
   try {
     await ip.run();
     session.files?.closeAll();
+    // 文書に何か残っていれば、見られるようにキーを待ってから終える
+    const doc = session.doc;
+    if (Array.from({ length: doc.lineCount }, (_, i) => doc.lineText(i).trim()).some(Boolean)) {
+      session.guidance = "マクロが終了しました。何かキーを押してください";
+      session.refresh();
+      await host.getKey(true);
+    }
   } catch (e) {
     if (e instanceof PRError) failure = `${e.code}: ${e.describe()}`;
     else failure = e instanceof Error ? (e.stack ?? e.message) : String(e);

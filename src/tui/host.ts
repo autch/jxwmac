@@ -23,8 +23,6 @@ import { Grid, diff, type RenderOptions, type TCell } from "./grid.ts";
 import { KeyQueue } from "./keys.ts";
 
 export type TuiOptions = Partial<RenderOptions> & {
-  /** 何文ごとかに描画の機会を作るとき、待つ時間 (ミリ秒)。実行速度の調整に使う。 */
-  yieldDelayMs?: number;
   input?: NodeJS.ReadStream;
   output?: NodeJS.WriteStream;
 };
@@ -44,7 +42,6 @@ export class TuiHost implements Host {
   private view: ScreenView | null = null;
   private overlays: Overlay[] = [];
   private opt: RenderOptions;
-  private yieldDelayMs: number;
   private input: NodeJS.ReadStream;
   private output: NodeJS.WriteStream;
   private aborted = false;
@@ -57,7 +54,6 @@ export class TuiHost implements Host {
 
   constructor(o: TuiOptions = {}) {
     this.opt = { ambiguousWide: o.ambiguousWide ?? false, color: o.color ?? true };
-    this.yieldDelayMs = o.yieldDelayMs ?? 0;
     this.input = o.input ?? process.stdin;
     this.output = o.output ?? process.stdout;
     this.keys.onInterrupt = () => {
@@ -274,17 +270,17 @@ export class TuiHost implements Host {
 
   async sleep(ms: number): Promise<void> {
     const end = Date.now() + ms;
-    while (Date.now() < end) {
+    for (;;) {
       this.checkAbort();
-      await this.sleepRaw(Math.min(50, end - Date.now()));
+      const left = end - Date.now();
+      if (left <= 0) break;
+      await this.sleepRaw(Math.min(50, left));
     }
-    this.checkAbort();
   }
 
   async yield(): Promise<void> {
     this.checkAbort();
-    if (this.yieldDelayMs > 0) await this.sleepRaw(this.yieldDelayMs);
-    else await new Promise((res) => setImmediate(res));
+    await new Promise((res) => setImmediate(res));
     this.checkAbort();
   }
 
@@ -429,7 +425,8 @@ class DialogUI {
           const chars = Array.from(f.text);
           // カーソルが見えるようにずらす
           if (f.pos < f.scroll) f.scroll = f.pos;
-          while (strWidth(chars.slice(f.scroll, f.pos).join("")) >= width) f.scroll++;
+          // 欄がちょうど埋まっているときは、カーソルを欄のすぐ右に置く (ずらさない)
+          while (strWidth(chars.slice(f.scroll, f.pos).join("")) > width) f.scroll++;
           const shown = chars.slice(f.scroll).join("");
           g.fill(r, col, Math.min(col + width, maxCol), { underline: true });
           g.text(r, col, shown, { underline: true }, Math.min(col + width, maxCol));

@@ -4,6 +4,8 @@
 // - 桁は半角単位 (1 始まり)。全角文字は 2 桁を占め、2 桁目のセルは cont=true
 // - 行・桁は無制限 (行末より右や最終行より下へ移動して書くと、空白で埋める)
 // - 1 行の表示幅は cols 桁 (既定 80)。それより右は表示しない
+// - 文字を書いて一行文字数 (lineWidth 桁) を越えるときは、次の行の先頭へ折り返す。
+//   BUGS.TXT は 72 桁 (36 字) で折り返す前提で、行末に続けて書いた情報行が次の行の先頭から始まるとしている
 
 import type { Cell } from "./host.ts";
 import { charWidth } from "./sjis.ts";
@@ -23,6 +25,8 @@ export class TextDocument {
   col = 0;
   insertMode = true;
   readonly cols: number;
+  /** 一行文字数 (半角桁)。 */
+  lineWidth: number;
   /** 範囲指定 */
   rangeMode = 0;
   rangeStart: { row: number; col: number } | null = null;
@@ -36,8 +40,9 @@ export class TextDocument {
   top = 0;
   dirty = true;
 
-  constructor(cols = 80) {
+  constructor(cols = 80, lineWidth = 72) {
     this.cols = cols;
+    this.lineWidth = lineWidth;
   }
 
   private line(r: number): Cell[] {
@@ -97,8 +102,12 @@ export class TextDocument {
   }
 
   private putChar(ch: string, attr: Attr): void {
-    const ln = this.line(this.row);
     const w = charWidth(ch);
+    if (this.col + w > this.lineWidth && this.col > 0) {
+      this.row++;
+      this.col = 0;
+    }
+    const ln = this.line(this.row);
     // 書いた文字は、カーソル位置にあった文字の飾り (色・反転など) を引き継ぐ。
     // BL.TXT は、カーソル位置の 1 文字に色を付けてから、そこへブロックを書いている。
     const base = this.col < ln.length ? ln[this.col] : undefined;
