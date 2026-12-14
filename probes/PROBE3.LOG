@@ -69,6 +69,7 @@ C02 | エラーのあと、組込関数を使わない代入をしたあとの ErrorCode | N:214
 C03 | ないファイルを Open 6 した直後の Missing(6) | B:TRUE
 C04 | ないファイルを Open 7 したあとの ErrorCode, Missing(7), その ErrorCode | S:[0,B:TRUE,0]
 C05 | 一度も Open していない番号の Missing(5) | NIL err=214
+C06 | あるファイルを Open 3 したあとの Missing(3) | B:FALSE
 C07 | Close 3 のあとの Missing(3) | NIL err=214
 C08 | あるファイルを Create 4 "NEW" したあとの ErrorCode | N:0
 C09 | そのあとの Missing(4) | NIL err=214
