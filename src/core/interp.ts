@@ -544,9 +544,10 @@ export function binop(op: string, l: Value, r: Value): Value {
       return checkNum(arithNumber(l) / d);
     }
     case "div": {
-      const d = Math.trunc(arithNumber(r));
+      // 割ってから整数部を取る (np21nt: 7 DIV 2.5 = 2、7.9 DIV 2 = 3、-7.5 DIV 2 = -3)
+      const d = arithNumber(r);
       if (d === 0) throw new PRError(231);
-      return Math.trunc(Math.trunc(arithNumber(l)) / d);
+      return Math.trunc(arithNumber(l) / d);
     }
     case "mod": {
       // 小数のまま余りを出す。符号は割られる数に合わせる (np21nt: `7.5 MOD 2 = 1.5`、`-7 MOD 3 = -1`)

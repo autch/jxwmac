@@ -52,6 +52,7 @@ export const ERROR_MESSAGES: Record<number, string> = {
   // 2100 番台は文書の操作のエラー (np21nt で観察。一太郎のヘルプにはない)
   2100: "文書のない位置では範囲を指定できない",
   2101: "範囲が指定されていない",
+  2102: "範囲の指定を解除した", // RangeEnd の確定モード 0 のあとの GetString (np21nt。本来の文言は不明)
 };
 
 /** ErrorBreakMode の 3 つのモードのどれで扱うか。 */
@@ -78,8 +79,7 @@ export class PRError extends Error {
     if (this.code === 1001) return "search";
     // 107 (いまのモードでは実行できない) は組込関数が返すと ErrorBreakMode で止められる (np21nt: RangeEnd)
     if (this.code === 107) return "builtin";
-    // 211 (引数の個数) は組込関数でも ErrorBreakMode 0 で止まる (np21nt: PROBE4 T17 の Mid("abc", 2))
-    if (this.code < 210 || this.code === 211 || (this.code >= 216 && this.code <= 232)) return "fatal";
+    if (this.code < 210 || (this.code >= 216 && this.code <= 232)) return "fatal";
     return "builtin";
   }
 

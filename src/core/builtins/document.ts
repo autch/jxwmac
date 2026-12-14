@@ -112,7 +112,7 @@ export function registerDocument(reg: Registry): void {
   def(reg, "GetString", (ip) => {
     const d = doc(ip);
     const r = d.range;
-    if (!r) throw new PRError(2101);
+    if (!r) throw new PRError(d.rangeCancelled ? 2102 : 2101);
     let { r1, c1, r2, c2 } = r;
     if (r1 > r2 || (r1 === r2 && c1 > c2)) [r1, c1, r2, c2] = [r2, c2, r1, c1];
     const lines = r.mode === 2 || r.mode === 3 || r.mode === 4;
@@ -167,6 +167,7 @@ export function registerDocument(reg: Registry): void {
     d.rangeMode = 0;
     d.rangeStart = null;
     d.range = null;
+    d.rangeCancelled = false;
     d.keisenStart = null;
     d.keisenEnd = null;
     return null;
@@ -178,12 +179,14 @@ export function registerDocument(reg: Registry): void {
     d.rangeMode = int(a, 0, 1);
     d.rangeStart = null;
     d.range = null;
+    d.rangeCancelled = false;
     return null;
   });
-  // 最終行より下 (文書のない位置) では範囲の始点・終点を置けない: エラー 2100 で範囲指定をやめる (np21nt)
+  // 文書のない位置 (最終行より下・行末より右) では範囲の始点・終点を置けない: エラー 2100 で範囲指定をやめる (np21nt)
   def(reg, ["RangeStart", "範囲始点"], (ip) => {
     const d = doc(ip);
-    if (d.row >= d.lineCount) {
+    d.rangeCancelled = false;
+    if (d.outsideText()) {
       d.rangeMode = 0;
       d.rangeStart = null;
       throw new PRError(2100);
@@ -194,13 +197,15 @@ export function registerDocument(reg: Registry): void {
   });
   def(reg, ["RangeEnd", "範囲終点"], (ip, a) => {
     const d = doc(ip);
+    d.rangeCancelled = false;
     if (int(a, 1, 1) === 0) {
       d.range = null;
+      d.rangeCancelled = true;
     } else if (!d.rangeStart) {
       // 範囲指定中でない (np21nt: 始点が 2100 で失敗したあとの RangeEnd は 107)
       d.rangeMode = 0;
       throw new PRError(107);
-    } else if (d.row >= d.lineCount) {
+    } else if (d.outsideText()) {
       d.range = null;
       d.rangeMode = 0;
       d.rangeStart = null;

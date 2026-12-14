@@ -268,14 +268,3 @@ end function
     assert.equal(g(r, "w"), 2);
   });
 });
-
-describe("組込関数の省略できない引数 (np21nt)", () => {
-  for (const call of ['Mid("abc", 2)', 'MidB("abc", 2)']) {
-    it(`${call} はエラー 211 で止まり、ErrorBreakMode 0 でも止まる`, async () => {
-      await assert.rejects(
-        runSource(`ErrorBreakMode 0, 0, 0\n$v = ${call}\n`),
-        (e: unknown) => (e as { code?: number }).code === 211,
-      );
-    });
-  }
-});

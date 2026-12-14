@@ -3,8 +3,8 @@
 import { PRError, StopSignal } from "../errors.ts";
 import type { Args } from "../interp.ts";
 import { byteLength, sjisChar, sjisCode, strByteLength, strWidth } from "../sjis.ts";
-import { PRArray, toNumber, truthy, type Value } from "../values.ts";
-import { chars, def, defLazy, int, num, str, type Registry } from "./util.ts";
+import { PRArray, arithNumber, toNumber, truthy, type Value } from "../values.ts";
+import { chars, def, defLazy, int, num, req, str, type Registry } from "./util.ts";
 
 // ---- 文字コード ----
 
@@ -200,7 +200,9 @@ export function registerBasic(reg: Registry): void {
     const m = int(a, 1);
     if (m < 1) throw new PRError(214);
     // 文字数は省略できない (省略すると 211。np21nt: PROBE4 T17)
-    const n = Math.max(0, int(a, 2));
+    // 負の文字数は 214 (np21nt: PROBE4 T18)
+    const n = int(a, 2);
+    if (n < 0) throw new PRError(214);
     return c.slice(m - 1, m - 1 + n).join("");
   });
   def(reg, "LeftB", (_ip, a) => sliceBytes(str(a, 0), 0, count(a, 1)));
@@ -214,7 +216,7 @@ export function registerBasic(reg: Registry): void {
     const s = str(a, 0);
     const n = int(a, 2);
     const m = int(a, 1);
-    if (m < 1) throw new PRError(214);
+    if (m < 1 || n < 0) throw new PRError(214);
     return sliceBytes(s, m - 1, n);
   });
   def(reg, "Find", (_ip, a) => {
@@ -279,7 +281,8 @@ export function registerBasic(reg: Registry): void {
   });
 
   // 数値
-  def(reg, "Int", (_ip, a) => Math.floor(num(a, 0)));
+  // 文字列は演算子と同じく先頭の数値部分を読む (np21nt: PROBE4 T12 `Int("abc") = 0`、T13 `Int("12z") = 12`)
+  def(reg, "Int", (_ip, a) => Math.floor(arithNumber(req(a, 0))));
   def(reg, "Ip", (_ip, a) => Math.trunc(num(a, 0)));
   def(reg, "Fp", (_ip, a) => {
     const x = num(a, 0);

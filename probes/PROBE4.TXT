@@ -25,7 +25,7 @@
 	else
 		call wr("RESUME | " & ThisDate() & " " & ThisTime())
 	end if
-	for %i = %done + 1 to 28
+	for %i = %done + 1 to 27
 		call item(%i)
 	next
 	call wr("END")
@@ -105,72 +105,67 @@ sub item(%i)
 		%e = ErrorCode()
 		call out("T16", 'RightB("abc", -1)', %v, %e)
 	case 15
-		call wr("TRY 15 T17")
-		%v = Mid("abc", 2)
-		%e = ErrorCode()
-		call out("T17", 'Mid("abc", 2)', %v, %e)
-	case 16
-		call wr("TRY 16 T18")
+		call wr("TRY 15 T18")
 		%v = Mid("abc", 2, -1)
 		%e = ErrorCode()
 		call out("T18", 'Mid("abc", 2, -1)', %v, %e)
-	case 17
-		call wr("TRY 17 T19")
+	case 16
+		call wr("TRY 16 T19")
 		%v = IF("0", 1, 2)
 		%e = ErrorCode()
 		call out("T19", 'IF("0", 1, 2)', %v, %e)
-	case 18
-		call wr("TRY 18 T20")
+	case 17
+		call wr("TRY 17 T20")
 		%v = IF("", 1, 2)
 		%e = ErrorCode()
 		call out("T20", 'IF("", 1, 2)', %v, %e)
-	case 19
-		call wr("TRY 19 T21")
+	case 18
+		call wr("TRY 18 T21")
 		%v = IF("a", 1, 2)
 		%e = ErrorCode()
 		call out("T21", 'IF("a", 1, 2)', %v, %e)
-	case 20
-		call wr("TRY 20 T22")
+	case 19
+		call wr("TRY 19 T22")
 		%v = IF(0.5, 1, 2)
 		%e = ErrorCode()
 		call out("T22", "IF(0.5, 1, 2)", %v, %e)
-	case 21
-		call wr("TRY 21 T23")
+	case 20
+		call wr("TRY 20 T23")
 		%v = 7.9 MOD 2.5
 		%e = ErrorCode()
 		call out("T23", "7.9 MOD 2.5", %v, %e)
-	case 22
-		call wr("TRY 22 T24")
+	case 21
+		call wr("TRY 21 T24")
 		%v = -7.5 DIV 2
 		%e = ErrorCode()
 		call out("T24", "-7.5 DIV 2", %v, %e)
-	case 23
-		call wr("TRY 23 T25")
+	case 22
+		call wr("TRY 22 T25")
 		%v = 7 DIV 2.5
 		%e = ErrorCode()
 		call out("T25", "7 DIV 2.5", %v, %e)
-	case 24
-		call wr("TRY 24 T26")
+	case 23
+		call wr("TRY 23 T26")
 		%v = "a" & 1 + 2
 		%e = ErrorCode()
 		call out("T26", '"a" & 1 + 2', %v, %e)
-	case 25
-		call wr("TRY 25 T27")
+	case 24
+		call wr("TRY 24 T27")
 		%v = 1 + 2 & 3
 		%e = ErrorCode()
 		call out("T27", "1 + 2 & 3", %v, %e)
-	case 26
-		call wr("TRY 26 T09")
+	case 25
+		call wr("TRY 25 T09")
 		%v = ("abc" = 0)
 		%e = ErrorCode()
 		call out("T09", '"abc" = 0', %v, %e)
-	case 27
-		call wr("TRY 27 T10")
+	case 26
+		call wr("TRY 26 T10")
 		%v = ("12z" = 12)
 		%e = ErrorCode()
 		call out("T10", '"12z" = 12', %v, %e)
-	case 28
-		call wr("TRY 28 K21")
+	case 27
+		call wr("TRY 27 K21")
 		NewDocument
 		InsertMode 1
 		!! ècê¸ÇÃéËëOÇ…ãÛîíÇ™Ç»Ç¢ãÊêÿÇËÇ÷ÇÃë}ì¸

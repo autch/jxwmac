@@ -4,7 +4,7 @@
 import * as nfs from "node:fs";
 import * as npath from "node:path";
 import { nameKey } from "../core/names.ts";
-import { builtinNames } from "../core/builtins/index.ts";
+import { parseOptions } from "../core/builtins/index.ts";
 import { parse } from "../core/parser.ts";
 import type { MacroSource } from "../core/session.ts";
 import { decodeSjisText } from "../core/sjis.ts";
@@ -38,7 +38,7 @@ export function findFile(dir: string, name: string): string | null {
 
 export function loadMacroFile(path: string): MacroSource {
   const src = decodeSjisText(nfs.readFileSync(path));
-  return { name: npath.basename(path).toUpperCase(), program: parse(src, { reserved: builtinNames() }) };
+  return { name: npath.basename(path).toUpperCase(), program: parse(src, parseOptions()) };
 }
 
 /** 登録マクロ名・ファイル名 (拡張子は省略可) のどちらでも探す。 */

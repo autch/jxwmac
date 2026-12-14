@@ -56,7 +56,13 @@ export function parseLog(log: string): Map<string, Item> {
   return items;
 }
 
-function readText(path: string): string {
+/** 一太郎のログとこの処理系のログで、結果が違う項目 (片方にしかない項目を含む)。 */
+export function differing(theirs: Map<string, Item>, mine: Map<string, Item>): string[] {
+  const ids = [...new Set([...theirs.keys(), ...mine.keys()])].sort();
+  return ids.filter((id) => theirs.get(id)?.result !== mine.get(id)?.result || !theirs.has(id) || !mine.has(id));
+}
+
+export function readText(path: string): string {
   const b = readFileSync(path);
   const utf8 = new TextDecoder("utf-8", { fatal: true });
   try {
@@ -82,11 +88,12 @@ async function main(): Promise<void> {
     const name = names.includes(base) ? base : (names[i] ?? names[0]);
     const mine = parseLog(await runProbe(name));
     const theirs = parseLog(readText(real[i]));
+    const bad = new Set(differing(theirs, mine));
     const ids = [...new Set([...theirs.keys(), ...mine.keys()])].sort();
     for (const id of ids) {
       const a = theirs.get(id);
       const b = mine.get(id);
-      if (a && b && a.result === b.result) {
+      if (!bad.has(id)) {
         same++;
         continue;
       }

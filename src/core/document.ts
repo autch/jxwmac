@@ -53,6 +53,13 @@ export class TextDocument {
   rangeMode = 0;
   rangeStart: { row: number; col: number } | null = null;
   range: { r1: number; c1: number; r2: number; c2: number; mode: number } | null = null;
+  /** RangeEnd の確定モード 0 (解除) で範囲をやめたところ。GetString は 2101 でなく 2102 になる (np21nt: PROBE4 K36)。 */
+  rangeCancelled = false;
+
+  /** 文書のない位置か: 最終行より下か、行末より右 (np21nt: PROBE3 G 項目、PROBE4 K35)。 */
+  outsideText(): boolean {
+    return this.row >= this.lines.length || this.col > this.contentLength(this.row);
+  }
   /** 罫線・斜線モードの始点 */
   keisenStart: { row: number; col: number } | null = null;
   keisenEnd: { row: number; col: number } | null = null;
@@ -144,6 +151,8 @@ export class TextDocument {
     const w = charWidth(ch);
     // 上書きモードでは、最終行より下 (文書のない位置) には書けない。カーソルも動かない (np21nt)
     if (!this.insertMode && this.row >= this.lines.length) return;
+    // 行末より右にも書けない (np21nt: PROBE4 K27・K28。"abc" の行の 10 桁目に上書きした Z は残らず、カーソルも動かない)
+    if (!this.insertMode && this.col > this.contentLength(this.row)) return;
     if (this.col + w > this.lineWidth && this.col > 0) {
       if (!this.insertMode && this.row + 1 >= this.lines.length) return;
       this.row++;

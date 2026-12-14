@@ -132,16 +132,15 @@ export function toNumber(v: Value): number {
 }
 
 /**
- * 演算子で使うときの数値。文字列は C の atof と同じく先頭の数値部分を読み、読めなければ 0
- * (np21nt: `"a" + 1 = 1`、`"a" * 2 = 0`、`"abc" > 10` は FALSE、`" " = 0` は TRUE)。
+ * 演算子で使うときの数値。文字列は先頭の数値部分を読み、読めなければ 0
+ * (np21nt: `"a" + 1 = 1`、`"a" * 2 = 0`、`"abc" > 10` は FALSE、`" " = 0` は TRUE、`"12z" + 1 = 13`)。
+ * C の atof と違い、先頭の空白は読み飛ばさず、`&H` の 16 進も読まない (np21nt: PROBE4 T03 `" 12 " + 1 = 1`、
+ * T05 `"&h10" + 0 = 0`)。全角の数字は読む (T06)。
  */
 export function arithNumber(v: Value): number {
   if (typeof v !== "string") return toNumber(v);
-  const t = v.normalize("NFKC");
-  const hex = /^\s*&h([0-9a-f]+)/i.exec(t);
-  if (hex) return parseInt(hex[1], 16);
-  const m = /^\s*[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(t);
-  return m ? Number(m[0].trim()) : 0;
+  const m = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(v.normalize("NFKC"));
+  return m ? Number(m[0]) : 0;
 }
 
 export function toInt(v: Value): number {
@@ -177,11 +176,8 @@ export function truthy(v: Value): boolean {
   if (typeof v === "boolean") return v;
   if (v === null) return false;
   if (typeof v === "number") return v !== 0;
-  if (typeof v === "string") {
-    if (v === "") return false;
-    const n = parseNumber(v);
-    return n === undefined ? true : n !== 0;
-  }
+  // 空でない文字列は、"0" でも真 (np21nt: PROBE4 T19 `IF("0", 1, 2) = 1`、T20 `IF("", 1, 2) = 2`)
+  if (typeof v === "string") return v !== "";
   return true;
 }
 

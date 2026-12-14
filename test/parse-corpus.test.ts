@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { decodeSjisText } from "../src/core/sjis.ts";
-import { builtinNames } from "../src/core/builtins/index.ts";
+import { parseOptions } from "../src/core/builtins/index.ts";
 import { parse } from "../src/core/parser.ts";
 
 const dir = fileURLToPath(new URL("../JSDOC/", import.meta.url));
@@ -16,7 +16,7 @@ test("JSDOC には 73 本のマクロがある", () => {
 
 for (const f of files) {
   test(`parse ${f}`, () => {
-    const prog = parse(decodeSjisText(readFileSync(dir + f)), { reserved: builtinNames() });
+    const prog = parse(decodeSjisText(readFileSync(dir + f)), parseOptions());
     assert.ok(prog.main.length + prog.procs.size > 0);
   });
 }

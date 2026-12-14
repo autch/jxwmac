@@ -21,10 +21,12 @@ const CMP_OPS: Record<string, BinOp> = {
 export type ParseOptions = {
   /** 組込関数・命令の名前 (nameKey で正規化済み)。同じ名前の SUB / FUNCTION は構文の誤りにする。 */
   reserved?: ReadonlySet<string>;
+  /** 組込関数の省略できない引数の数 (nameKey で正規化した名前 -> 数)。足りなければ読み込みで誤りにする。 */
+  minArgs?: ReadonlyMap<string, number>;
 };
 
 export function parse(src: string, opts: ParseOptions = {}): Program {
-  return new Parser(tokenize(src), opts.reserved).parseProgram();
+  return new Parser(tokenize(src), opts).parseProgram();
 }
 
 class Parser {
@@ -34,10 +36,26 @@ class Parser {
   private curFunc: string | null = null;
 
   private reserved: ReadonlySet<string>;
+  private minArgs: ReadonlyMap<string, number>;
 
-  constructor(toks: Token[], reserved: ReadonlySet<string> = new Set()) {
+  constructor(toks: Token[], opts: ParseOptions) {
     this.toks = toks;
-    this.reserved = reserved;
+    this.reserved = opts.reserved ?? new Set();
+    this.minArgs = opts.minArgs ?? new Map();
+  }
+
+  /**
+   * 組込関数の呼び出しで、省略できない引数が欠けていれば誤りにする。
+   * 一太郎は読み込みのときに「引数の数に誤りがあります」で止まる (np21nt: PROBE4 の Mid("abc", 2) は、
+   * 実行し直しても同じ行で止まり、続きから始まらなかった)。
+   */
+  private call(name: string, key: string, args: Arg[], line: number): Extract<Stmt, { k: "call" }> {
+    const min = this.minArgs.get(key) ?? 0;
+    for (let i = 0; i < min; i++) {
+      const a = args[i];
+      if (!a || (a.k === "pos" && a.expr === null)) throw new ParseError(`引数の数に誤りがあります: ${name}`, line);
+    }
+    return { k: "call", name, key, args, line };
   }
 
   // ---- token helpers ----
@@ -204,7 +222,7 @@ class Parser {
           this.next();
           const nt = this.next();
           if (nt.t !== "ident") throw this.err("CALL の後に名前が必要です", nt);
-          return { k: "call", name: nt.name, key: nt.key, args: this.parseStmtArgs(), line };
+          return this.call(nt.name, nt.key, this.parseStmtArgs(), line);
         }
         case "let":
           this.next();
@@ -216,7 +234,7 @@ class Parser {
     if (t.t === "ident") {
       if (this.isOp("=", this.la(1))) return this.parseAssign();
       this.next();
-      return { k: "call", name: t.name, key: t.key, args: this.parseStmtArgs(), line };
+      return this.call(t.name, t.key, this.parseStmtArgs(), line);
     }
     throw this.err("文として解釈できません");
   }
@@ -582,7 +600,7 @@ class Parser {
           args = this.parseArgList(")");
           this.expectOp(")");
         }
-        return { k: "call", name: t.name, key: t.key, args, line: t.line };
+        return this.call(t.name, t.key, args, t.line);
       }
       case "kw":
         if (t.key === "if" && this.isOp("(", this.la(1))) {

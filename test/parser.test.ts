@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parse } from "../src/core/parser.ts";
+import { parseOptions } from "../src/core/builtins/index.ts";
 import { tokenize } from "../src/core/lexer.ts";
 
 const first = (src: string) => parse(src).main[0];
@@ -61,4 +62,14 @@ test("組込関数と同じ名前の SUB / FUNCTION は文法の誤り (大文�
   assert.throws(() => parse("end\nfunction LEN(%s)\n  LEN = 1\nend function\n", { reserved }), /2行/);
   assert.throws(() => parse("end\nsub Ｍｅｓｓａｇｅ\nend sub\n", { reserved }));
   assert.doesNotThrow(() => parse("end\nfunction Len2(%s)\n  Len2 = 1\nend function\n", { reserved }));
+});
+
+test("組込関数の省略できない引数が欠けていると、読み込みで誤りになる (np21nt: Mid)", () => {
+  const o = parseOptions();
+  assert.throws(() => parse('$a = 1\n$v = Mid("abc", 2)\n', o), /2行: 引数の数に誤りがあります/);
+  assert.throws(() => parse('$v = Mid("abc", 2, )\n', o));
+  assert.throws(() => parse('$v = MidB("abc", , 1)\n', o));
+  assert.doesNotThrow(() => parse('$v = Mid("abc", 2, 1)\n', o));
+  // 関数の中から呼ぶときも同じ
+  assert.throws(() => parse('end\nsub s\n  Message Mid("abc", 2)\nend sub\n', o));
 });

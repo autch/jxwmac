@@ -1,0 +1,74 @@
+START | 2026/12/14 00:00:00
+TRY 1 T01
+T01 | "a" + "b" | N:0
+TRY 2 T02
+T02 | "12z" + 1 | N:13
+TRY 3 T03
+T03 | " 12 " + 1 | N:1
+TRY 4 T04
+T04 | "1e2" + 0 | N:100
+TRY 5 T05
+T05 | "&h10" + 0 | N:0
+TRY 6 T06
+T06 | "１２" + 1 | N:13
+TRY 7 T07
+T07 | "-3" * 2 | N:-6
+TRY 8 T08
+T08 | "1.5.5" + 0 | N:1.5
+TRY 9 T11
+T11 | -"5" | N:-5
+TRY 10 T12
+T12 | Int("abc") | N:0
+TRY 11 T13
+T13 | Int("12z") | N:12
+TRY 12 T14
+T14 | Right("abc", -1) | NIL err=214
+TRY 13 T15
+T15 | LeftB("abc", -1) | NIL err=214
+TRY 14 T16
+T16 | RightB("abc", -1) | NIL err=214
+TRY 15 T18
+T18 | Mid("abc", 2, -1) | NIL err=214
+TRY 16 T19
+T19 | IF("0", 1, 2) | N:1
+TRY 17 T20
+T20 | IF("", 1, 2) | N:2
+TRY 18 T21
+T21 | IF("a", 1, 2) | N:1
+TRY 19 T22
+T22 | IF(0.5, 1, 2) | N:1
+TRY 20 T23
+T23 | 7.9 MOD 2.5 | N:0.4
+TRY 21 T24
+T24 | -7.5 DIV 2 | N:-3
+TRY 22 T25
+T25 | 7 DIV 2.5 | N:2
+TRY 23 T26
+T26 | "a" & 1 + 2 | S:[a3]
+TRY 24 T27
+T27 | 1 + 2 & 3 | S:[33]
+TRY 25 T09
+T09 | "abc" = 0 | B:TRUE
+TRY 26 T10
+T10 | "12z" = 12 | B:TRUE
+TRY 27 K21
+K21 | abcdef の右 (7 桁) に縦線がある 1 行目の行頭に挿入で x を書いた 1 行目 | {N:1=S:[abcdef                                                                ]}
+K21c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,0,0,0,0]
+K22 | そのときの 7 桁と 9 桁の GetCharacterType | S:[30,20]
+K23 | 2 行目の縦線の上で Delete したあとの ErrorCode と 7 桁の GetCharacterType | S:[0,30]
+K24 | abcdefgh の 5 桁に縦線を引き、3 桁目から上書きで XYZW を書いたあとの行と桁 | S:[4,5]
+K25 | その 4 行目 | {N:1=S:[abXYgh                                                                ]}
+K26 | その 4 行目の 1～10 桁の GetCharacterType | S:[21,21,21,30,21,21,20,20]
+K27 | abc の行の 10 桁目に上書きで Z を書いたあとの行と桁 | S:[7,10]
+K28 | その 7 行目 | {N:1=S:[abc]}
+K29 | 1 桁に縦線がある 9 行目の 5 桁目に挿入で ab を書いた 9 行目 | {N:1=S:[  ab                                                                  ]}
+K30 | 文字と縦線がある 12 行目の 1～10 桁を Clear 2 したあとの 12 行目 | {N:1=S:[                                                                      ]}
+K31 | そのときの 5 桁の GetCharacterType | N:30
+K32 | 文字と縦線がある 15 行目の 1～10 桁を Clear 3 したあとの 15 行目 | {N:1=S:[abcd  gh                                                                ]}
+K33 | そのときの 5 桁と 16 行目 5 桁の GetCharacterType | S:[20,30]
+K34 | 16 行目の縦線の 2 桁目 (6 桁) の GetCharacterType | N:30
+K35 | 7 行目の行末より右 (20～25 桁) を文字単位で GetString | NIL
+K35c | RangeStart,RangeEnd,GetString の ErrorCode | S:[2100,107,2101]
+K36 | RangeEnd 1, 0 (解除) のあとの GetString | NIL
+K36c | RangeEnd,GetString の ErrorCode | S:[0,2102]
+END
