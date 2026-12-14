@@ -55,3 +55,10 @@ test("関数の中で関数名をかっこなしで読むと文法の誤り (代
   assert.throws(() => parse("function f()\n  f = 1\n  f = f + 1\nend function\n"));
   assert.doesNotThrow(() => parse("function f(%n)\n  f = 1\n  if %n > 0 then\n    f = f(%n - 1) + 1\n  end if\nend function\n"));
 });
+
+test("組込関数と同じ名前の SUB / FUNCTION は文法の誤り (大文字小文字・全角半角を区別しない)", () => {
+  const reserved = new Set(["len", "message"]);
+  assert.throws(() => parse("end\nfunction LEN(%s)\n  LEN = 1\nend function\n", { reserved }), /2行/);
+  assert.throws(() => parse("end\nsub Ｍｅｓｓａｇｅ\nend sub\n", { reserved }));
+  assert.doesNotThrow(() => parse("end\nfunction Len2(%s)\n  Len2 = 1\nend function\n", { reserved }));
+});

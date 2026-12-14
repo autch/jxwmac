@@ -16,3 +16,11 @@ export function createBuiltins(): Map<string, Builtin> {
   registerEnv(reg);
   return reg;
 }
+
+let names: ReadonlySet<string> | null = null;
+
+/** 組込関数・命令の名前 (正規化済み)。parse の reserved に渡す。 */
+export function builtinNames(): ReadonlySet<string> {
+  names ??= new Set(createBuiltins().keys());
+  return names;
+}

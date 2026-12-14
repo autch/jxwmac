@@ -2,7 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { createBuiltins } from "../../src/core/builtins/index.ts";
+import { builtinNames, createBuiltins } from "../../src/core/builtins/index.ts";
 import type { FileSystem } from "../../src/core/fs.ts";
 import { Interp } from "../../src/core/interp.ts";
 import { parse } from "../../src/core/parser.ts";
@@ -32,7 +32,7 @@ export async function runSource(
     seed: 1,
     ...opts,
   });
-  const ip = new Interp(parse(src), session, { name: "test" });
+  const ip = new Interp(parse(src, { reserved: builtinNames() }), session, { name: "test" });
   await ip.run();
   return { host, ip, session };
 }

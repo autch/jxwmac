@@ -18,8 +18,13 @@ const CMP_OPS: Record<string, BinOp> = {
   "=": "=", "<>": "<>", "><": "<>", "<": "<", ">": ">", "<=": "<=", "=<": "<=", ">=": ">=", "=>": ">=",
 };
 
-export function parse(src: string): Program {
-  return new Parser(tokenize(src)).parseProgram();
+export type ParseOptions = {
+  /** 組込関数・命令の名前 (nameKey で正規化済み)。同じ名前の SUB / FUNCTION は構文の誤りにする。 */
+  reserved?: ReadonlySet<string>;
+};
+
+export function parse(src: string, opts: ParseOptions = {}): Program {
+  return new Parser(tokenize(src), opts.reserved).parseProgram();
 }
 
 class Parser {
@@ -28,8 +33,11 @@ class Parser {
   /** いま解析している FUNCTION の名前 (正規化済み)。 */
   private curFunc: string | null = null;
 
-  constructor(toks: Token[]) {
+  private reserved: ReadonlySet<string>;
+
+  constructor(toks: Token[], reserved: ReadonlySet<string> = new Set()) {
     this.toks = toks;
+    this.reserved = reserved;
   }
 
   // ---- token helpers ----
@@ -116,6 +124,8 @@ class Parser {
     this.next();
     const nameTok = this.next();
     if (nameTok.t !== "ident") throw this.err("サブルーチン名が必要です", nameTok);
+    // 一太郎では、組込関数と同じ名前の関数の定義は読み込みで構文の誤りになる (PROBE5 N01)
+    if (this.reserved.has(nameTok.key)) throw this.err(`組込関数と同じ名前は使えません: ${nameTok.name}`, nameTok);
     const params: Extract<Expr, { k: "var" }>[] = [];
     const paren = this.isOp("(");
     if (paren) this.next();
