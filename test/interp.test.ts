@@ -146,8 +146,8 @@ $d = ErrorCode()
 `, (h) => h.answers.push(cancel()));
     assert.equal(g(r, "s"), null);
     assert.equal(g(r, "c"), 201);
-    // ErrorCode 自身は ErrorCode を消さない
-    assert.equal(g(r, "d"), 201);
+    // ErrorCode も組込関数なので、呼んだあとは 0 に戻る (np21nt)
+    assert.equal(g(r, "d"), 0);
   });
 
   it("ESC で取り消すと、既定ではマクロが止まる", async () => {

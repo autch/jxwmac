@@ -4,6 +4,7 @@
 // - 桁は半角単位 (1 始まり)。全角文字は 2 桁を占め、2 桁目のセルは cont=true
 // - 行・桁は無制限 (行末より右や最終行より下へ移動して書くと、空白で埋める)
 // - 1 行の表示幅は cols 桁 (既定 80)。それより右は表示しない
+// - 罫線は全角 2 桁のセルで、文字を置き換えて描く。挿入・削除では動かず、罫線の上には文字を書けない
 // - 文字を書いて一行文字数 (lineWidth 桁) を越えるときは、次の行の先頭へ折り返す。
 //   BUGS.TXT は 72 桁 (36 字) で折り返す前提で、行末に続けて書いた情報行が次の行の先頭から始まるとしている
 
@@ -32,6 +33,11 @@ export function keisenChar(bits: number): string {
 
 function blank(): Cell {
   return { ...BLANK };
+}
+
+/** 行末より右に書くときに間を埋める空白。行の中身には数えない。 */
+function filler(): Cell {
+  return { ...BLANK, fill: true };
 }
 
 export class TextDocument {
@@ -68,7 +74,7 @@ export class TextDocument {
 
   /** 桁 c まで空白で埋める。 */
   private pad(ln: Cell[], c: number): void {
-    while (ln.length < c) ln.push(blank());
+    while (ln.length < c) ln.push(filler());
   }
 
   /** c 桁目が全角の 2 桁目なら、その全角文字を空白 2 つに崩す。 */
@@ -99,6 +105,17 @@ export class TextDocument {
     return n;
   }
 
+  /**
+   * 行の中身の長さ (桁)。書いた空白や罫線を引いたときに足された空白は数え、
+   * 行末より右へ移って書いたときに埋めた空白は数えない。GetString が返す範囲。
+   */
+  contentLength(r: number): number {
+    const ln = this.lines[r] ?? [];
+    let n = ln.length;
+    while (n > 0 && ln[n - 1].fill) n--;
+    return n;
+  }
+
   cellAt(r: number, c: number): Cell | undefined {
     return this.lines[r]?.[c];
   }
@@ -117,13 +134,24 @@ export class TextDocument {
     this.dirty = true;
   }
 
+  /** c 桁目以降で最初の罫線のセルの位置。なければ -1。 */
+  private nextKeisen(ln: Cell[], c: number): number {
+    for (let i = c; i < ln.length; i++) if (ln[i].keisen) return i;
+    return -1;
+  }
+
   private putChar(ch: string, attr: Attr): void {
     const w = charWidth(ch);
+    // 上書きモードでは、最終行より下 (文書のない位置) には書けない。カーソルも動かない (np21nt)
+    if (!this.insertMode && this.row >= this.lines.length) return;
     if (this.col + w > this.lineWidth && this.col > 0) {
+      if (!this.insertMode && this.row + 1 >= this.lines.length) return;
       this.row++;
       this.col = 0;
     }
     const ln = this.line(this.row);
+    // 罫線の上には書けない (np21nt: 縦線の上に上書きした文字は残らない)
+    for (let i = 0; i < (this.insertMode ? 1 : w); i++) if (ln[this.col + i]?.keisen) return;
     // 書いた文字は、カーソル位置にあった文字の飾り (色・反転など) を引き継ぐ。
     // BL.TXT は、カーソル位置の 1 文字に色を付けてから、そこへブロックを書いている。
     const base = this.col < ln.length ? ln[this.col] : undefined;
@@ -136,7 +164,21 @@ export class TextDocument {
     this.pad(ln, this.col);
     this.splitAt(ln, this.col);
     if (this.insertMode) {
+      // 罫線は動かない。右にある罫線の手前の空白を詰めて場所を作る (np21nt: 縦線の左に挿入しても縦線は同じ桁に残る)。
+      // 空白が足りないときは書かない (確かめていない)
+      const k = this.nextKeisen(ln, this.col);
+      if (k >= 0) {
+        for (let i = 1; i <= w; i++) {
+          const c = ln[k - i];
+          if (k - i < this.col || !c || c.ch !== " " || c.cont || c.keisen) return;
+        }
+        ln.splice(k - w, w);
+      }
       ln.splice(this.col, 0, ...cells);
+      // 罫線のある行は一行文字数までの空白で埋まっている。右に罫線がない位置に挿入したときは、はみ出した空白を落とす
+      if (k < 0 && this.nextKeisen(ln, 0) >= 0) {
+        while (ln.length > this.lineWidth && ln[ln.length - 1].ch === " " && !ln[ln.length - 1].keisen) ln.pop();
+      }
     } else {
       this.splitAt(ln, this.col + w);
       this.pad(ln, this.col + w);
@@ -173,8 +215,13 @@ export class TextDocument {
         }
         continue;
       }
+      // 罫線は Delete で消えない (確かめていない)
+      if (ln[this.col].keisen) continue;
       this.splitAt(ln, this.col);
       const w = ln[this.col].wide ? 2 : 1;
+      // 罫線は動かない。右にある罫線の手前に空白を足す (np21nt: 縦線の左で Delete しても縦線は同じ桁に残る)
+      const k = this.nextKeisen(ln, this.col + w);
+      if (k >= 0) ln.splice(k, 0, ...Array.from({ length: w }, blank));
       ln.splice(this.col, w);
     }
     this.dirty = true;
@@ -271,7 +318,10 @@ export class TextDocument {
   drawBox(r1: number, c1: number, r2: number, c2: number, color?: number): void {
     this.boxCells(r1, c1, r2, c2, (r, c, bits) => {
       const ln = this.line(r);
-      this.pad(ln, c + 2);
+      // 罫線を引いた行は一行文字数まで空白で埋まる (np21nt: GetString で罫線のある行が 72 桁ぶん返り、
+      // 罫線を消しても空白が残る)
+      for (const cell of ln) if (cell.fill) delete cell.fill;
+      while (ln.length < Math.max(c + 2, this.lineWidth)) ln.push(blank());
       const old = ln[c];
       const kb = (old?.keisen && old.wide ? (old.kb ?? 0) : 0) | bits;
       this.splitAt(ln, c);

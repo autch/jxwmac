@@ -85,7 +85,13 @@ type OpenFile = {
 /** マクロの Open/Create/Close とファイル番号の対応。内容はメモリに読み込み、Close で書き戻す。 */
 export class FileTable {
   private files = new Map<number, OpenFile>();
-  private missing = new Map<number, boolean>();
+  /**
+   * 直前のファイル操作 (Open/Create/Close) で開けなかったファイル番号。
+   * 開いていない番号の Missing は、直前に開けなかった番号なら TRUE、ほかはエラー 214
+   * (np21nt: 開けなかった直後の Missing は TRUE。間に別の番号の Open/Close をはさむと 214。
+   *  一度も開いていない番号・Close した番号も 214)
+   */
+  private lastFailed: number | null = null;
   private fs: FileSystem;
   private path: DosPath;
 
@@ -97,19 +103,15 @@ export class FileTable {
   isMissing(n: number): boolean {
     const f = this.files.get(n);
     if (f) return f.missing;
-    return this.missing.get(n) ?? false;
-  }
-
-  private setMissing(n: number, v: boolean): void {
-    const f = this.files.get(n);
-    if (f) f.missing = v;
-    else this.missing.set(n, v);
+    if (this.lastFailed === n) return true;
+    throw new PRError(214, `ファイル番号 ${n} は開いていない`);
   }
 
   open(n: number, name: string, mode: string): void {
+    this.lastFailed = null;
     if (this.files.has(n)) throw new PRError(301);
     if (this.files.size >= 20) {
-      this.setMissing(n, true);
+      this.lastFailed = n;
       return;
     }
     const m = mode.toUpperCase();
@@ -117,42 +119,41 @@ export class FileTable {
     const path = this.path.resolve(name);
     const st = this.fs.stat(path);
     if (!st || st.isDir) {
-      this.missing.set(n, true);
+      this.lastFailed = n;
       return;
     }
     const data = this.fs.read(path);
     this.files.set(n, { path, mode: m, data: Uint8Array.from(data), len: data.length, pos: 0, dirty: false, missing: false });
-    this.missing.delete(n);
   }
 
   /** attr: "NEW" (存在すれば失敗) / "OLD" (存在しなければ失敗) / 既定: 作り直す */
   create(n: number, name: string, attr = ""): void {
+    this.lastFailed = null;
     if (this.files.has(n)) throw new PRError(301);
     const path = this.path.resolve(name);
     const exists = this.fs.stat(path) !== null;
     const a = attr.toUpperCase();
     if ((a === "NEW" && exists) || (a === "OLD" && !exists)) {
-      this.missing.set(n, true);
+      this.lastFailed = n;
       return;
     }
     if (a === "NEWOLD" && exists) {
       // 存在すれば内容を残して開く
       const data = this.fs.read(path);
       this.files.set(n, { path, mode: "OUTIN", data: Uint8Array.from(data), len: data.length, pos: 0, dirty: false, missing: false });
-      this.missing.delete(n);
       return;
     }
     try {
       this.fs.write(path, new Uint8Array(0));
     } catch {
-      this.missing.set(n, true);
+      this.lastFailed = n;
       return;
     }
     this.files.set(n, { path, mode: "OUTIN", data: new Uint8Array(256), len: 0, pos: 0, dirty: true, missing: false });
-    this.missing.delete(n);
   }
 
   close(n: number): void {
+    this.lastFailed = null;
     const f = this.files.get(n);
     if (!f) return;
     this.flush(f);

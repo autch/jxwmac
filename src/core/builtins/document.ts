@@ -1,5 +1,6 @@
 // 文書 (文字画面) を操作する組込関数。行・桁は 1 始まり、桁は半角単位。
 
+import { PRArray } from "../values.ts";
 import { PRError } from "../errors.ts";
 import type { Interp } from "../interp.ts";
 import { def, defNoop, int, str, type Registry } from "./util.ts";
@@ -91,10 +92,57 @@ export function registerDocument(reg: Registry): void {
   def(reg, "GetCharacterType", (ip) => {
     const d = doc(ip);
     const c = d.cellAt(d.row, d.col);
-    if (!c || d.col >= d.lineLength(d.row)) return c?.keisen ? (c.wide ? 30 : 31) : 0;
+    if (!c || d.col >= d.contentLength(d.row)) return c?.keisen ? (c.wide ? 30 : 31) : 0;
     if (c.keisen) return c.wide ? 30 : 31;
     if (c.ch === " " || c.ch === "　") return 20;
     return 21;
+  });
+  def(reg, "GetCharacter", (ip) => {
+    const d = doc(ip);
+    if (d.col >= d.contentLength(d.row)) return "";
+    let c = d.col;
+    if (d.cellAt(d.row, c)?.cont && c > 0) c--;
+    const cell = d.cellAt(d.row, c);
+    // 罫線は文字ではない (np21nt: 罫線の上では NIL)
+    if (cell?.kb) return null;
+    return cell?.ch ?? "";
+  });
+  // 範囲の文字列を 1 行 1 要素の配列で返す。範囲の決め方は飾りを付けるときと同じ。
+  // 罫線は結果に含まれない (その桁は詰まる)。行末の空白も行の一部として返る (np21nt)
+  def(reg, "GetString", (ip) => {
+    const d = doc(ip);
+    const r = d.range;
+    if (!r) throw new PRError(2101);
+    let { r1, c1, r2, c2 } = r;
+    if (r1 > r2 || (r1 === r2 && c1 > c2)) [r1, c1, r2, c2] = [r2, c2, r1, c1];
+    const lines = r.mode === 2 || r.mode === 3 || r.mode === 4;
+    const out: string[] = [];
+    for (let row = r1; row <= r2; row++) {
+      const len = d.contentLength(row);
+      let from = 0;
+      let to = len - 1;
+      if (r.mode === 5) {
+        from = Math.min(c1, c2);
+        to = Math.max(c1, c2);
+      } else if (!lines) {
+        if (row === r1) from = c1;
+        if (row === r2) to = c2;
+      }
+      let s = "";
+      for (let c = from; c <= to && c < len; c++) {
+        const cell = d.cellAt(row, c);
+        if (!cell) break;
+        if (cell.cont) {
+          const head = c > 0 ? d.cellAt(row, c - 1) : undefined;
+          if (c === from && head && !head.kb) s += head.ch;
+          continue;
+        }
+        if (cell.kb) continue;
+        s += cell.ch;
+      }
+      out.push(s);
+    }
+    return PRArray.from(out);
   });
   defNoop(reg, ["Mark", "ﾏｰｸ", "JumpLockField", "ﾛｯｸ枠ｼﾞｬﾝﾌﾟ"]);
   def(reg, "MoveCursor?", async (ip) => {
@@ -113,23 +161,50 @@ export function registerDocument(reg: Registry): void {
     return null;
   });
 
+  // 範囲指定・罫線などのモードを抜ける。指定した範囲もなくなる (np21nt: CancelMode のあとの GetString は 2101)
+  def(reg, ["CancelMode", "ｷｬﾝｾﾙ"], (ip) => {
+    const d = doc(ip);
+    d.rangeMode = 0;
+    d.rangeStart = null;
+    d.range = null;
+    d.keisenStart = null;
+    d.keisenEnd = null;
+    return null;
+  });
+
   // 範囲指定と飾り
   def(reg, ["RangeMode", "範囲ﾓｰﾄﾞ"], (ip, a) => {
     const d = doc(ip);
     d.rangeMode = int(a, 0, 1);
     d.rangeStart = null;
+    d.range = null;
     return null;
   });
+  // 最終行より下 (文書のない位置) では範囲の始点・終点を置けない: エラー 2100 で範囲指定をやめる (np21nt)
   def(reg, ["RangeStart", "範囲始点"], (ip) => {
     const d = doc(ip);
+    if (d.row >= d.lineCount) {
+      d.rangeMode = 0;
+      d.rangeStart = null;
+      throw new PRError(2100);
+    }
     if (!d.rangeMode) d.rangeMode = 1;
     d.rangeStart = { row: d.row, col: d.col };
     return null;
   });
   def(reg, ["RangeEnd", "範囲終点"], (ip, a) => {
     const d = doc(ip);
-    if (int(a, 1, 1) === 0 || !d.rangeStart) {
+    if (int(a, 1, 1) === 0) {
       d.range = null;
+    } else if (!d.rangeStart) {
+      // 範囲指定中でない (np21nt: 始点が 2100 で失敗したあとの RangeEnd は 107)
+      d.rangeMode = 0;
+      throw new PRError(107);
+    } else if (d.row >= d.lineCount) {
+      d.range = null;
+      d.rangeMode = 0;
+      d.rangeStart = null;
+      throw new PRError(2100);
     } else {
       const s = d.rangeStart;
       d.range = { r1: s.row, c1: s.col, r2: d.row, c2: d.col, mode: d.rangeMode || 1 };

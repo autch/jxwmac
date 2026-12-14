@@ -88,8 +88,12 @@ export class Session {
     }
   }
 
-  /** 0 以上 1 未満の擬似乱数 (mulberry32)。 */
+  /** 0 以上 1 未満の擬似乱数 (mulberry32)。一太郎の Rand と同じく 1/32768 刻みにする。 */
   random(): number {
+    return Math.floor(this.random32() * 32768) / 32768;
+  }
+
+  private random32(): number {
     let t = (this.rngState = (this.rngState + 0x6d2b79f5) >>> 0);
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);

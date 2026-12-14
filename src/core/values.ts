@@ -11,7 +11,7 @@ export type Key = number | string;
 /**
  * 配列 (連想配列)。添字は数値か文字列。
  * 文字列の添字は大文字小文字・全角半角を区別しない (`%GOF("ﾏｸﾛ")` で "マクロ" を引く例がある)。
- * 数字だけの文字列は数値の添字と同じに扱う。
+ * 数字だけの文字列と数値は別の添字 (np21nt: `%n("1")` は `%n(1)` で引けない)。
  */
 export class PRArray {
   /** 正規化した添字 -> [元の添字, 値] */
@@ -85,9 +85,7 @@ export type Value = number | string | boolean | null | PRArray | Handle;
 
 function normKey(k: Key): Key {
   if (typeof k === "number") return k;
-  const t = k.normalize("NFKC");
-  if (/^-?\d+$/.test(t.trim())) return Number(t);
-  return t.toLowerCase();
+  return k.normalize("NFKC").toLowerCase();
 }
 
 export function toKey(v: Value): Key {
@@ -137,11 +135,21 @@ export function toInt(v: Value): number {
   return Math.trunc(toNumber(v));
 }
 
+/**
+ * 数値を文字列にする。C の printf("%.15g") と同じ形 (np21nt: 1/3 は "0.333333333333333"、
+ * 1/1024/1024 は "9.5367431640625e-007" で、指数は小文字の e と 3 桁)。
+ */
 export function formatNumber(n: number): string {
-  if (Number.isInteger(n) && Math.abs(n) < 1e15) return String(n);
   if (!Number.isFinite(n)) throw new PRError(232);
-  const s = String(Number(n.toPrecision(15)));
-  return s.replace(/e\+?/, "E");
+  if (n === 0) return "0";
+  const [m, e] = n.toExponential(14).split("e");
+  const exp = Number(e);
+  if (exp < -4 || exp >= 15) {
+    const mant = m.includes(".") ? m.replace(/0+$/, "").replace(/\.$/, "") : m;
+    return `${mant}e${exp < 0 ? "-" : "+"}${String(Math.abs(exp)).padStart(3, "0")}`;
+  }
+  const f = n.toFixed(14 - exp);
+  return f.includes(".") ? f.replace(/0+$/, "").replace(/\.$/, "") : f;
 }
 
 export function toStr(v: Value): string {
@@ -181,21 +189,27 @@ export function compareStrings(a: string, b: string): number {
 /**
  * 比較。NIL は相手の型の「空」の値として扱う ("" / 0 / FALSE)。
  * (MUSIC.TXT は Mid の結果 "" を `= nil` で判定している)
- * 数値と文字列は、文字列が数値として読めれば数値で比較する。
+ * 空文字列も NIL と同じに扱う (np21nt: `"" = 0` は TRUE)。
+ * 数値と文字列は、文字列が数値として読めれば (空白だけなら 0 として) 数値で比較する。
+ * 論理値と文字列は、空でない文字列を TRUE として比較する。
  */
 export function compare(a: Value, b: Value): number {
+  if (a === "") a = null;
+  if (b === "") b = null;
   if (a === null && b === null) return 0;
-  if (a === null) return emptyOf(b) === null ? -1 : compare(emptyOf(b), b);
-  if (b === null) return emptyOf(a) === null ? 1 : compare(a, emptyOf(a));
+  if (a === null) return typeof b === "string" ? -1 : emptyOf(b) === null ? -1 : compare(emptyOf(b), b);
+  if (b === null) return typeof a === "string" ? 1 : emptyOf(a) === null ? 1 : compare(a, emptyOf(a));
   if (typeof a === "number" && typeof b === "number") return a < b ? -1 : a > b ? 1 : 0;
   if (typeof a === "boolean" || typeof b === "boolean") {
-    const x = truthy(a) ? 1 : 0;
-    const y = truthy(b) ? 1 : 0;
+    // 論理値と文字列: 空でない文字列は TRUE (np21nt: `"0" = FALSE` は FALSE、`"TRUE" = TRUE` は TRUE)
+    const x = (typeof a === "string" ? a !== "" : truthy(a)) ? 1 : 0;
+    const y = (typeof b === "string" ? b !== "" : truthy(b)) ? 1 : 0;
     return x - y;
   }
   if (typeof a === "string" && typeof b === "string") return compareStrings(a, b);
   if (typeof a === "number" && typeof b === "string") {
-    const n = parseNumber(b);
+    // 空白だけの文字列は 0 (np21nt: `" " = 0` は TRUE)
+    const n = b.trim() === "" ? 0 : parseNumber(b);
     if (n !== undefined) return a < n ? -1 : a > n ? 1 : 0;
     return compareStrings(formatNumber(a), b);
   }

@@ -1,6 +1,7 @@
 // 文字列・数値・配列・日付・システム制御の組込関数。
 
 import { PRError, StopSignal } from "../errors.ts";
+import type { Args } from "../interp.ts";
 import { byteLength, sjisChar, sjisCode, strByteLength, strWidth } from "../sjis.ts";
 import { PRArray, toNumber, truthy, type Value } from "../values.ts";
 import { chars, def, defLazy, int, num, str, type Registry } from "./util.ts";
@@ -181,29 +182,39 @@ export function registerBasic(reg: Registry): void {
   def(reg, "Len", (_ip, a) => chars(str(a, 0)).length);
   def(reg, "LenB", (_ip, a) => strByteLength(str(a, 0)));
   def(reg, "LenC", (_ip, a) => strWidth(str(a, 0)));
-  def(reg, "Left", (_ip, a) => chars(str(a, 0)).slice(0, Math.max(0, int(a, 1))).join(""));
+  // 文字数・文字位置が負 (Mid・MidB の位置は 1 未満) ならエラー 214 (np21nt: Left(…, -1)・Mid(…, 0, 1)・MidB(…, 0, 1))。
+  // Right・LeftB・RightB は確かめていないが Left に合わせる
+  const count = (a: Args, i: number) => {
+    const n = int(a, i);
+    if (n < 0) throw new PRError(214);
+    return n;
+  };
+  def(reg, "Left", (_ip, a) => chars(str(a, 0)).slice(0, count(a, 1)).join(""));
   def(reg, "Right", (_ip, a) => {
     const c = chars(str(a, 0));
-    const n = Math.max(0, int(a, 1));
+    const n = count(a, 1);
     return n === 0 ? "" : c.slice(Math.max(0, c.length - n)).join("");
   });
   def(reg, "Mid", (_ip, a) => {
     const c = chars(str(a, 0));
-    const m = Math.max(1, int(a, 1));
+    const m = int(a, 1);
+    if (m < 1) throw new PRError(214);
     const n = a[2] === undefined ? c.length : Math.max(0, int(a, 2));
     return c.slice(m - 1, m - 1 + n).join("");
   });
-  def(reg, "LeftB", (_ip, a) => sliceBytes(str(a, 0), 0, int(a, 1)));
+  def(reg, "LeftB", (_ip, a) => sliceBytes(str(a, 0), 0, count(a, 1)));
   def(reg, "RightB", (_ip, a) => {
     const s = str(a, 0);
-    const n = int(a, 1);
+    const n = count(a, 1);
     const total = strByteLength(s);
     return sliceBytes(s, Math.max(0, total - n), n);
   });
   def(reg, "MidB", (_ip, a) => {
     const s = str(a, 0);
     const n = a[2] === undefined ? strByteLength(s) : int(a, 2);
-    return sliceBytes(s, int(a, 1) - 1, n);
+    const m = int(a, 1);
+    if (m < 1) throw new PRError(214);
+    return sliceBytes(s, m - 1, n);
   });
   def(reg, "Find", (_ip, a) => {
     const needle = chars(str(a, 0));
@@ -316,6 +327,16 @@ export function registerBasic(reg: Registry): void {
     return truthy(await ip.eval(c)) ? ip.eval(t) : ip.eval(f);
   });
   def(reg, "IsBlank", (_ip, a) => (a[0] ?? null) === null);
+  def(reg, "IsNumber", (_ip, a) => typeof a[0] === "number");
+  def(reg, "IsString", (_ip, a) => typeof a[0] === "string");
+  def(reg, "IsBool", (_ip, a) => typeof a[0] === "boolean");
+  def(reg, "IsArray", (_ip, a) => a[0] instanceof PRArray);
+  // 仮引数そのものを渡したときだけ意味がある。それ以外は FALSE
+  defLazy(reg, "IsReference", (ip, args) => {
+    const e = args[0]?.expr;
+    if (!e) throw new PRError(211);
+    return e.k === "var" && e.scope === "%" && ip.isReferenceParam(e.key);
+  });
   def(reg, "Size", (_ip, a) => {
     const v = a[0] ?? null;
     return v instanceof PRArray ? v.size : 0;
@@ -368,7 +389,11 @@ export function registerBasic(reg: Registry): void {
     if (a[2] !== undefined) ip.errorModes.search = int(a, 2) !== 0;
     return null;
   });
-  def(reg, "ErrorCode", (ip) => ip.errorCode);
+  def(reg, "ErrorCode", (ip) => {
+    const c = ip.errorCode;
+    ip.errorCode = 0;
+    return c;
+  });
   def(reg, "WarningMode", () => null);
   def(reg, "IsMacroEdit", () => false);
   def(reg, "Wait", async (ip, a) => {

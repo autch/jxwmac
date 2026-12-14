@@ -49,6 +49,9 @@ export const ERROR_MESSAGES: Record<number, string> = {
   404: "部品またはメニュー項目がない",
   980: "処理系の内部エラー",
   1001: "見つからない",
+  // 2100 番台は文書の操作のエラー (np21nt で観察。一太郎のヘルプにはない)
+  2100: "文書のない位置では範囲を指定できない",
+  2101: "範囲が指定されていない",
 };
 
 /** ErrorBreakMode の 3 つのモードのどれで扱うか。 */
@@ -73,6 +76,8 @@ export class PRError extends Error {
   get errorClass(): ErrorClass {
     if (this.code === 201) return "cancel";
     if (this.code === 1001) return "search";
+    // 107 (いまのモードでは実行できない) は組込関数が返すと ErrorBreakMode で止められる (np21nt: RangeEnd)
+    if (this.code === 107) return "builtin";
     if (this.code < 210 || (this.code >= 216 && this.code <= 232)) return "fatal";
     return "builtin";
   }

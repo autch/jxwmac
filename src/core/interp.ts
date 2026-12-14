@@ -51,6 +51,8 @@ type Frame = {
   locals: Map<string, Slot>;
   proc: Proc | null;
   result: Slot;
+  /** 参照渡しになった仮引数 (変数や配列要素を渡したもの) */
+  refs?: Set<string>;
 };
 
 type Flow = undefined | { k: "exit"; what: string } | { k: "continue"; what: string };
@@ -332,6 +334,11 @@ export class Interp {
     return this.callBuiltin(name, key, b, args);
   }
 
+  /** いまの手続きの仮引数 key が参照渡しかどうか (IsReference)。 */
+  isReferenceParam(key: string): boolean {
+    return this.frame.refs?.has(key) ?? false;
+  }
+
   private async callProc(proc: Proc, args: Arg[]): Promise<Value> {
     if (args.length > proc.params.length && args.slice(proc.params.length).some((a) => a.k !== "pos" || a.expr)) {
       throw new PRError(211, proc.name);
@@ -339,6 +346,7 @@ export class Interp {
     const locals = new Map<string, Slot>();
     // 配列要素を渡したときは、呼び出しのあとで値を書き戻す (BJACK: `call getcard(%gc2(%idx2))`)
     const copyBack: { ref: Ref; slot: Slot; initial: Value }[] = [];
+    const refs = new Set<string>();
     for (let i = 0; i < proc.params.length; i++) {
       const p = proc.params[i];
       const a = args[i];
@@ -347,7 +355,9 @@ export class Interp {
       if (e && e.k === "var") {
         // 参照渡し: 呼び出し元の変数と同じ Slot を共有する
         locals.set(p.key, this.slot(e.scope, e.key, true)!);
+        refs.add(p.key);
       } else if (e && e.k === "index") {
+        refs.add(p.key);
         const ref = await this.ref(e);
         const initial = ref.peek() ?? null;
         const slot: Slot = { v: copyValue(initial) };
@@ -357,9 +367,11 @@ export class Interp {
         locals.set(p.key, { v: e ? copyValue(await this.eval(e)) : null });
       }
     }
+    // 利用者定義の関数を呼ぶと ErrorCode は 0 に戻る (np21nt: 組込関数を使わない関数でも戻る)
+    this.errorCode = 0;
     const saved = this.frame;
     const savedLine = this.line;
-    this.frame = { locals, proc, result: { v: null } };
+    this.frame = { locals, proc, result: { v: null }, refs };
     let result: Value;
     try {
       const f = await this.execBlock(proc.body);
@@ -379,7 +391,8 @@ export class Interp {
   private async callBuiltin(name: string, key: string, b: Builtin, args: Arg[]): Promise<Value> {
     let r: Value | void;
     if (b.lazy) {
-      if (key !== "errorcode" && key !== "if") this.errorCode = 0;
+      // 組込関数を呼ぶと ErrorCode は 0 に戻る (IF も同じ)。ErrorCode 自身は読んでから 0 にする
+      if (key !== "errorcode") this.errorCode = 0;
       r = await this.guard(() => b.fn(this, args));
     } else {
       const vals: Args = [];

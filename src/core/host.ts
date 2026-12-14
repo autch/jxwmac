@@ -15,6 +15,7 @@ export type Cell = {
   bold?: boolean;
   keisen?: boolean; // 罫線で描いたセル
   kb?: number; // 罫線の向き (上 1・下 2・左 4・右 8)
+  fill?: boolean; // 行末より右へ移って書いたときに埋めた空白 (文書の中身ではない)
 };
 
 export type ScreenView = {

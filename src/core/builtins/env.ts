@@ -60,15 +60,18 @@ export function registerEnv(reg: Registry): void {
       マウスタイプ: 1,
     }),
   );
-  def(reg, "GetPageLineLength", (ip) =>
-    PRArray.fromRecord({
-      スタイル名: "",
-      一行文字数: ip.session.doc.lineWidth / 2,
-      一ページ行数: 40,
-      二段組文字数: 0,
-      三段組文字数: 0,
-    }),
-  );
+  // np21nt の一太郎 Ver.5 で 72 / 30 / 34 / 22。添字は半角カナ。
+  // 一行文字数は半角の桁数 (半角 80 字を書くと 2 行目の 9 桁目に来る)。段組は段間 2 桁とした値
+  def(reg, "GetPageLineLength", (ip) => {
+    const w = ip.session.doc.lineWidth;
+    return PRArray.fromRecord({
+      ｽﾀｲﾙ名: "",
+      一行文字数: w,
+      一ﾍﾟｰｼﾞ行数: 30,
+      二段組文字数: Math.floor((w - 2 * 2) / 2),
+      三段組文字数: Math.floor((w - 2 * 3) / 3),
+    });
+  });
   def(reg, "GetWindowSize", (ip) => PRArray.fromRecord({ wx: 0, wy: 0, width: ip.host.cols, height: ip.host.docRows }));
   def(reg, "GetJWEnvironment", () => PRArray.fromRecord({ ScreenMode: 1, Capital: 1, Color: 4, Blink: 0, ScrollBar: 1 }));
   def(reg, "CRTTextWidth", (ip) => ip.host.cols);
@@ -88,8 +91,6 @@ export function registerEnv(reg: Registry): void {
     "改行ﾏｰｸ表示",
     "WindowSize",
     "JWEnvironment",
-    "CancelMode",
-    "ｷｬﾝｾﾙ",
     "ChangeDocumentName",
     "文書名変更",
   ]);

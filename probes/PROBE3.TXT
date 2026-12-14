@@ -1,0 +1,580 @@
+!!マクロ名（PROBE3）
+!!見出し（動作確認 3）
+!!ファイル名（PROBE3.TXT）
+!! PROBE3.TXT  PlayRite の動作を確かめるマクロ (jxwmac) その 3
+!! PROBE.TXT の結果で、予想と違ったものを詳しく調べる。書式は PROBE.TXT と同じ。
+!! 名前の後ろに c が付いた行は、直前の項目で呼んだ命令ごとの ErrorCode (カンマ区切り)
+	$LOG = "A:\PROBE3.LOG"
+	ErrorBreakMode 0, 0, 0
+	Create 1, $LOG
+	Close 1
+	call wr("START | " & ThisDate() & " " & ThisTime())
+	%v = 2 ^ 3
+	%e = ErrorCode()
+	call out("E01", "2 ^ 3", %v, %e)
+	%v = 2 ^ 3 ^ 2
+	%e = ErrorCode()
+	call out("E02", "2 ^ 3 ^ 2", %v, %e)
+	%v = (2 ^ 3) ^ 2
+	%e = ErrorCode()
+	call out("E03", "(2 ^ 3) ^ 2", %v, %e)
+	%v = 2 ^ (3 ^ 2)
+	%e = ErrorCode()
+	call out("E04", "2 ^ (3 ^ 2)", %v, %e)
+	%v = 3 ^ 2 ^ 2
+	%e = ErrorCode()
+	call out("E05", "3 ^ 2 ^ 2", %v, %e)
+	%v = 2 ^ 2 ^ 2
+	%e = ErrorCode()
+	call out("E06", "2 ^ 2 ^ 2", %v, %e)
+	%v = 2 ^ 1 ^ 1
+	%e = ErrorCode()
+	call out("E07", "2 ^ 1 ^ 1", %v, %e)
+	%v = 2 ^ 3 ^ 1
+	%e = ErrorCode()
+	call out("E08", "2 ^ 3 ^ 1", %v, %e)
+	%v = 2 ^ 1 ^ 3
+	%e = ErrorCode()
+	call out("E09", "2 ^ 1 ^ 3", %v, %e)
+	%v = 10 ^ 2
+	%e = ErrorCode()
+	call out("E10", "10 ^ 2", %v, %e)
+	%v = 2 * 2 ^ 3
+	%e = ErrorCode()
+	call out("E11", "2 * 2 ^ 3", %v, %e)
+	%v = 2 ^ 3 * 2
+	%e = ErrorCode()
+	call out("E12", "2 ^ 3 * 2", %v, %e)
+	%v = 4 ^ 0.5
+	%e = ErrorCode()
+	call out("E13", "4 ^ 0.5", %v, %e)
+	%v = 2 ^ -1
+	%e = ErrorCode()
+	call out("E14", "2 ^ -1", %v, %e)
+	%v = -2 ^ 3
+	%e = ErrorCode()
+	call out("E15", "-2 ^ 3", %v, %e)
+	%x = 3
+	%y = 2
+	%v = 2 ^ %x ^ %y
+	%e = ErrorCode()
+	call out("E16", "2 ^ %x ^ %y (%x = 3, %y = 2)", %v, %e)
+	%p = 2 ^ 3
+	%v = %p ^ 2
+	%e = ErrorCode()
+	call out("E17", "%p = 2 ^ 3 のあとの %p ^ 2", %v, %e)
+	%v = Round(1.25, 1)
+	%e = ErrorCode()
+	call out("R01", "Round(1.25, 1)", %v, %e)
+	%v = Round(1.35, 1)
+	%e = ErrorCode()
+	call out("R02", "Round(1.35, 1)", %v, %e)
+	%v = Round(1.2, 1)
+	%e = ErrorCode()
+	call out("R03", "Round(1.2, 1)", %v, %e)
+	%v = Round(1.26, 1)
+	%e = ErrorCode()
+	call out("R04", "Round(1.26, 1)", %v, %e)
+	%v = Round(1.24, 1)
+	%e = ErrorCode()
+	call out("R05", "Round(1.24, 1)", %v, %e)
+	%v = Round(1.234, 2)
+	%e = ErrorCode()
+	call out("R06", "Round(1.234, 2)", %v, %e)
+	%v = Round(1.25, 0)
+	%e = ErrorCode()
+	call out("R07", "Round(1.25, 0)", %v, %e)
+	%v = Round(1.25)
+	%e = ErrorCode()
+	call out("R08", "Round(1.25)", %v, %e)
+	%v = Round(12.5, 0)
+	%e = ErrorCode()
+	call out("R09", "Round(12.5, 0)", %v, %e)
+	%v = Round(125, -1)
+	%e = ErrorCode()
+	call out("R10", "Round(125, -1)", %v, %e)
+	%v = Round(-1.25, 1)
+	%e = ErrorCode()
+	call out("R11", "Round(-1.25, 1)", %v, %e)
+	%v = Round(1.25, 2)
+	%e = ErrorCode()
+	call out("R12", "Round(1.25, 2)", %v, %e)
+	%v = Round(3.14159, 3)
+	%e = ErrorCode()
+	call out("R13", "Round(3.14159, 3)", %v, %e)
+	%v = Round(0.5)
+	%e = ErrorCode()
+	call out("R14", "Round(0.5)", %v, %e)
+	%v = Round(1.5)
+	%e = ErrorCode()
+	call out("R15", "Round(1.5)", %v, %e)
+	%v = Round(2.675, 2)
+	%e = ErrorCode()
+	call out("R16", "Round(2.675, 2)", %v, %e)
+	%v = Round(1.05, 1)
+	%e = ErrorCode()
+	call out("R17", "Round(1.05, 1)", %v, %e)
+	%v = Round(1.15, 1)
+	%e = ErrorCode()
+	call out("R18", "Round(1.15, 1)", %v, %e)
+	%v = Round(10.25, 1)
+	%e = ErrorCode()
+	call out("R19", "Round(10.25, 1)", %v, %e)
+	%v = Round(1.25, 1) * 100
+	%e = ErrorCode()
+	call out("R20", "Round(1.25, 1) * 100", %v, %e)
+	%v = ("" = FALSE)
+	%e = ErrorCode()
+	call out("Q01", '"" = FALSE', %v, %e)
+	%v = ("" < 1)
+	%e = ErrorCode()
+	call out("Q02", '"" < 1', %v, %e)
+	%v = ("" < "a")
+	%e = ErrorCode()
+	call out("Q03", '"" < "a"', %v, %e)
+	%v = ("" = " ")
+	%e = ErrorCode()
+	call out("Q04", '"" = " "', %v, %e)
+	%v = (0 = "0")
+	%e = ErrorCode()
+	call out("Q05", '0 = "0"', %v, %e)
+	%v = ("0" = FALSE)
+	%e = ErrorCode()
+	call out("Q06", '"0" = FALSE', %v, %e)
+	%v = ("" <> 0)
+	%e = ErrorCode()
+	call out("Q07", '"" <> 0', %v, %e)
+	%v = (" " = 0)
+	%e = ErrorCode()
+	call out("Q08", '" " = 0', %v, %e)
+	%v = ("" = NIL)
+	%e = ErrorCode()
+	call out("Q09", '"" = NIL', %v, %e)
+	%v = (0 = NIL)
+	%e = ErrorCode()
+	call out("Q10", "0 = NIL", %v, %e)
+	%v = ("" > -1)
+	%e = ErrorCode()
+	call out("Q11", '"" > -1', %v, %e)
+	%v = IsBlank("")
+	%e = ErrorCode()
+	call out("Q12", 'IsBlank("")', %v, %e)
+	%v = IsString("")
+	%e = ErrorCode()
+	call out("Q13", 'IsString("")', %v, %e)
+	%v = IsNumber("")
+	%e = ErrorCode()
+	call out("Q14", 'IsNumber("")', %v, %e)
+	%v = Len("")
+	%e = ErrorCode()
+	call out("Q15", 'Len("")', %v, %e)
+	%v = IsString(Left("abc", 0))
+	%e = ErrorCode()
+	call out("Q16", 'IsString(Left("abc", 0))', %v, %e)
+	%v = IsBlank(Left("abc", 0))
+	%e = ErrorCode()
+	call out("Q17", 'IsBlank(Left("abc", 0))', %v, %e)
+	%v = 1000000000000000 & ""
+	%e = ErrorCode()
+	call out("F01", '1000000000000000 & ""', %v, %e)
+	%v = 123456789012345 & ""
+	%e = ErrorCode()
+	call out("F02", '123456789012345 & ""', %v, %e)
+	%v = 100000 * 100000 * 100000 & ""
+	%e = ErrorCode()
+	call out("F03", '100000 * 100000 * 100000 & ""', %v, %e)
+	%v = 0.00001 & ""
+	%e = ErrorCode()
+	call out("F04", '0.00001 & ""', %v, %e)
+	%v = 0.0001 & ""
+	%e = ErrorCode()
+	call out("F05", '0.0001 & ""', %v, %e)
+	%v = -0.5 & ""
+	%e = ErrorCode()
+	call out("F06", '-0.5 & ""', %v, %e)
+	%v = 1 / 7 & ""
+	%e = ErrorCode()
+	call out("F07", '1 / 7 & ""', %v, %e)
+	%v = 2 / 3 & ""
+	%e = ErrorCode()
+	call out("F08", '2 / 3 & ""', %v, %e)
+	%v = 100000 * 100000 * 100000 * 1.5 & ""
+	%e = ErrorCode()
+	call out("F09", '100000 * 100000 * 100000 * 1.5 & ""', %v, %e)
+	%v = 99999999999999.9 & ""
+	%e = ErrorCode()
+	call out("F10", '99999999999999.9 & ""', %v, %e)
+	%v = 0.1 * 3 & ""
+	%e = ErrorCode()
+	call out("F11", '0.1 * 3 & ""', %v, %e)
+	%w = Decimal("zz")
+	%w = 何もしない関数()
+	%v = ErrorCode()
+	%e = ErrorCode()
+	call out("C01", "エラーのあとに組込関数を使わない関数を呼んだあとの ErrorCode", %v, %e)
+	%w = Decimal("zz")
+	%w = %w
+	%v = ErrorCode()
+	%e = ErrorCode()
+	call out("C02", "エラーのあと、組込関数を使わない代入をしたあとの ErrorCode", %v, %e)
+	Open 6, "A:\NOFILE.XYZ", "INPUT"
+	%v = Missing(6)
+	%e = ErrorCode()
+	call out("C03", "ないファイルを Open 6 した直後の Missing(6)", %v, %e)
+	Open 7, "A:\NOFILE.XYZ", "INPUT"
+	%w = ErrorCode()
+	%v = Missing(7)
+	%e = ErrorCode()
+	%v = %w & "," & rep(%v) & "," & %e
+	%v = %v
+	%e = ErrorCode()
+	call out("C04", "ないファイルを Open 7 したあとの ErrorCode, Missing(7), その ErrorCode", %v, %e)
+	%v = Missing(5)
+	%e = ErrorCode()
+	call out("C05", "一度も Open していない番号の Missing(5)", %v, %e)
+	Create 2, "A:\PROBE3.TMP"
+	Close 2
+	Open 3, "A:\PROBE3.TMP", "INPUT"
+	%v = Missing(3)
+	%e = ErrorCode()
+	call out("C06", "あるファイルを Open 3 したあとの Missing(3)", %v, %e)
+	Close 3
+	%v = Missing(3)
+	%e = ErrorCode()
+	call out("C07", "Close 3 のあとの Missing(3)", %v, %e)
+	Create 4, $LOG, "NEW"
+	%v = ErrorCode()
+	%e = ErrorCode()
+	call out("C08", 'あるファイルを Create 4 "NEW" したあとの ErrorCode', %v, %e)
+	%v = Missing(4)
+	%e = ErrorCode()
+	call out("C09", "そのあとの Missing(4)", %v, %e)
+	Close 4
+	%v = Mid("abc", 1, 0)
+	%e = ErrorCode()
+	call out("C10", 'Mid("abc", 1, 0)', %v, %e)
+	%v = Mid("abc", 4, 1)
+	%e = ErrorCode()
+	call out("C11", 'Mid("abc", 4, 1)', %v, %e)
+	%v = Mid("abc", -1, 1)
+	%e = ErrorCode()
+	call out("C12", 'Mid("abc", -1, 1)', %v, %e)
+	%v = Left("abc", -1)
+	%e = ErrorCode()
+	call out("C13", 'Left("abc", -1)', %v, %e)
+	%v = Mid("abc", 2, 5)
+	%e = ErrorCode()
+	call out("C14", 'Mid("abc", 2, 5)', %v, %e)
+	%v = MidB("abc", 0, 1)
+	%e = ErrorCode()
+	call out("C15", 'MidB("abc", 0, 1)', %v, %e)
+	NewDocument
+	InsertMode 1
+	call locate(1, 1)
+	Insert(Repeat("a", 80), 0)
+	%v = 行取得E(1, 3)
+	call out("G01", "80 字書いたあとの 1～3 行 (D03 と同じ)", %v, 0)
+	call out("G01c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	%v = 行取得E(1, 1)
+	call out("G02", "その 1～1 行", %v, 0)
+	call out("G02c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	%v = 行取得E(2, 2)
+	call out("G03", "その 2～2 行", %v, 0)
+	call out("G03c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	%v = 行取得E(1, 2)
+	call out("G04", "その 1～2 行", %v, 0)
+	call out("G04c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	%v = 行取得E(3, 3)
+	call out("G05", "その 3～3 行", %v, 0)
+	call out("G05c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	call locate(1, 3)
+	%v = GetRow() & "," & GetColumn()
+	%e = ErrorCode()
+	call out("G06", "その 3 行目へ移ったときの行と桁", %v, %e)
+	call locate(1, 4)
+	%v = GetRow() & "," & GetColumn()
+	%e = ErrorCode()
+	call out("G07", "その 4 行目へ移ったときの行と桁", %v, %e)
+	Insert(Repeat("あ", 40), 0)
+	%v = GetRow() & "," & GetColumn()
+	%e = ErrorCode()
+	call out("G08", "4 行目に全角 40 字書いたあとの行と桁", %v, %e)
+	%v = 行取得E(4, 6)
+	call out("G09", "そのあとの 4～6 行 (D04 と同じ)", %v, 0)
+	call out("G09c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	%v = 行取得E(1, 5)
+	call out("G10", "その 1～5 行", %v, 0)
+	call out("G10c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	call locate(11, 8)
+	Insert("X", 0)
+	%v = 行取得E(8, 8)
+	call out("G11", "空行の 11 桁目に X を書いた 8 行目 (D05 と同じ)", %v, 0)
+	call out("G11c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	%v = 行取得E(1, 8)
+	call out("G12", "その 1～8 行", %v, 0)
+	call out("G12c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	InsertMode 2
+	call locate(1, 11)
+	Insert("abcd", 0)
+	%v = 行取得E(11, 11)
+	call out("G13", "上書きモードで abcd を書いた 11 行目", %v, 0)
+	call out("G13c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	call locate(2, 11)
+	Insert("あ", 0)
+	%v = GetRow() & "," & GetColumn()
+	%e = ErrorCode()
+	call out("G14", "その 2 桁目に上書きで全角を書いたあとの行と桁", %v, %e)
+	%v = 行取得E(11, 11)
+	call out("G15", "そのあとの 11 行目 (D11 と同じ)", %v, 0)
+	call out("G15c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	%v = 各桁(11)
+	%e = ErrorCode()
+	call out("G16", "11 行目の 1～6 桁の GetCharacter", %v, %e)
+	InsertMode 1
+	RangeMode 1
+	call locate(1, 11)
+	RangeStart
+	call locate(6, 11)
+	RangeEnd 1, 1
+	%v = GetString()
+	%e = ErrorCode()
+	call out("G17", "11 行目の 1～6 桁を文字単位で GetString", %v, %e)
+	CancelMode
+	InsertMode 2
+	call locate(1, 13)
+	Insert("abcd", 0)
+	call locate(2, 13)
+	Insert("x", 0)
+	InsertMode 1
+	%v = 行取得E(13, 13)
+	call out("G18", "上書きで abcd の 2 桁目に x を書いた 13 行目", %v, 0)
+	call out("G18c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	call locate(1, 15)
+	Insert("abcd", 0)
+	call locate(2, 15)
+	Insert("あ", 0)
+	%v = 行取得E(15, 15)
+	call out("G19", "挿入で abcd の 2 桁目に全角を書いた 15 行目", %v, 0)
+	call out("G19c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	call locate(1, 20)
+	Insert("abcdefghij", 0)
+	call 枠(3, 20, 6, 20)
+	%v = 行取得E(20, 20)
+	call out("K01", "文字 abcdefghij の 3～6 桁に横線を引いた 20 行目", %v, 0)
+	call out("K01c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	%v = 各桁(20)
+	%e = ErrorCode()
+	call out("K02", "その 1～6 桁の GetCharacter", %v, %e)
+	%v = 種類(3, 20)
+	%e = ErrorCode()
+	call out("K03", "その 3 桁目の GetCharacterType", %v, %e)
+	call 消す(3, 20, 6, 20)
+	%v = 行取得E(20, 20)
+	call out("K04", "その横線を消した 20 行目 (文字が戻るか)", %v, 0)
+	call out("K04c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	call 枠(9, 22, 9, 24)
+	call locate(1, 23)
+	Insert("xy", 0)
+	%v = 種類(9, 23) & "," & 種類(11, 23)
+	%e = ErrorCode()
+	call out("K05", "9 桁目の縦線 (22～24 行) の左に挿入で xy を書いたあとの、23 行目 9 桁と 11 桁の GetCharacterType", %v, %e)
+	%v = 種類(9, 22)
+	%e = ErrorCode()
+	call out("K06", "そのときの 22 行目 9 桁の GetCharacterType", %v, %e)
+	%v = 行取得E(23, 23)
+	call out("K07", "その 23 行目", %v, 0)
+	call out("K07c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	InsertMode 2
+	call locate(9, 24)
+	Insert("Z", 0)
+	InsertMode 1
+	%v = 文字(9, 24) & "," & 種類(9, 24)
+	%e = ErrorCode()
+	call out("K08", "24 行目の縦線の上に上書きで Z を書いたあとの 9 桁目の GetCharacter と GetCharacterType", %v, %e)
+	%v = 行取得E(24, 24)
+	call out("K09", "その 24 行目", %v, 0)
+	call out("K09c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	call 消す(9, 22, 9, 24)
+	%v = 行取得E(22, 24)
+	call out("K10", "縦線を消したあとの 22～24 行 (Z が残るか)", %v, 0)
+	call out("K10c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+	call locate(1, 26)
+	Insert("abcdefgh", 0)
+	call 枠(9, 26, 9, 27)
+	call locate(3, 26)
+	Delete
+	%v = 種類(8, 26) & "," & 種類(9, 26)
+	%e = ErrorCode()
+	call out("K11", "abcdefgh の右 (9 桁) に縦線がある 26 行目で 3 桁目を Delete したあとの 8 桁と 9 桁の GetCharacterType", %v, %e)
+	%v = 行取得E(26, 26)
+	call out("K12", "その 26 行目", %v, 0)
+	call out("K12c", "RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode", $codes, 0)
+
+	call wr("END")
+	Message("確認が終わりました。" & $LOG & " に結果があります", 1)
+end
+
+function 何もしない関数()
+	何もしない関数 = 1
+end function
+
+function 各桁(%r)
+	%s = ""
+	for %c = 1 to 6
+		call locate(%c, %r)
+		%s = %s & "[" & GetCharacter() & "]"
+	next
+	各桁 = %s
+end function
+
+function 種類(%x, %y)
+	call locate(%x, %y)
+	種類 = GetCharacterType()
+end function
+
+function 文字(%x, %y)
+	call locate(%x, %y)
+	文字 = "[" & GetCharacter() & "]"
+end function
+
+function 行取得E(%r1, %r2)
+	RangeMode 2
+	%c = ErrorCode()
+	call locate(1, %r1)
+	%c = %c & "," & ErrorCode()
+	RangeStart
+	%c = %c & "," & ErrorCode()
+	call locate(1, %r2)
+	%c = %c & "," & ErrorCode()
+	RangeEnd 1, 1
+	%c = %c & "," & ErrorCode()
+	%r = GetString()
+	%c = %c & "," & ErrorCode()
+	CancelMode
+	$codes = %c
+	行取得E = %r
+end function
+
+sub wr(%s)
+	Open 1, $LOG, "OUTIN"
+	Seek 1, "END"
+	LinePrint 1, %s
+	Close 1
+end sub
+
+sub out(%id, %what, %v, %e)
+	%s = %id & " | " & %what & " | " & rep(%v)
+	if %e <> 0 then
+		%s = %s & " err=" & %e
+	end if
+	call wr(%s)
+end sub
+
+function rep1(%v)
+	if IsBlank(%v) then
+		rep1 = "NIL"
+	elseif IsArray(%v) then
+		rep1 = "{配列 " & Size(%v) & "}"
+	elseif IsBool(%v) then
+		if %v then
+			rep1 = "B:TRUE"
+		else
+			rep1 = "B:FALSE"
+		end if
+	elseif IsNumber(%v) then
+		rep1 = "N:" & %v
+	elseif IsString(%v) then
+		rep1 = "S:[" & %v & "]"
+	else
+		rep1 = "?"
+	end if
+end function
+
+function rep(%v)
+	if IsArray(%v) then
+		%s = ""
+		%idx = ArrayIndex(%v)
+		foreach %k in %idx
+			if %s <> "" then
+				%s = %s & ", "
+			end if
+			%s = %s & rep1(%k) & "=" & rep1(%v(%k))
+		next
+		rep = "{" & %s & "}"
+	else
+		rep = rep1(%v)
+	end if
+end function
+
+function 印(%x)
+	$呼ばれた = 1
+	印 = %x
+end function
+
+function 参照か(%p)
+	参照か = IsReference(%p)
+end function
+
+sub 代入(%p)
+	%p = 42
+end sub
+
+sub 何もしない(%p)
+end sub
+
+function 数える()
+	%c = %c + 1
+	数える = %c
+end function
+
+function 見える()
+	見える = %y
+end function
+
+function 配列を変える(%p)
+	%p(1) = 99
+	配列を変える = 0
+end function
+
+sub locate(%x, %y)
+	Jump 1, %y, %x
+end sub
+
+!! %r1～%r2 行を行単位で取り出す
+function 行取得(%r1, %r2)
+	RangeMode 2
+	call locate(1, %r1)
+	RangeStart
+	call locate(1, %r2)
+	RangeEnd 1, 1
+	行取得 = GetString()
+	CancelMode
+end function
+
+sub ブロック(%x1, %y1, %x2, %y2)
+	RangeMode 5
+	call locate(%x1, %y1)
+	RangeStart
+	call locate(%x2, %y2)
+	RangeEnd 1, 1
+end sub
+
+sub 枠(%x1, %y1, %x2, %y2)
+	KeisenMode 1, 1
+	call locate(%x1, %y1)
+	KeisenStart
+	call locate(%x2, %y2)
+	KeisenEnd
+	Keisen 1, 1, 1
+	CancelMode
+end sub
+
+sub 消す(%x1, %y1, %x2, %y2)
+	KeisenMode 1, 1
+	call locate(%x1, %y1)
+	KeisenStart
+	call locate(%x2, %y2)
+	KeisenEnd
+	Keisen 0, 1, 1
+	CancelMode
+end sub

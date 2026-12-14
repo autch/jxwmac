@@ -12,3 +12,4 @@ node_modules/
 # アーカイブにも JAW が入っているので除外する。
 /JSDOC/*.JAW
 /JSDOC.LZH
+/docs/research/help/

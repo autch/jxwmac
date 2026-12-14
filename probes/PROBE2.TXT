@@ -1,0 +1,193 @@
+!!マクロ名（PROBE2）
+!!見出し（動作確認 2）
+!!ファイル名（PROBE2.TXT）
+!! PROBE2.TXT  PlayRite の動作を確かめるマクロ (jxwmac) その 2
+!! マクロが止まるかもしれない項目を集めた。止まったら、もう一度実行すると次の項目から続ける。
+!! 結果を $LOG に書き出す。書式は PROBE.TXT と同じ。
+!! 「TRY 番号」の次に結果の行がなければ、その項目でマクロが止まった。そのときの画面のエラー表示も控えておく
+	$LOG = "A:\PROBE2.LOG"
+	ErrorBreakMode 0, 0, 0
+	%done = 0
+	Open 1, $LOG, "INPUT"
+	if not Missing(1) then
+		do while not Missing(1)
+			%l = ""
+			LineInput 1, %l
+			if Left(%l, 4) = "TRY " then
+				%done = %done + 1
+			end if
+		loop
+	end if
+	Close 1
+	if %done = 0 then
+		Create 1, $LOG
+		Close 1
+		call wr("START | " & ThisDate() & " " & ThisTime())
+	else
+		call wr("RESUME | " & ThisDate() & " " & ThisTime())
+	end if
+	for %i = %done + 1 to 23
+		call wr("TRY " & %i)
+		call item(%i)
+	next
+	call wr("END")
+	Message("確認が終わりました。" & $LOG & " に結果があります", 1)
+end
+
+sub item(%i)
+	select case %i
+	case 1
+		%v = %未定義
+		%e = ErrorCode()
+		call out("X01", "未定義の変数を読む", %v, %e)
+	case 2
+		%v = ("10" = 10)
+		%e = ErrorCode()
+		call out("X02", '"10" = 10', %v, %e)
+	case 3
+		%v = ("abc" > 10)
+		%e = ErrorCode()
+		call out("X03", '"abc" > 10', %v, %e)
+	case 4
+		%v = ("9" < 10)
+		%e = ErrorCode()
+		call out("X04", '"9" < 10', %v, %e)
+	case 5
+		%v = "1" + "2"
+		%e = ErrorCode()
+		call out("X05", '"1" + "2"', %v, %e)
+	case 6
+		%v = "1" + 1
+		%e = ErrorCode()
+		call out("X06", '"1" + 1', %v, %e)
+	case 7
+		%v = "a" + 1
+		%e = ErrorCode()
+		call out("X07", '"a" + 1', %v, %e)
+	case 8
+		%v = "a" * 2
+		%e = ErrorCode()
+		call out("X08", '"a" * 2', %v, %e)
+	case 9
+		%v = 6 AND 3
+		%e = ErrorCode()
+		call out("X09", "6 AND 3", %v, %e)
+	case 10
+		%v = 4 OR 1
+		%e = ErrorCode()
+		call out("X10", "4 OR 1", %v, %e)
+	case 11
+		%v = 7.5 MOD 2
+		%e = ErrorCode()
+		call out("X11", "7.5 MOD 2", %v, %e)
+	case 12
+		%v = 7.9 DIV 2
+		%e = ErrorCode()
+		call out("X12", "7.9 DIV 2", %v, %e)
+	case 13
+		%v = 123456 * 1000000 & ""
+		%e = ErrorCode()
+		call out("X13", '123456 * 1000000 & ""', %v, %e)
+	case 14
+		%v = 2 ^ 60 & ""
+		%e = ErrorCode()
+		call out("X14", '2 ^ 60 & ""', %v, %e)
+	case 15
+		%v = ({1, 2} = {1, 2})
+		%e = ErrorCode()
+		call out("X15", "{1,2} = {1,2}", %v, %e)
+	case 16
+		%v = (NIL = {1})
+		%e = ErrorCode()
+		call out("X16", "NIL = {1}", %v, %e)
+	case 17
+		%v = 省略(1)
+		%e = ErrorCode()
+		call out("X17", "引数を省略して呼んだときの仮引数", %v, %e)
+	case 18
+		%v = 省略(1, 2, 3)
+		%e = ErrorCode()
+		call out("X18", "引数を多く渡す", %v, %e)
+	case 19
+		%v = 1 / 0
+		%e = ErrorCode()
+		call out("X19", "1 / 0", %v, %e)
+	case 20
+		%v = 7 MOD 0
+		%e = ErrorCode()
+		call out("X20", "7 MOD 0", %v, %e)
+	case 21
+		%arr = {1, 2}
+		%v = %arr(99)
+		%e = ErrorCode()
+		call out("X21", "配列のない要素を読む", %v, %e)
+	case 22
+		%sc = 1
+		%v = %sc(1)
+		%e = ErrorCode()
+		call out("X22", "配列でない変数に添字を付けて読む", %v, %e)
+	case 23
+		%v = 自分()
+		%e = ErrorCode()
+		call out("X23", "関数の中で自分の名前を引数なしで読む", %v, %e)
+	end select
+end sub
+
+sub wr(%s)
+	Open 1, $LOG, "OUTIN"
+	Seek 1, "END"
+	LinePrint 1, %s
+	Close 1
+end sub
+
+sub out(%id, %what, %v, %e)
+	%s = %id & " | " & %what & " | " & rep(%v)
+	if %e <> 0 then
+		%s = %s & " err=" & %e
+	end if
+	call wr(%s)
+end sub
+function rep1(%v)
+	if IsBlank(%v) then
+		rep1 = "NIL"
+	elseif IsArray(%v) then
+		rep1 = "{配列 " & Size(%v) & "}"
+	elseif IsBool(%v) then
+		if %v then
+			rep1 = "B:TRUE"
+		else
+			rep1 = "B:FALSE"
+		end if
+	elseif IsNumber(%v) then
+		rep1 = "N:" & %v
+	elseif IsString(%v) then
+		rep1 = "S:[" & %v & "]"
+	else
+		rep1 = "?"
+	end if
+end function
+
+function rep(%v)
+	if IsArray(%v) then
+		%s = ""
+		%idx = ArrayIndex(%v)
+		foreach %k in %idx
+			if %s <> "" then
+				%s = %s & ", "
+			end if
+			%s = %s & rep1(%k) & "=" & rep1(%v(%k))
+		next
+		rep = "{" & %s & "}"
+	else
+		rep = rep1(%v)
+	end if
+end function
+
+function 省略(%a, %b)
+	省略 = %b
+end function
+
+function 自分()
+	自分 = 1
+	自分 = 自分 + 1
+end function
