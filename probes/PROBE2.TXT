@@ -26,7 +26,7 @@
 	else
 		call wr("RESUME | " & ThisDate() & " " & ThisTime())
 	end if
-	for %i = %done + 1 to 23
+	for %i = %done + 1 to 22
 		call wr("TRY " & %i)
 		call item(%i)
 	next
@@ -126,10 +126,6 @@ sub item(%i)
 		%v = %sc(1)
 		%e = ErrorCode()
 		call out("X22", "”z—ñ‚Å‚È‚¢•Ï”‚É“Yš‚ğ•t‚¯‚Ä“Ç‚Ş", %v, %e)
-	case 23
-		%v = ©•ª()
-		%e = ErrorCode()
-		call out("X23", "ŠÖ”‚Ì’†‚Å©•ª‚Ì–¼‘O‚ğˆø”‚È‚µ‚Å“Ç‚Ş", %v, %e)
 	end select
 end sub
 
@@ -185,9 +181,4 @@ end function
 
 function È—ª(%a, %b)
 	È—ª = %b
-end function
-
-function ©•ª()
-	©•ª = 1
-	©•ª = ©•ª + 1
 end function

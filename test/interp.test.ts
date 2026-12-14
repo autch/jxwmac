@@ -241,3 +241,30 @@ describe("サンプルマクロ", () => {
     assert.deepEqual(texts, ["        ", "   ●   ", "        "]);
   });
 });
+
+describe("利用者定義の関数の引数の個数 (np21nt)", () => {
+  it("少ないとエラー 211 で止まり、ErrorBreakMode 0 でも止まる", async () => {
+    await assert.rejects(
+      runSource(`
+ErrorBreakMode 0, 0, 0
+$v = f(1)
+function f(%a, %b)
+  f = %b
+end function
+`),
+      (e: unknown) => (e as { code?: number }).code === 211,
+    );
+  });
+
+  it("カンマで枠を空けた省略は NIL、多い分は無視する", async () => {
+    const r = await runSource(`
+$v = f(1, )
+$w = f(1, 2, 3)
+function f(%a, %b)
+  f = %b
+end function
+`);
+    assert.equal(g(r, "v"), null);
+    assert.equal(g(r, "w"), 2);
+  });
+});

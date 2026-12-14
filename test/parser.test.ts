@@ -50,3 +50,8 @@ test("16 進数・<> の別表記", () => {
   const t = tokenize("&H1A >< =<");
   assert.deepEqual(t.slice(0, 3).map((x) => (x.t === "num" ? x.v : x.t === "op" ? x.v : x.t)), [26, "><", "=<"]);
 });
+
+test("関数の中で関数名をかっこなしで読むと文法の誤り (代入とかっこ付きの呼び出しはよい)", () => {
+  assert.throws(() => parse("function f()\n  f = 1\n  f = f + 1\nend function\n"));
+  assert.doesNotThrow(() => parse("function f(%n)\n  f = 1\n  if %n > 0 then\n    f = f(%n - 1) + 1\n  end if\nend function\n"));
+});

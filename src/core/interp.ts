@@ -17,6 +17,7 @@ import {
   equals,
   toKey,
   toNumber,
+  arithNumber,
   toStr,
   truthy,
   type Value,
@@ -323,10 +324,6 @@ export class Interp {
   async call(name: string, key: string, args: Arg[], asStatement = false): Promise<Value> {
     const proc = this.program.procs.get(key);
     if (proc) {
-      // 関数の中で、その関数名を引数なしで読むと現在の戻り値になる
-      if (!asStatement && args.length === 0 && this.frame.proc === proc && proc.kind === "function") {
-        return this.frame.result.v;
-      }
       return this.callProc(proc, args);
     }
     const b = this.builtins.get(key);
@@ -340,9 +337,12 @@ export class Interp {
   }
 
   private async callProc(proc: Proc, args: Arg[]): Promise<Value> {
-    if (args.length > proc.params.length && args.slice(proc.params.length).some((a) => a.k !== "pos" || a.expr)) {
-      throw new PRError(211, proc.name);
-    }
+    // 仮引数より多い実引数は無視する (np21nt: 2 引数の関数を 3 引数で呼んでも止まらない)。
+    // 余った実引数も式として評価しておく
+    for (const a of args.slice(proc.params.length)) if (a.expr) await this.eval(a.expr);
+    // 実引数が仮引数より少ないとエラー 211 (np21nt: 2 引数の関数を 1 引数で呼ぶと「引数の数に誤りがあります」)。
+    // カンマで枠を空けた省略 (MACRO_UT: `Chombo(%err, %file, )`) は NIL を渡す
+    if (args.length < proc.params.length) throw new PRError(211, proc.name);
     const locals = new Map<string, Slot>();
     // 配列要素を渡したときは、呼び出しのあとで値を書き戻す (BJACK: `call getcard(%gc2(%idx2))`)
     const copyBack: { ref: Ref; slot: Slot; initial: Value }[] = [];
@@ -462,7 +462,7 @@ export class Interp {
         return this.call(e.name, e.key, e.args);
       case "unary": {
         const v = await this.eval(e.e);
-        if (e.op === "-") return -toNumber(v);
+        if (e.op === "-") return -arithNumber(v);
         return !truthy(v);
       }
       case "binary":
@@ -496,6 +496,8 @@ export class Interp {
 // ---- 演算 ----
 
 function cmpOp(op: string, l: Value, r: Value): boolean {
+  // 配列どうしは比べられない (np21nt: `{1, 2} = {1, 2}` で「データ型が不適切です」。ErrorBreakMode で止められない)
+  if (l instanceof PRArray && r instanceof PRArray) throw new PRError(212, "配列どうしは比べられない");
   switch (op) {
     case "=":
       return equals(l, r);
@@ -511,19 +513,6 @@ function cmpOp(op: string, l: Value, r: Value): boolean {
       return compare(l, r) >= 0;
   }
   throw new PRError(100, op);
-}
-
-function isNumeric(v: Value): boolean {
-  if (typeof v === "number" || typeof v === "boolean" || v === null) return true;
-  if (typeof v === "string") {
-    try {
-      toNumber(v);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  return false;
 }
 
 function checkNum(n: number): number {
@@ -542,31 +531,32 @@ export function binop(op: string, l: Value, r: Value): Value {
       return cmpOp(op, l, r);
     case "&":
       return toStr(l) + toStr(r);
+    // 算術演算子は文字列を atof と同じく数値に読む (文字列どうしの + も加算。np21nt: `"1" + "2" = 3`)
     case "+":
-      if (typeof l === "string" && typeof r === "string" && !(isNumeric(l) && isNumeric(r))) return l + r;
-      return checkNum(toNumber(l) + toNumber(r));
+      return checkNum(arithNumber(l) + arithNumber(r));
     case "-":
-      return checkNum(toNumber(l) - toNumber(r));
+      return checkNum(arithNumber(l) - arithNumber(r));
     case "*":
-      return checkNum(toNumber(l) * toNumber(r));
+      return checkNum(arithNumber(l) * arithNumber(r));
     case "/": {
-      const d = toNumber(r);
+      const d = arithNumber(r);
       if (d === 0) throw new PRError(231);
-      return checkNum(toNumber(l) / d);
+      return checkNum(arithNumber(l) / d);
     }
     case "div": {
-      const d = Math.trunc(toNumber(r));
+      const d = Math.trunc(arithNumber(r));
       if (d === 0) throw new PRError(231);
-      return Math.trunc(Math.trunc(toNumber(l)) / d);
+      return Math.trunc(Math.trunc(arithNumber(l)) / d);
     }
     case "mod": {
-      const d = Math.trunc(toNumber(r));
+      // 小数のまま余りを出す。符号は割られる数に合わせる (np21nt: `7.5 MOD 2 = 1.5`、`-7 MOD 3 = -1`)
+      const d = arithNumber(r);
       if (d === 0) throw new PRError(231);
-      const x = Math.trunc(toNumber(l)) % d;
+      const x = arithNumber(l) % d;
       return x === 0 ? 0 : x;
     }
     case "^":
-      return checkNum(Math.pow(toNumber(l), toNumber(r)));
+      return checkNum(Math.pow(arithNumber(l), arithNumber(r)));
     case "like":
       return likeMatch(toStr(l), toStr(r));
     case "in":

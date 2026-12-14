@@ -25,6 +25,8 @@ export function parse(src: string): Program {
 class Parser {
   private toks: Token[];
   private pos = 0;
+  /** いま解析している FUNCTION の名前 (正規化済み)。 */
+  private curFunc: string | null = null;
 
   constructor(toks: Token[]) {
     this.toks = toks;
@@ -126,7 +128,9 @@ class Parser {
     }
     if (paren) this.expectOp(")");
     this.expectEol();
+    this.curFunc = kind === "function" ? nameTok.key : null;
     const body = this.parseBlock(() => this.atEnd(kind) || this.atBareEnd());
+    this.curFunc = null;
     this.closeBlock(kind);
     this.expectEol();
     return { kind, name: nameTok.name, key: nameTok.key, params, body, line };
@@ -559,6 +563,8 @@ class Parser {
         this.next();
         return { k: "var", scope: t.scope, name: t.name, key: t.key };
       case "ident": {
+        // 関数の中でその関数名をかっこなしで読むと文法の誤り (np21nt: 読み込みで「構文に誤りがあります」)
+        if (t.key === this.curFunc && !this.isOp("(", this.la(1))) throw this.err("関数の中では関数名を値として読めません", t);
         this.next();
         let args: Arg[] = [];
         if (this.isOp("(")) {

@@ -131,6 +131,19 @@ export function toNumber(v: Value): number {
   throw new PRError(212, `${typeName(v)}は数値として使えません`);
 }
 
+/**
+ * 演算子で使うときの数値。文字列は C の atof と同じく先頭の数値部分を読み、読めなければ 0
+ * (np21nt: `"a" + 1 = 1`、`"a" * 2 = 0`、`"abc" > 10` は FALSE、`" " = 0` は TRUE)。
+ */
+export function arithNumber(v: Value): number {
+  if (typeof v !== "string") return toNumber(v);
+  const t = v.normalize("NFKC");
+  const hex = /^\s*&h([0-9a-f]+)/i.exec(t);
+  if (hex) return parseInt(hex[1], 16);
+  const m = /^\s*[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(t);
+  return m ? Number(m[0].trim()) : 0;
+}
+
 export function toInt(v: Value): number {
   return Math.trunc(toNumber(v));
 }
@@ -190,7 +203,7 @@ export function compareStrings(a: string, b: string): number {
  * 比較。NIL は相手の型の「空」の値として扱う ("" / 0 / FALSE)。
  * (MUSIC.TXT は Mid の結果 "" を `= nil` で判定している)
  * 空文字列も NIL と同じに扱う (np21nt: `"" = 0` は TRUE)。
- * 数値と文字列は、文字列が数値として読めれば (空白だけなら 0 として) 数値で比較する。
+ * 数値と文字列は、文字列を atof と同じく数値に読んで (読めなければ 0) 数値で比較する。
  * 論理値と文字列は、空でない文字列を TRUE として比較する。
  */
 export function compare(a: Value, b: Value): number {
@@ -208,10 +221,8 @@ export function compare(a: Value, b: Value): number {
   }
   if (typeof a === "string" && typeof b === "string") return compareStrings(a, b);
   if (typeof a === "number" && typeof b === "string") {
-    // 空白だけの文字列は 0 (np21nt: `" " = 0` は TRUE)
-    const n = b.trim() === "" ? 0 : parseNumber(b);
-    if (n !== undefined) return a < n ? -1 : a > n ? 1 : 0;
-    return compareStrings(formatNumber(a), b);
+    const n = arithNumber(b);
+    return a < n ? -1 : a > n ? 1 : 0;
   }
   if (typeof a === "string" && typeof b === "number") return -compare(b, a);
   if (a instanceof PRArray && b instanceof PRArray) return arraysEqual(a, b) ? 0 : 1;
