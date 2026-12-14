@@ -78,7 +78,8 @@ export class PRError extends Error {
     if (this.code === 1001) return "search";
     // 107 (いまのモードでは実行できない) は組込関数が返すと ErrorBreakMode で止められる (np21nt: RangeEnd)
     if (this.code === 107) return "builtin";
-    if (this.code < 210 || (this.code >= 216 && this.code <= 232)) return "fatal";
+    // 211 (引数の個数) は組込関数でも ErrorBreakMode 0 で止まる (np21nt: PROBE4 T17 の Mid("abc", 2))
+    if (this.code < 210 || this.code === 211 || (this.code >= 216 && this.code <= 232)) return "fatal";
     return "builtin";
   }
 

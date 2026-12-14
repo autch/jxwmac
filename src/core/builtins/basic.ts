@@ -199,7 +199,8 @@ export function registerBasic(reg: Registry): void {
     const c = chars(str(a, 0));
     const m = int(a, 1);
     if (m < 1) throw new PRError(214);
-    const n = a[2] === undefined ? c.length : Math.max(0, int(a, 2));
+    // 文字数は省略できない (省略すると 211。np21nt: PROBE4 T17)
+    const n = Math.max(0, int(a, 2));
     return c.slice(m - 1, m - 1 + n).join("");
   });
   def(reg, "LeftB", (_ip, a) => sliceBytes(str(a, 0), 0, count(a, 1)));
@@ -211,7 +212,7 @@ export function registerBasic(reg: Registry): void {
   });
   def(reg, "MidB", (_ip, a) => {
     const s = str(a, 0);
-    const n = a[2] === undefined ? strByteLength(s) : int(a, 2);
+    const n = int(a, 2);
     const m = int(a, 1);
     if (m < 1) throw new PRError(214);
     return sliceBytes(s, m - 1, n);
