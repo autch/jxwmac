@@ -239,6 +239,27 @@ export function registerBasic(reg: Registry): void {
     if (m > c.length) return c.join("") + b;
     return [...c.slice(0, m - 1), b, ...c.slice(m - 1 + n)].join("");
   });
+  def(reg, "ReplaceB", (_ip, a) => {
+    const s = str(a, 0);
+    const m = int(a, 1);
+    const n = int(a, 2);
+    const b = str(a, 3);
+    const total = strByteLength(s);
+    if (m > total) return s + b;
+    return sliceBytes(s, 0, m - 1) + b + sliceBytes(s, m - 1 + n, total);
+  });
+  // 先頭から n 桁 (半角 1 桁、全角 2 桁) までの文字列。n 桁目で切れる全角文字は含めない
+  def(reg, "LeftC", (_ip, a) => {
+    const n = count(a, 1);
+    let out = "";
+    let w = 0;
+    for (const c of chars(str(a, 0))) {
+      w += strWidth(c);
+      if (w > n) break;
+      out += c;
+    }
+    return out;
+  });
   def(reg, "Trim", (_ip, a) => trimSpaces(str(a, 0)));
   def(reg, "RTrim", (_ip, a) => str(a, 0).replace(/[ 　]+$/, ""));
   def(reg, "LTrim", (_ip, a) => str(a, 0).replace(/^[ 　]+/, ""));

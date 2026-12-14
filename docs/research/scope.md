@@ -26,6 +26,9 @@
 | **P3** 斜線・JAW の代替 | `ILLUSION` `BIORHYTH` `ESP` `TIME2`（4 本） | 累計 146 種（+20） | 斜線を重ねて描く層、`LoadDocument` で読む JAW の代わり（`ESP_FMT.JAW` `MAP.JAW` の 2 ファイルを手作業でテキスト画面データに起こすか、JAW の本文だけ解析する） |
 | 保留 | `INTRO` `DMAKE` `KAKKO` `TODAY` `WC` `TREE` `MINFO` `MSEARCH` `CRT_MODE` `UPCASE` | （累計 185 種） | エディタの補助機能か DOS のディスク情報が中心で、ブラウザ上では意味が薄い。`DMAKE`（ダイアログのソース生成）と `INTRO`（一覧と解説）は、P2 の画面ができれば動く |
 
+2026-12-14 追記: JAW 文書を読み込む `ESP`・`TIME2` は対象から外した（P3 は `ILLUSION`・`BIORHYTH` だけ）。
+保留のうち `INTRO`（登録マクロの一覧は `MACNAME.LST` から作る）と `DMAKE` は、いまの処理系で最後まで動く。
+
 これで計 24 本（P1〜P3）。命令は約 150 種を実装すればよく、全 1037 種のごく一部で済む。
 
 ## 3. 仮想テキスト画面（P2 の中核）で必要なもの

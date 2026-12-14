@@ -268,3 +268,61 @@ end function
     assert.equal(g(r, "w"), 2);
   });
 });
+
+describe("INTRO・DMAKE で使う組込関数", () => {
+  it("ReplaceB と LeftC", async () => {
+    const r = await runSource(`
+$a = ReplaceB("abcdef", 2, 3, "XY")
+$b = ReplaceB("abc", 10, 1, "Z")
+$c = ReplaceB(Repeat(" ", 6), 1, 3, "あ")
+$d = LeftC("あいう", 3)
+$e = LeftC("aあ", 3)
+`);
+    assert.equal(g(r, "a"), "aXYef");
+    assert.equal(g(r, "b"), "abcZ");
+    assert.equal(g(r, "c"), "あ   ");
+    assert.equal(g(r, "d"), "あ");
+    assert.equal(g(r, "e"), "aあ");
+  });
+
+  it("CountMacros と GetMacroTag は登録マクロの一覧を返す", async () => {
+    const r = await runSource(
+      `
+$n = CountMacros(1)
+$d = CountMacros(2)
+%t = GetMacroTag(1, 2)
+$name = %t("マクロ名")
+$cap = %t("見出し")
+`,
+      () => {},
+      { macroList: () => [{ name: "甲", caption: "一" }, { name: "乙", caption: "二" }] },
+    );
+    assert.equal(g(r, "n"), 2);
+    assert.equal(g(r, "d"), 0);
+    assert.equal(g(r, "name"), "乙");
+    assert.equal(g(r, "cap"), "二");
+  });
+
+  it("NextLine・StartOfLine・Tab・GetPage", async () => {
+    const r = await runSource(`
+NewDocument
+Insert "ab"
+NextLine
+Insert "cd"
+Tab
+Insert "e"
+Tab 2
+Insert "f"
+$row = GetRow
+StartOfLine
+$col = GetColumn
+$page = GetPage
+`);
+    const d = r.session.doc;
+    assert.equal(d.lineText(0).trimEnd(), "ab");
+    assert.equal(d.lineText(1).trimEnd(), "cd      e" + " ".repeat(15) + "f");
+    assert.equal(g(r, "row"), 2);
+    assert.equal(g(r, "col"), 1);
+    assert.equal(g(r, "page"), 1);
+  });
+});

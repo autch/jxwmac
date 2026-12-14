@@ -2,7 +2,8 @@
 // ここには一太郎本体が無いので、読み出しは固定値を返し、設定は何もしない。
 
 import { PRArray } from "../values.ts";
-import { def, defNoop, type Registry } from "./util.ts";
+import { PRError } from "../errors.ts";
+import { def, defNoop, int, type Registry } from "./util.ts";
 
 export function registerEnv(reg: Registry): void {
   def(reg, "GetOptionFile", (ip) =>
@@ -78,7 +79,16 @@ export function registerEnv(reg: Registry): void {
   def(reg, "CRTTextHeight", (ip) => ip.host.rows);
   def(reg, "GetInsertMode", (ip) => (ip.session.doc.insertMode ? 1 : 2));
 
+  // 登録マクロの一覧。システムマクロ (種別 1) は MACNAME.LST のもの。文書マクロ (2) と標準機能 (10) はない
+  def(reg, "CountMacros", (ip, a) => (int(a, 0, 1) === 1 ? ip.session.macroList().length : 0));
+  def(reg, "GetMacroTag", (ip, a) => {
+    const list = int(a, 0, 1) === 1 ? ip.session.macroList() : [];
+    const m = list[int(a, 1, 1) - 1];
+    if (!m) throw new PRError(214, "登録されていないマクロの位置");
+    return PRArray.fromRecord({ マクロ名: m.name, 見出し: m.caption });
+  });
   defNoop(reg, [
+    "DisplayMode",
     "OptionDisplay",
     "ｵﾌﾟｼｮﾝ画面",
     "OptionSystem",

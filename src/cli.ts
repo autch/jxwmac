@@ -114,6 +114,7 @@ async function main(): Promise<number> {
     builtins: createBuiltins(),
     fs,
     loadMacro: loader,
+    macroList: () => readMacroList(macroDir),
     lineChars: values["line-chars"] ? Number(values["line-chars"]) : undefined,
     speed: values.speed !== undefined ? Number(values.speed) : 2000,
   });

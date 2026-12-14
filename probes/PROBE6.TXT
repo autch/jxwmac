@@ -1,0 +1,442 @@
+!!マクロ名（PROBE6）
+!!見出し（動作確認 6）
+!!ファイル名（PROBE6.TXT）
+!! PROBE6.TXT  PlayRite の動作を確かめるマクロ (jxwmac) その 6
+!! PROBE4 までで推測のまま決めたことを集めた。止まったら、もう一度実行すると次の項目から続ける。
+!! 結果を $LOG に書き出す。書式は PROBE.TXT と同じ。「TRY 番号 項目」の次に結果の行がなければ、その項目で止まった
+	$LOG = "A:\PROBE6.LOG"
+	ErrorBreakMode 0, 0, 0
+	%done = 0
+	Open 1, $LOG, "INPUT"
+	if not Missing(1) then
+		do while not Missing(1)
+			%l = ""
+			LineInput 1, %l
+			if Left(%l, 4) = "TRY " then
+				%done = %done + 1
+			end if
+		loop
+	end if
+	Close 1
+	if %done = 0 then
+		Create 1, $LOG
+		Close 1
+		call wr("START | " & ThisDate() & " " & ThisTime())
+	else
+		call wr("RESUME | " & ThisDate() & " " & ThisTime())
+	end if
+	for %i = %done + 1 to 32
+		call item(%i)
+	next
+	call wr("END")
+	Message("確認が終わりました。" & $LOG & " に結果があります", 1)
+end
+
+sub item(%i)
+	select case %i
+	case 1
+		call wr("TRY 1 U01")
+		if "0" then
+			%w = 1
+		else
+			%w = 2
+		end if
+		%v = %w
+		%e = ErrorCode()
+		call out("U01", 'If "0" Then の分岐 (1: Then 2: Else)', %v, %e)
+	case 2
+		call wr("TRY 2 U02")
+		%w = 0
+		do while "0"
+			%w = %w + 1
+			exit do
+		loop
+		%v = %w
+		%e = ErrorCode()
+		call out("U02", 'Do While "0" の中を通った回数 (最大 1)', %v, %e)
+	case 3
+		call wr("TRY 3 U03")
+		%w = 0
+		do until "0"
+			%w = %w + 1
+			exit do
+		loop
+		%v = %w
+		%e = ErrorCode()
+		call out("U03", 'Do Until "0" の中を通った回数 (最大 1)', %v, %e)
+	case 4
+		call wr("TRY 4 U04")
+		%v = (Not "0")
+		%e = ErrorCode()
+		call out("U04", 'Not "0"', %v, %e)
+	case 5
+		call wr("TRY 5 U05")
+		%v = (Not "a")
+		%e = ErrorCode()
+		call out("U05", 'Not "a"', %v, %e)
+	case 6
+		call wr("TRY 6 U06")
+		%v = (Not "")
+		%e = ErrorCode()
+		call out("U06", 'Not ""', %v, %e)
+	case 7
+		call wr("TRY 7 U07")
+		%v = ("0" And TRUE)
+		%e = ErrorCode()
+		call out("U07", '"0" And TRUE', %v, %e)
+	case 8
+		call wr("TRY 8 U08")
+		%v = ("" Or FALSE)
+		%e = ErrorCode()
+		call out("U08", '"" Or FALSE', %v, %e)
+	case 9
+		call wr("TRY 9 U09")
+		%v = (Abs("abc"))
+		%e = ErrorCode()
+		call out("U09", 'Abs("abc")', %v, %e)
+	case 10
+		call wr("TRY 10 U10")
+		%v = (Abs("-12z"))
+		%e = ErrorCode()
+		call out("U10", 'Abs("-12z")', %v, %e)
+	case 11
+		call wr("TRY 11 U11")
+		%v = (Ip("12.5z"))
+		%e = ErrorCode()
+		call out("U11", 'Ip("12.5z")', %v, %e)
+	case 12
+		call wr("TRY 12 U12")
+		%v = (Fp("1.25z"))
+		%e = ErrorCode()
+		call out("U12", 'Fp("1.25z")', %v, %e)
+	case 13
+		call wr("TRY 13 U13")
+		%v = (Left("abcdef", "2"))
+		%e = ErrorCode()
+		call out("U13", 'Left("abcdef", "2")', %v, %e)
+	case 14
+		call wr("TRY 14 U14")
+		%v = (Round("1.26", 1))
+		%e = ErrorCode()
+		call out("U14", 'Round("1.26", 1)', %v, %e)
+	case 15
+		call wr("TRY 15 U15")
+		%v = (Int(" 12"))
+		%e = ErrorCode()
+		call out("U15", 'Int(" 12")', %v, %e)
+	case 16
+		call wr("TRY 16 U16")
+		%v = (MidB("abc", 1, -1))
+		%e = ErrorCode()
+		call out("U16", 'MidB("abc", 1, -1)', %v, %e)
+	case 17
+		call wr("TRY 17 U17")
+		%v = (Mid("abc", 1, 0))
+		%e = ErrorCode()
+		call out("U17", 'Mid("abc", 1, 0)', %v, %e)
+	case 18
+		call wr("TRY 18 U18")
+		%v = (MidB("abc", 4, 1))
+		%e = ErrorCode()
+		call out("U18", 'MidB("abc", 4, 1)', %v, %e)
+	case 19
+		call wr("TRY 19 K40")
+		NewDocument
+		InsertMode 1
+		for %r = 1 to 13 step 2
+			call locate(1, %r)
+			Insert("abc", 0)
+		next
+		%v = 行取得E(1, 13)
+		call out("K40", "1・3・…・13 行目に abc を書いた 1～13 行", %v, 0)
+	case 20
+		call wr("TRY 20 K41")
+		InsertMode 2
+		call locate(4, 1)
+		Insert("Z", 0)
+		%w = GetRow() & "," & GetColumn()
+		InsertMode 1
+		call out("K41", "abc の行の 4 桁目 (行末のすぐ右) に上書きで Z を書いたあとの行と桁", %w, 0)
+		call out("K41r", "その 1 行目", 行取得E(1, 1), 0)
+	case 21
+		call wr("TRY 21 K42")
+		InsertMode 2
+		call locate(5, 3)
+		Insert("Z", 0)
+		%w = GetRow() & "," & GetColumn()
+		InsertMode 1
+		call out("K42", "abc の行の 5 桁目 (行末の 1 桁先) に上書きで Z を書いたあとの行と桁", %w, 0)
+		call out("K42r", "その 3 行目", 行取得E(3, 3), 0)
+	case 22
+		call wr("TRY 22 K43")
+		RangeMode 1
+		call locate(4, 5)
+		RangeStart
+		%a = ErrorCode()
+		call locate(4, 5)
+		RangeEnd 1, 1
+		%b = ErrorCode()
+		%v = GetString()
+		%c = ErrorCode()
+		CancelMode
+		call out("K43", "abc の行の 4 桁目だけを文字単位で GetString", %v, 0)
+		call out("K43c", "RangeStart,RangeEnd,GetString の ErrorCode", %a & "," & %b & "," & %c, 0)
+	case 23
+		call wr("TRY 23 K44")
+		RangeMode 1
+		call locate(1, 7)
+		RangeStart
+		%a = ErrorCode()
+		call locate(5, 7)
+		RangeEnd 1, 1
+		%b = ErrorCode()
+		%v = GetString()
+		%c = ErrorCode()
+		CancelMode
+		call out("K44", "abc の行の 1～5 桁を文字単位で GetString", %v, 0)
+		call out("K44c", "RangeStart,RangeEnd,GetString の ErrorCode", %a & "," & %b & "," & %c, 0)
+	case 24
+		call wr("TRY 24 K45")
+		InsertMode 1
+		call locate(10, 9)
+		Insert("Z", 0)
+		%w = GetRow() & "," & GetColumn()
+		call out("K45", "abc の行の 10 桁目に挿入で Z を書いたあとの行と桁", %w, 0)
+		call out("K45r", "その 9 行目", 行取得E(9, 9), 0)
+		call out("K45t", "その 9 行目の 4・9・10 桁の GetCharacterType", 種類(4, 9) & "," & 種類(9, 9) & "," & 種類(10, 9), 0)
+	case 25
+		call wr("TRY 25 K46")
+		call out("K46", "abc の 11 行目の 3・4・5・10 桁の GetCharacterType", 種類(3, 11) & "," & 種類(4, 11) & "," & 種類(5, 11) & "," & 種類(10, 11), 0)
+		call locate(4, 11)
+		%a = GetCharacter()
+		%b = ErrorCode()
+		call locate(10, 11)
+		%c = GetCharacter()
+		%e = ErrorCode()
+		call out("K46g", "11 行目の 4 桁と 10 桁の GetCharacter (と ErrorCode)", "[" & %a & "]" & %b & ",[" & %c & "]" & %e, 0)
+	case 26
+		call wr("TRY 26 K47")
+		call locate(10, 13)
+		Delete
+		%a = ErrorCode()
+		call out("K47", "abc の 13 行目の 10 桁目で Delete したあとの ErrorCode と行と桁", %a & "," & GetRow() & "," & GetColumn(), 0)
+		call out("K47r", "その 13 行目", 行取得E(13, 13), 0)
+	case 27
+		call wr("TRY 27 K48")
+		RangeMode 1
+		call locate(1, 1)
+		RangeStart
+		call locate(3, 1)
+		RangeEnd 1, 0
+		%v = GetString()
+		%v = GetString()
+		%c = ErrorCode()
+		CancelMode
+		call out("K48", "RangeEnd 1, 0 のあと、続けて 2 回目の GetString の ErrorCode", %c, 0)
+	case 28
+		call wr("TRY 28 K49")
+		RangeMode 1
+		call locate(1, 1)
+		RangeStart
+		call locate(3, 1)
+		RangeEnd 1, 0
+		RangeMode 1
+		%v = GetString()
+		%c = ErrorCode()
+		CancelMode
+		call out("K49", "RangeEnd 1, 0 のあと、RangeMode 1 のあとの GetString の ErrorCode", %c, 0)
+	case 29
+		call wr("TRY 29 K50")
+		RangeMode 1
+		call locate(1, 1)
+		RangeStart
+		call locate(3, 1)
+		RangeEnd 1, 0
+		CancelMode
+		%v = GetString()
+		%c = ErrorCode()
+		CancelMode
+		call out("K50", "RangeEnd 1, 0 のあと、CancelMode のあとの GetString の ErrorCode", %c, 0)
+	case 30
+		call wr("TRY 30 K51")
+		RangeMode 1
+		call locate(1, 1)
+		RangeStart
+		call locate(3, 1)
+		RangeEnd 1, 0
+		call locate(2, 2)
+		%v = GetString()
+		%c = ErrorCode()
+		CancelMode
+		call out("K51", "RangeEnd 1, 0 のあと、カーソルを動かしたあとの GetString の ErrorCode", %c, 0)
+	case 31
+		call wr("TRY 31 K52")
+		RangeMode 1
+		call locate(1, 1)
+		RangeStart
+		call locate(3, 1)
+		RangeEnd 1, 0
+		RangeMode 1
+		call locate(1, 1)
+		RangeStart
+		%v = GetString()
+		%c = ErrorCode()
+		CancelMode
+		call out("K52", "RangeEnd 1, 0 のあと、RangeStart (始点だけ) のあとの GetString の ErrorCode", %c, 0)
+	case 32
+		call wr("TRY 32 K53")
+		CancelMode
+		RangeEnd 1, 0
+		%a = ErrorCode()
+		%v = GetString()
+		%c = ErrorCode()
+		call out("K53", "範囲指定なしで RangeEnd 1, 0 をしたときと、そのあとの GetString の ErrorCode", %a & "," & %c, 0)
+	end select
+end sub
+
+function 種類(%x, %y)
+	call locate(%x, %y)
+	種類 = GetCharacterType()
+end function
+
+function 行取得E(%r1, %r2)
+	RangeMode 2
+	%c = ErrorCode()
+	call locate(1, %r1)
+	%c = %c & "," & ErrorCode()
+	RangeStart
+	%c = %c & "," & ErrorCode()
+	call locate(1, %r2)
+	%c = %c & "," & ErrorCode()
+	RangeEnd 1, 1
+	%c = %c & "," & ErrorCode()
+	%r = GetString()
+	%c = %c & "," & ErrorCode()
+	CancelMode
+	$codes = %c
+	行取得E = %r
+end function
+
+sub wr(%s)
+	Open 1, $LOG, "OUTIN"
+	Seek 1, "END"
+	LinePrint 1, %s
+	Close 1
+end sub
+
+sub out(%id, %what, %v, %e)
+	%s = %id & " | " & %what & " | " & rep(%v)
+	if %e <> 0 then
+		%s = %s & " err=" & %e
+	end if
+	call wr(%s)
+end sub
+
+function rep1(%v)
+	if IsBlank(%v) then
+		rep1 = "NIL"
+	elseif IsArray(%v) then
+		rep1 = "{配列 " & Size(%v) & "}"
+	elseif IsBool(%v) then
+		if %v then
+			rep1 = "B:TRUE"
+		else
+			rep1 = "B:FALSE"
+		end if
+	elseif IsNumber(%v) then
+		rep1 = "N:" & %v
+	elseif IsString(%v) then
+		rep1 = "S:[" & %v & "]"
+	else
+		rep1 = "?"
+	end if
+end function
+
+function rep(%v)
+	if IsArray(%v) then
+		%s = ""
+		%idx = ArrayIndex(%v)
+		foreach %k in %idx
+			if %s <> "" then
+				%s = %s & ", "
+			end if
+			%s = %s & rep1(%k) & "=" & rep1(%v(%k))
+		next
+		rep = "{" & %s & "}"
+	else
+		rep = rep1(%v)
+	end if
+end function
+
+function 印(%x)
+	$呼ばれた = 1
+	印 = %x
+end function
+
+function 参照か(%p)
+	参照か = IsReference(%p)
+end function
+
+sub 代入(%p)
+	%p = 42
+end sub
+
+sub 何もしない(%p)
+end sub
+
+function 数える()
+	%c = %c + 1
+	数える = %c
+end function
+
+function 見える()
+	見える = %y
+end function
+
+function 配列を変える(%p)
+	%p(1) = 99
+	配列を変える = 0
+end function
+
+sub locate(%x, %y)
+	Jump 1, %y, %x
+end sub
+
+!! %r1～%r2 行を行単位で取り出す
+function 行取得(%r1, %r2)
+	RangeMode 2
+	call locate(1, %r1)
+	RangeStart
+	call locate(1, %r2)
+	RangeEnd 1, 1
+	行取得 = GetString()
+	CancelMode
+end function
+
+sub ブロック(%x1, %y1, %x2, %y2)
+	RangeMode 5
+	call locate(%x1, %y1)
+	RangeStart
+	call locate(%x2, %y2)
+	RangeEnd 1, 1
+end sub
+
+sub 枠(%x1, %y1, %x2, %y2)
+	KeisenMode 1, 1
+	call locate(%x1, %y1)
+	KeisenStart
+	call locate(%x2, %y2)
+	KeisenEnd
+	Keisen 1, 1, 1
+	CancelMode
+end sub
+
+sub 消す(%x1, %y1, %x2, %y2)
+	KeisenMode 1, 1
+	call locate(%x1, %y1)
+	KeisenStart
+	call locate(%x2, %y2)
+	KeisenEnd
+	Keisen 0, 1, 1
+	CancelMode
+end sub

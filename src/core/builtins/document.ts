@@ -87,6 +87,24 @@ export function registerDocument(reg: Registry): void {
     doc(ip).moveRight(int(a, 0, 1));
     return touched(ip);
   });
+  // この処理系の文書はページに分けないので、いつも 1 ページ目 (GetRow は文書の先頭からの行)
+  def(reg, "GetPage", () => 1);
+  def(reg, ["NextLine", "次行"], (ip, a) => {
+    const d = doc(ip);
+    d.jump(d.row + int(a, 0, 1), 0);
+    return touched(ip);
+  });
+  def(reg, ["StartOfLine", "行頭"], (ip) => {
+    const d = doc(ip);
+    d.jump(d.row, 0);
+    return touched(ip);
+  });
+  // タブは次のタブ位置 (8 桁ごと) までの空白で表す
+  def(reg, ["Tab", "ﾀﾌﾞ"], (ip, a) => {
+    const d = doc(ip);
+    for (let i = int(a, 0, 1); i > 0; i--) d.insert(" ".repeat(8 - (d.col % 8)));
+    return touched(ip);
+  });
   def(reg, "GetRow", (ip) => doc(ip).row + 1);
   def(reg, "GetColumn", (ip) => doc(ip).col + 1);
   def(reg, "GetCharacterType", (ip) => {
@@ -238,6 +256,13 @@ export function registerDocument(reg: Registry): void {
     const color = int(a, 0, 1);
     return decorate(ip, (c) => {
       c.reverse = color !== 0;
+      if (color > 1) c.color = color;
+    });
+  });
+  def(reg, ["Bold", "強調"], (ip, a) => {
+    const color = int(a, 0, 1);
+    return decorate(ip, (c) => {
+      c.bold = color !== 0;
       if (color > 1) c.color = color;
     });
   });

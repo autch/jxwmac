@@ -74,8 +74,8 @@ export function readText(path: string): string {
 
 async function main(): Promise<void> {
   const real = process.argv.slice(2);
-  // PROBE5 は読み込みでエラーになるのを確かめるマクロで、ログは出ない
-  const names = ["PROBE", "PROBE2", "PROBE3", "PROBE4"];
+  // PROBE5・PROBE7 は読み込みでエラーになるかを確かめるマクロで、ログは出ない
+  const names = ["PROBE", "PROBE2", "PROBE3", "PROBE4", "PROBE6"];
   if (real.length === 0) {
     for (const n of names) process.stdout.write(await runProbe(n));
     return;
@@ -85,7 +85,11 @@ async function main(): Promise<void> {
   for (let i = 0; i < real.length; i++) {
     // ログのファイル名 (PROBE3.LOG など) から、どのマクロのログかを決める
     const base = real[i].replace(/^.*[\\/]/, "").replace(/\.[^.]*$/, "").toUpperCase();
-    const name = names.includes(base) ? base : (names[i] ?? names[0]);
+    // PROBE4-REAL.LOG のように後ろに何か付いていてもよい (数字が続くものは別のマクロ)
+    const name =
+      names.filter((n) => base.startsWith(n) && !/^\d/.test(base.slice(n.length))).sort((a, b) => b.length - a.length)[0] ??
+      names[i] ??
+      names[0];
     const mine = parseLog(await runProbe(name));
     const theirs = parseLog(readText(real[i]));
     const bad = new Set(differing(theirs, mine));

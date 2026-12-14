@@ -17,6 +17,8 @@ export type SessionOptions = {
   loadMacro?: (name: string) => Promise<MacroSource | null>;
   clock?: () => Date;
   seed?: number;
+  /** 登録されているシステムマクロの一覧 (CountMacros・GetMacroTag)。 */
+  macroList?: () => { name: string; caption: string }[];
   /** GetOptionFile の "マクロ" に返すパス。 */
   macroFile?: string;
   /** 文書の一行文字数 (全角の字数)。既定は 36。 */
@@ -39,6 +41,7 @@ export class Session {
   readonly doc: TextDocument;
   readonly commons = new Map<string, Slot>();
   readonly loadMacro: (name: string) => Promise<MacroSource | null>;
+  readonly macroList: () => { name: string; caption: string }[];
   readonly clock: () => Date;
   readonly macroFile: string;
   guidance = "";
@@ -58,6 +61,7 @@ export class Session {
     this.files = o.fs ? new FileTable(o.fs, this.dos) : null;
     this.doc = new TextDocument(o.host.cols, (o.lineChars ?? 36) * 2);
     this.loadMacro = o.loadMacro ?? (async () => null);
+    this.macroList = o.macroList ?? (() => []);
     this.clock = o.clock ?? (() => new Date());
     this.macroFile = o.macroFile ?? "A:\\JXW.MAC";
     this.rngState = (o.seed ?? Date.now()) >>> 0;
