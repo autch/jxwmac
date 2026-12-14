@@ -139,3 +139,68 @@ $c = ErrorCode()
     assert.deepEqual([g(r, "a"), g(r, "b"), g(r, "c")], [2100, 107, 2101]);
   });
 });
+
+/** 表示の 1 行を文字列にする (全角の 2 桁目は除く)。 */
+function viewRow(d: TextDocument, r: number): string {
+  return d.view(r + 1)[r].filter((c) => !c.cont).map((c) => c.ch).join("").trimEnd();
+}
+
+const isBraille = (s: string) => /^[⠀-⣿]+$/u.test(s);
+
+describe("文字画面の斜線", () => {
+  it("斜線は文字ではなく、表示で空白のセルに点字として重なる", () => {
+    const d = new TextDocument();
+    d.diagonalHalf = true;
+    d.drawDiagonal({ row: 0, col: 0 }, { row: 2, col: 4 }, 1);
+    assert.deepEqual(text(d), [""], "文書の中身は変わらない");
+    for (let r = 0; r <= 2; r++) assert.ok(isBraille(viewRow(d, r).trim()), viewRow(d, r));
+    // 左上から右下へ: 1 行目は左端、3 行目は 5 桁目のあたり
+    assert.notEqual(d.view(3)[0][0].ch, " ");
+    assert.equal(d.view(3)[2][0].ch, " ");
+    assert.notEqual(d.view(3)[2][4].ch, " ");
+  });
+
+  it("文字のあるセルは文字を見せる", () => {
+    const d = new TextDocument();
+    d.insert("ABC");
+    d.diagonalHalf = true;
+    d.drawDiagonal({ row: 0, col: 0 }, { row: 0, col: 9 }, 3);
+    const row = d.view(1)[0];
+    assert.equal(row.slice(0, 3).map((c) => c.ch).join(""), "ABC");
+    assert.ok(isBraille(row.slice(3, 10).map((c) => c.ch).join("")));
+    assert.equal(row[5].color, 3);
+  });
+
+  it("始点・終点が同じ線は向きを問わず消える。DeleteAll ですべて消える", () => {
+    const d = new TextDocument();
+    d.drawDiagonal({ row: 1, col: 0 }, { row: 3, col: 6 }, 1);
+    d.drawDiagonal({ row: 3, col: 6 }, { row: 3, col: 20 }, 1);
+    d.eraseDiagonal({ row: 3, col: 6 }, { row: 1, col: 0 });
+    assert.equal(d.diagonals.length, 1);
+    d.deleteAll();
+    assert.equal(d.diagonals.length, 0);
+  });
+
+  it("斜線モードの列位置・行位置で線の座標が決まる", async () => {
+    const r = await runSource(`
+DiagonalMode 2, 1
+Jump 1, 2, 3
+DiagonalStart
+CursorRight 4
+DiagonalEnd
+Diagonal 1, 1, 3, 0, 0
+DiagonalMode 1, 2
+DiagonalStart
+CursorDown 2
+DiagonalEnd
+Diagonal
+`);
+    const d = r.session.doc;
+    assert.deepEqual(d.diagonals, [
+      // 半角・通常: 桁と行の中央
+      { x1: 2.5, y1: 1.5, x2: 6.5, y2: 1.5, color: 3 },
+      // 全角・行間: 全角 1 字の中央と、行と次の行の間。色は前の設定
+      { x1: 7, y1: 2, x2: 7, y2: 4, color: 3 },
+    ]);
+  });
+});

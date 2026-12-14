@@ -1,0 +1,234 @@
+!!マクロ名（PROBE8）
+!!見出し（動作確認 8）
+!!ファイル名（PROBE8.TXT）
+!! PROBE8.TXT  PlayRite の動作を確かめるマクロ (jxwmac) その 8
+!! BIORHYTH で使う、数字の文字列の添字で配列を引く動きを確かめる。止まったら、もう一度実行すると次の項目から続ける。
+!! 結果を $LOG に書き出す。書式は PROBE.TXT と同じ。「TRY 番号 項目」の次に結果の行がなければ、その項目で止まった
+	$LOG = "A:\PROBE8.LOG"
+	ErrorBreakMode 0, 0, 0
+	%done = 0
+	Open 1, $LOG, "INPUT"
+	if not Missing(1) then
+		do while not Missing(1)
+			%l = ""
+			LineInput 1, %l
+			if Left(%l, 4) = "TRY " then
+				%done = %done + 1
+			end if
+		loop
+	end if
+	Close 1
+	if %done = 0 then
+		Create 1, $LOG
+		Close 1
+		call wr("START | " & ThisDate() & " " & ThisTime())
+	else
+		call wr("RESUME | " & ThisDate() & " " & ThisTime())
+	end if
+	for %i = %done + 1 to 8
+		call item(%i)
+	next
+	call wr("END")
+	Message("確認が終わりました。" & $LOG & " に結果があります", 1)
+end
+
+sub item(%i)
+	select case %i
+	case 1
+		call wr("TRY 1 W01")
+		%a = {10, 20, 30}
+		%v = Exist(%a("2"))
+		%e = ErrorCode()
+		call out("W01", 'Exist(%a("2"))  (%a = {10,20,30})', %v, %e)
+	case 2
+		call wr("TRY 2 W02")
+		%a = {10, 20, 30}
+		%v = %a("2")
+		%e = ErrorCode()
+		call out("W02", '%a("2")  (%a = {10,20,30})', %v, %e)
+	case 3
+		call wr("TRY 3 W03")
+		%a = {10, 20, 30}
+		%v = %a("２")
+		%e = ErrorCode()
+		call out("W03", '%a("２")  (全角の数字)', %v, %e)
+	case 4
+		call wr("TRY 4 W04")
+		%n(2) = 5
+		%v = %n("2")
+		%e = ErrorCode()
+		call out("W04", '%n(2) = 5 のあとの %n("2")', %v, %e)
+	case 5
+		call wr("TRY 5 W05")
+		%a = {10, 20, 30}
+		%v = %a("02")
+		%e = ErrorCode()
+		call out("W05", '%a("02")', %v, %e)
+	case 6
+		call wr("TRY 6 W06")
+		%a = {10, 20, 30}
+		%v = %a(" 2")
+		%e = ErrorCode()
+		call out("W06", '%a(" 2")', %v, %e)
+	case 7
+		call wr("TRY 7 W07")
+		%a = {10, 20, 30}
+		%a("2") = 99
+		%v = %a(2)
+		%e = ErrorCode()
+		call out("W07", '%a("2") = 99 のあとの %a(2)', %v, %e)
+	case 8
+		call wr("TRY 8 W08")
+		%m = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}
+		%v = %m(Mid(ThisDate(), 6, 2))
+		%e = ErrorCode()
+		call out("W08", "Mid(ThisDate(), 6, 2) で引いた $m = {1,...,12} の要素", %v, %e)
+	end select
+end sub
+
+function 種類(%x, %y)
+	call locate(%x, %y)
+	種類 = GetCharacterType()
+end function
+
+function 行取得E(%r1, %r2)
+	RangeMode 2
+	%c = ErrorCode()
+	call locate(1, %r1)
+	%c = %c & "," & ErrorCode()
+	RangeStart
+	%c = %c & "," & ErrorCode()
+	call locate(1, %r2)
+	%c = %c & "," & ErrorCode()
+	RangeEnd 1, 1
+	%c = %c & "," & ErrorCode()
+	%r = GetString()
+	%c = %c & "," & ErrorCode()
+	CancelMode
+	$codes = %c
+	行取得E = %r
+end function
+
+sub wr(%s)
+	Open 1, $LOG, "OUTIN"
+	Seek 1, "END"
+	LinePrint 1, %s
+	Close 1
+end sub
+
+sub out(%id, %what, %v, %e)
+	%s = %id & " | " & %what & " | " & rep(%v)
+	if %e <> 0 then
+		%s = %s & " err=" & %e
+	end if
+	call wr(%s)
+end sub
+
+function rep1(%v)
+	if IsBlank(%v) then
+		rep1 = "NIL"
+	elseif IsArray(%v) then
+		rep1 = "{配列 " & Size(%v) & "}"
+	elseif IsBool(%v) then
+		if %v then
+			rep1 = "B:TRUE"
+		else
+			rep1 = "B:FALSE"
+		end if
+	elseif IsNumber(%v) then
+		rep1 = "N:" & %v
+	elseif IsString(%v) then
+		rep1 = "S:[" & %v & "]"
+	else
+		rep1 = "?"
+	end if
+end function
+
+function rep(%v)
+	if IsArray(%v) then
+		%s = ""
+		%idx = ArrayIndex(%v)
+		foreach %k in %idx
+			if %s <> "" then
+				%s = %s & ", "
+			end if
+			%s = %s & rep1(%k) & "=" & rep1(%v(%k))
+		next
+		rep = "{" & %s & "}"
+	else
+		rep = rep1(%v)
+	end if
+end function
+
+function 印(%x)
+	$呼ばれた = 1
+	印 = %x
+end function
+
+function 参照か(%p)
+	参照か = IsReference(%p)
+end function
+
+sub 代入(%p)
+	%p = 42
+end sub
+
+sub 何もしない(%p)
+end sub
+
+function 数える()
+	%c = %c + 1
+	数える = %c
+end function
+
+function 見える()
+	見える = %y
+end function
+
+function 配列を変える(%p)
+	%p(1) = 99
+	配列を変える = 0
+end function
+
+sub locate(%x, %y)
+	Jump 1, %y, %x
+end sub
+
+!! %r1～%r2 行を行単位で取り出す
+function 行取得(%r1, %r2)
+	RangeMode 2
+	call locate(1, %r1)
+	RangeStart
+	call locate(1, %r2)
+	RangeEnd 1, 1
+	行取得 = GetString()
+	CancelMode
+end function
+
+sub ブロック(%x1, %y1, %x2, %y2)
+	RangeMode 5
+	call locate(%x1, %y1)
+	RangeStart
+	call locate(%x2, %y2)
+	RangeEnd 1, 1
+end sub
+
+sub 枠(%x1, %y1, %x2, %y2)
+	KeisenMode 1, 1
+	call locate(%x1, %y1)
+	KeisenStart
+	call locate(%x2, %y2)
+	KeisenEnd
+	Keisen 1, 1, 1
+	CancelMode
+end sub
+
+sub 消す(%x1, %y1, %x2, %y2)
+	KeisenMode 1, 1
+	call locate(%x1, %y1)
+	KeisenStart
+	call locate(%x2, %y2)
+	KeisenEnd
+	Keisen 0, 1, 1
+	CancelMode
+end sub

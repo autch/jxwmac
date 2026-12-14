@@ -237,3 +237,53 @@ describe("POKER.TXT", () => {
     assert.equal(r.host.messages.at(-2), "Ｇａｍｅ Ｏｖｅｒ");
   });
 });
+
+/** 画面の文書領域で、点字 (斜線) のセルを数える。 */
+function brailleCells(v: ScreenView): number {
+  return v.lines.flat().filter((c) => /[⠀-⣿]/u.test(c.ch)).length;
+}
+
+describe("BIORHYTH.TXT", () => {
+  it("生年月日から今月のバイオリズムを斜線のグラフで描く", async () => {
+    const r = await runSource(jsdoc("BIORHYTH.TXT"), (h) => {
+      h.answers.push(
+        confirm({ b2: 1 }), // 西暦
+        confirm({ d_str1: "太郎", d_num1: 1970, d_num2: 5, d_num3: 20 }),
+      );
+    });
+    const d = r.session.doc;
+    assert.match(d.lineText(3), /^太郎さん +昭和４５\(1970\)年５月２０日（水）生  Ａ型/);
+    // 時計は 2026/12/14。12 月 (文字列の "12") で月の日数の配列を引く
+    assert.match(d.lineText(5), /２０６６１日生きています/);
+    // 凡例 3 本、今日の縦線 1 本、3 つの曲線 × 31 日 (曲線どうしで重なる線分は 1 本になる)
+    assert.ok(d.diagonals.length > 90, String(d.diagonals.length));
+    // 今日 (14 日) の縦線: 29 桁目の 8〜19 行目
+    assert.deepEqual(d.diagonals[3], { x1: 28.5, y1: 7.5, x2: 28.5, y2: 18.5, color: 1 });
+    assert.deepEqual(
+      d.diagonals.slice(0, 3).map((l) => l.color),
+      [2, 3, 4],
+    );
+    assert.ok(brailleCells(r.host.last!) > 100);
+  });
+});
+
+describe("ILLUSION.TXT", () => {
+  it("錯視図形を斜線で描き、矢印を動かして錯視量を出す", async () => {
+    const r = await runSource(jsdoc("ILLUSION.TXT"), (h) => {
+      h.answers.push(
+        { menu: () => 1 }, // タイプ A
+        confirm({ b2: 1 }), // もう一度実行しない
+      );
+      h.keys.push(key("{LEFT}"), key("{LEFT}"), key("{ENTER}"));
+    });
+    // 主線 1 本と、矢印 3 つ (各 2 本)
+    const first = r.host.snapshots[0];
+    const moved = r.host.snapshots[2];
+    assert.ok(brailleCells(first) > 60);
+    assert.notDeepEqual(first.lines, moved.lines, "境界の矢印が動く");
+    const m = r.host.messages.find((s) => s.startsWith("左の線分の長さ="));
+    assert.ok(m, r.host.messages.join("/"));
+    const [, l, rr, diff] = m.match(/=(\d+),  右の線分の長さ=(\d+), 錯視量=(-?\d+)/)!.map(Number);
+    assert.equal(l - rr, diff);
+  });
+});

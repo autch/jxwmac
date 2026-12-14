@@ -14,6 +14,7 @@ describe("確認用マクロ", () => {
     ["PROBE3", 130],
     ["PROBE4", 45],
     ["PROBE6", 40],
+    ["PROBE8", 8],
   ] as const) {
     it(`${name}.TXT が最後まで動き、全項目の結果を書き出す`, async () => {
       const log = await runProbe(name);

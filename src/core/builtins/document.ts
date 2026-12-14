@@ -322,8 +322,37 @@ export function registerDocument(reg: Registry): void {
     d.keisenEnd = null;
     return touched(ip);
   });
-  // 斜線は文字画面では描けないので、何もしない
-  defNoop(reg, ["DiagonalMode", "斜線ﾓｰﾄﾞ", "DiagonalStart", "斜線始点", "DiagonalEnd", "斜線終点", "Diagonal", "斜線"]);
+  // 斜線。文字の上に重ねる線として持ち、表示では点字で描く。線種・矢印は描き分けない
+  def(reg, ["DiagonalMode", "斜線ﾓｰﾄﾞ"], (ip, a) => {
+    const d = doc(ip);
+    if (a[0] !== undefined) d.diagonalHalf = int(a, 0) === 2;
+    if (a[1] !== undefined) d.diagonalGap = int(a, 1) === 2;
+    d.keisenStart = null;
+    d.keisenEnd = null;
+    return null;
+  });
+  def(reg, ["DiagonalStart", "斜線始点"], (ip) => {
+    const d = doc(ip);
+    d.keisenStart = { row: d.row, col: d.col };
+    return null;
+  });
+  def(reg, ["DiagonalEnd", "斜線終点"], (ip) => {
+    const d = doc(ip);
+    d.keisenEnd = { row: d.row, col: d.col };
+    return null;
+  });
+  def(reg, ["Diagonal", "斜線"], (ip, a) => {
+    const d = doc(ip);
+    const s = d.keisenStart;
+    const e = d.keisenEnd ?? { row: d.row, col: d.col };
+    if (!s) return null;
+    if (a[2] !== undefined) d.diagonalColor = int(a, 2);
+    if (int(a, 0, 1) === 0) d.eraseDiagonal(s, e);
+    else d.drawDiagonal(s, e, d.diagonalColor);
+    d.keisenStart = null;
+    d.keisenEnd = null;
+    return touched(ip);
+  });
 
   // 検索
   def(reg, ["SearchString", "文字検索"], (ip, a) => {

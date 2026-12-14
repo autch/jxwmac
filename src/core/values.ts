@@ -88,6 +88,18 @@ function normKey(k: Key): Key {
   return k.normalize("NFKC").toLowerCase();
 }
 
+/**
+ * 配列の要素を読む。数字だけの文字列の添字で見つからなければ、数値の添字でも引く
+ * (BIORHYTH: `{…}` で作った配列を `Mid(ThisDate(),6,2)` の結果で引く。確かめていない)。
+ * 逆に、文字列の添字で書いた要素は数値では引けない (np21nt: A06)。
+ */
+export function readElement(arr: PRArray, k: Key): Value | undefined {
+  const v = arr.get(k);
+  if (v !== undefined || typeof k !== "string") return v;
+  const n = k.normalize("NFKC");
+  return /^[0-9]+$/.test(n) ? arr.get(Number(n)) : undefined;
+}
+
 export function toKey(v: Value): Key {
   if (typeof v === "number") return v;
   if (typeof v === "string") return v;

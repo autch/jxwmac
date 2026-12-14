@@ -16,6 +16,7 @@ import {
   copyValue,
   equals,
   toKey,
+  readElement,
   toNumber,
   arithNumber,
   toStr,
@@ -451,7 +452,7 @@ export class Interp {
         for (const a of e.args) {
           const k = toKey(await this.eval(a));
           if (!(v instanceof PRArray)) throw new PRError(216, String(k));
-          const w = v.get(k);
+          const w = readElement(v, k);
           if (w === undefined) throw new PRError(216, String(k));
           v = w;
         }
@@ -605,13 +606,13 @@ function indexRef(base: Ref, keys: (number | string)[]): Ref {
   return {
     get: () => {
       const w = walk(false);
-      const v = w?.arr.get(w.k);
+      const v = w && readElement(w.arr, w.k);
       if (v === undefined) throw new PRError(216, keys.join(","));
       return v;
     },
     peek: () => {
       const w = walk(false);
-      return w?.arr.get(w.k);
+      return w && readElement(w.arr, w.k);
     },
     set: (v) => {
       const w = walk(true)!;

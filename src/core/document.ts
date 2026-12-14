@@ -27,6 +27,18 @@ const KEISEN_CHARS: Record<number, string> = {
   [K.U | K.D | K.L | K.R]: "┼",
 };
 
+/**
+ * 斜線。文字ではなく文字の上に重ねる線なので、セルとは別に持つ。
+ * 座標は半角桁・行を単位とする 0 始まりの位置で、小数をとる (桁 c の中央は c + 0.5)。
+ */
+export type DiagonalLine = { x1: number; y1: number; x2: number; y2: number; color: number };
+
+// 点字 (U+2800〜) の 1 文字は横 2 × 縦 4 のドット。ドット (x, y) のビット
+const BRAILLE_BITS = [
+  [0x01, 0x02, 0x04, 0x40],
+  [0x08, 0x10, 0x20, 0x80],
+];
+
 export function keisenChar(bits: number): string {
   return KEISEN_CHARS[bits] ?? " ";
 }
@@ -64,6 +76,12 @@ export class TextDocument {
   keisenStart: { row: number; col: number } | null = null;
   keisenEnd: { row: number; col: number } | null = null;
   keisenHalf = false;
+  /** 斜線モードの列位置 (true: 半角、false: 全角) と行位置 (true: 行間、false: 通常) */
+  diagonalHalf = false;
+  diagonalGap = false;
+  /** 斜線の色 (省略したときは前の設定) */
+  diagonalColor = 1;
+  diagonals: DiagonalLine[] = [];
   lastSearch: { needle: string; back: boolean } | null = null;
   /** 表示の先頭行 */
   top = 0;
@@ -247,6 +265,7 @@ export class TextDocument {
 
   deleteAll(): void {
     this.lines = [[]];
+    this.diagonals = [];
     this.row = 0;
     this.col = 0;
     this.top = 0;
@@ -386,6 +405,87 @@ export class TextDocument {
     }
   }
 
+  // ---- 斜線 ----
+
+  /**
+   * カーソル位置 (行・桁) を斜線の座標にする。半角は桁の中央、全角は全角 1 字 (偶数桁から 2 桁) の中央。
+   * 通常は行の中央、行間はその行と次の行の間 (確かめていない)。
+   */
+  private diagonalPoint(p: { row: number; col: number }): { x: number; y: number } {
+    const x = this.diagonalHalf ? p.col + 0.5 : p.col - (p.col % 2) + 1;
+    const y = this.diagonalGap ? p.row + 1 : p.row + 0.5;
+    return { x, y };
+  }
+
+  private findDiagonal(a: { x: number; y: number }, b: { x: number; y: number }): number {
+    return this.diagonals.findIndex(
+      (l) =>
+        (l.x1 === a.x && l.y1 === a.y && l.x2 === b.x && l.y2 === b.y) ||
+        (l.x1 === b.x && l.y1 === b.y && l.x2 === a.x && l.y2 === a.y),
+    );
+  }
+
+  /** 始点から終点へ斜線を引く。同じ線がすでにあれば色だけ変える。 */
+  drawDiagonal(s: { row: number; col: number }, e: { row: number; col: number }, color: number): void {
+    const a = this.diagonalPoint(s);
+    const b = this.diagonalPoint(e);
+    const i = this.findDiagonal(a, b);
+    if (i >= 0) this.diagonals.splice(i, 1);
+    this.diagonals.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, color });
+    this.dirty = true;
+  }
+
+  /** 始点・終点が同じ (向きは問わない) 斜線を消す。一部だけ重なる線は消さない (確かめていない)。 */
+  eraseDiagonal(s: { row: number; col: number }, e: { row: number; col: number }): void {
+    const i = this.findDiagonal(this.diagonalPoint(s), this.diagonalPoint(e));
+    if (i >= 0) this.diagonals.splice(i, 1);
+    this.dirty = true;
+  }
+
+  /**
+   * 斜線を、top 行目から rows 行 × cols 桁の範囲の点字で表す。キーは「行,桁」(表示上の位置)。
+   * 半角 1 桁が横 2 × 縦 4 ドットになる。
+   */
+  private rasterDiagonals(rows: number): Map<string, { bits: number; color: number }> {
+    const out = new Map<string, { bits: number; color: number }>();
+    const plot = (X: number, Y: number, color: number) => {
+      const r = Math.floor(Y / 4) - this.top;
+      const c = Math.floor(X / 2);
+      if (r < 0 || r >= rows || c < 0 || c >= this.cols) return;
+      const k = `${r},${c}`;
+      const cur = out.get(k) ?? { bits: 0, color };
+      cur.bits |= BRAILLE_BITS[X - c * 2][Y - Math.floor(Y / 4) * 4];
+      cur.color = color;
+      out.set(k, cur);
+    };
+    for (const l of this.diagonals) {
+      // ブレゼンハムの線分
+      let x = Math.floor(l.x1 * 2);
+      let y = Math.floor(l.y1 * 4);
+      const x2 = Math.floor(l.x2 * 2);
+      const y2 = Math.floor(l.y2 * 4);
+      const dx = Math.abs(x2 - x);
+      const dy = -Math.abs(y2 - y);
+      const sx = x < x2 ? 1 : -1;
+      const sy = y < y2 ? 1 : -1;
+      let err = dx + dy;
+      for (;;) {
+        plot(x, y, l.color);
+        if (x === x2 && y === y2) break;
+        const e2 = 2 * err;
+        if (e2 >= dy) {
+          err += dy;
+          x += sx;
+        }
+        if (e2 <= dx) {
+          err += dx;
+          y += sy;
+        }
+      }
+    }
+    return out;
+  }
+
   /** 文字列を探してカーソルを移す。見つからなければ false。 */
   search(needle: string, back: boolean, fromCursor: boolean): boolean {
     if (needle === "") return false;
@@ -449,6 +549,23 @@ export class TextDocument {
       // 右端で全角が切れる場合
       if (row[this.cols - 1].wide) row[this.cols - 1] = BLANK;
       out.push(row);
+    }
+    // 斜線は空白のセルにだけ点字で重ねる。文字・罫線のあるセルは文字を見せる
+    if (this.diagonals.length) {
+      for (const [k, { bits, color }] of this.rasterDiagonals(rows)) {
+        const [r, c] = k.split(",").map(Number);
+        const row = out[r];
+        const cell = row[c];
+        if (cell.keisen) continue;
+        if (cell.ch === "　" || (cell.cont && row[c - 1]?.ch === "　")) {
+          // 全角空白は半角 2 つに分けて、片方に重ねる
+          const h = cell.cont ? c - 1 : c;
+          const base = { ...row[h], ch: " ", wide: false, cont: undefined };
+          row[h] = { ...base };
+          row[h + 1] = { ...base };
+        } else if (cell.ch !== " " || cell.cont) continue;
+        row[c] = { ...row[c], ch: String.fromCodePoint(0x2800 + bits), color: color === 1 ? row[c].color : color };
+      }
     }
     return out;
   }
