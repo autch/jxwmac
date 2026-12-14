@@ -1,0 +1,24 @@
+!!マクロ名（PROBE5）
+!!見出し（動作確認 5）
+!!ファイル名（PROBE5.TXT）
+!! PROBE5.TXT  PlayRite の動作を確かめるマクロ (jxwmac) その 5
+!! 組込関数 Len と同じ名前の関数を定義したときに、読み込めるか・どちらが呼ばれるかを調べる。
+!! 読み込みでエラーになったら、そのエラー表示を控える (ログは出ない)
+	$LOG = "A:\PROBE5.LOG"
+	%v = Len("abc")
+	if IsNumber(%v) then
+		%s = "N:" & %v
+	else
+		%s = "S:[" & %v & "]"
+	end if
+	Create 1, $LOG
+	LinePrint 1, "START | " & ThisDate() & " " & ThisTime()
+	LinePrint 1, 'N01 | Len と同じ名前の関数を定義して Len("abc") を呼ぶ | ' & %s
+	LinePrint 1, "END"
+	Close 1
+	Message("確認が終わりました。" & $LOG & " に結果があります", 1)
+end
+
+function Len(%s)
+	Len = "利用者定義"
+end function

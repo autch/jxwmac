@@ -1,4 +1,4 @@
-// 確認用マクロ (probes/PROBE.TXT, PROBE2.TXT, PROBE3.TXT) をこの処理系で実行し、ログを出す。
+// 確認用マクロ (probes/PROBE*.TXT) をこの処理系で実行し、ログを出す。
 // 一太郎 (実機またはエミュレータ) のログを渡すと、項目ごとに並べて違うものを示す。
 //
 //   node tools/probe.ts                      この処理系のログを表示する
@@ -12,7 +12,7 @@ import { runSource } from "../test/helpers/run.ts";
 
 const PROBES = fileURLToPath(new URL("../probes/", import.meta.url));
 
-/** 確認用マクロを最後まで実行してログを返す。PROBE2 は止まるたびに実行し直す。 */
+/** 確認用マクロを最後まで実行してログを返す。PROBE2・PROBE4 は止まるたびに実行し直す。 */
 export async function runProbe(name: string): Promise<string> {
   const fs = new MemoryFileSystem();
   let t = Date.UTC(2026, 11, 14, 3, 0, 0);
@@ -34,7 +34,7 @@ export async function runProbe(name: string): Promise<string> {
 
 type Item = { id: string; what: string; result: string };
 
-/** ログを項目に分ける。PROBE2 で止まった項目 (TRY n の後に結果がない) は Xnn の「(止まった)」にする。 */
+/** ログを項目に分ける。止まった項目 (TRY の後に結果がない) は「(止まった)」にする。 */
 export function parseLog(log: string): Map<string, Item> {
   const items = new Map<string, Item>();
   let tried: string | null = null;
@@ -42,13 +42,14 @@ export function parseLog(log: string): Map<string, Item> {
     if (tried && !items.has(tried)) items.set(tried, { id: tried, what: "", result: "(止まった)" });
   };
   for (const ln of log.split(/\r?\n/)) {
-    const t = /^TRY (\d+)/.exec(ln);
+    // PROBE2 は「TRY 番号」、PROBE4 は「TRY 番号 項目」
+    const t = /^TRY (\d+)(?: (\S+))?/.exec(ln);
     if (t) {
       halted();
-      tried = `X${t[1].padStart(2, "0")}`;
+      tried = t[2] ?? `X${t[1].padStart(2, "0")}`;
       continue;
     }
-    const m = /^([A-Z]\d+) \| (.*) \| (.*)$/.exec(ln);
+    const m = /^([A-Z]\d+[a-z]?) \| (.*) \| (.*)$/.exec(ln);
     if (m) items.set(m[1], { id: m[1], what: m[2], result: m[3] });
   }
   halted();
@@ -67,7 +68,7 @@ function readText(path: string): string {
 
 async function main(): Promise<void> {
   const real = process.argv.slice(2);
-  const names = ["PROBE", "PROBE2", "PROBE3"];
+  const names = ["PROBE", "PROBE2", "PROBE3", "PROBE4", "PROBE5"];
   if (real.length === 0) {
     for (const n of names) process.stdout.write(await runProbe(n));
     return;

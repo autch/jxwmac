@@ -326,7 +326,7 @@ function wrap(text: string, width: number): string[] {
 
 type Field = { text: string; pos: number; scroll: number };
 
-class DialogUI {
+export class DialogUI {
   private spec: DialogSpec;
   private top: number;
   private left: number;
@@ -409,7 +409,8 @@ class DialogUI {
         case "line": {
           if (c.y1 === c.y2) {
             const [r, c1] = this.at(Math.min(c.x1, c.x2), c.y1);
-            for (let k = 0; k <= Math.abs(c.x2 - c.x1); k++) g.text(r, c1 + k, "─", {}, maxCol);
+            // 1 桁ずつ半角の線で塗る (全角幅の文字で書くと、隣に書いた文字が前の文字を崩す)
+            g.fill(r, c1, Math.min(c1 + Math.abs(c.x2 - c.x1) + 1, maxCol), { ch: "─" });
           } else {
             const [r1, col] = this.at(c.x1, Math.min(c.y1, c.y2));
             for (let k = 0; k <= Math.abs(c.y2 - c.y1); k++) g.text(r1 + k, col, "│", {}, maxCol);

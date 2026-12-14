@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { Grid, diff } from "../src/tui/grid.ts";
 import { parseKeys } from "../src/tui/keys.ts";
+import { DialogUI } from "../src/tui/host.ts";
 
 describe("キー入力の解析", () => {
   it("文字・機能キー・エスケープシーケンス", () => {
@@ -46,5 +47,21 @@ describe("セルバッファの描画", () => {
     b.text(0, 0, "abd");
     const out = diff(a, b, { ambiguousWide: false, color: false });
     assert.equal(out.replace(/\x1b\[[0-9;]*m/g, ""), "\x1b[1;3Hd");
+  });
+});
+
+describe("ダイアログの描画", () => {
+  it("横の直線スタティックは、始点から終点まで 1 桁ずつ途切れずに引く", () => {
+    const ui = new DialogUI(
+      { x: 1, y: 1, w: 20, h: 3, controls: [{ type: "line", name: "l", x1: 1, y1: 2, x2: 10, y2: 2 }], disabled: new Set() },
+      80,
+      25,
+    );
+    const g = new Grid(80, 25);
+    ui.draw(g);
+    // 線の行の、枠の左端の次の桁から 10 桁が ─ (1 桁幅) で、その次は空白
+    const row = g.cells.find((r) => r[1].ch === "─" && r[0].ch === "│");
+    assert.ok(row, "線の行がある");
+    assert.equal(row.slice(1, 12).map((c) => (c.wide ? "W" : c.ch)).join(""), "─".repeat(10) + " ");
   });
 });
