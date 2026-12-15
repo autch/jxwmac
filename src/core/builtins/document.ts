@@ -110,6 +110,8 @@ export function registerDocument(reg: Registry): void {
   def(reg, "GetCharacterType", (ip) => {
     const d = doc(ip);
     const c = d.cellAt(d.row, d.col);
+    // 改行マークは全角で行末の 2 桁を占める (実機: PROBE6 K46)
+    if (d.onReturnMark()) return 10;
     if (!c || d.col >= d.contentLength(d.row)) return c?.keisen ? (c.wide ? 30 : 31) : 0;
     if (c.keisen) return c.wide ? 30 : 31;
     if (c.ch === " " || c.ch === "　") return 20;
@@ -130,7 +132,12 @@ export function registerDocument(reg: Registry): void {
   def(reg, "GetString", (ip) => {
     const d = doc(ip);
     const r = d.range;
-    if (!r) throw new PRError(d.rangeCancelled ? 2102 : 2101);
+    if (!r) {
+      // 解除したあとの最初の 1 回だけ 2102 (実機: PROBE6 K48)
+      const cancelled = d.rangeCancelled;
+      d.rangeCancelled = false;
+      throw new PRError(cancelled ? 2102 : 2101);
+    }
     let { r1, c1, r2, c2 } = r;
     if (r1 > r2 || (r1 === r2 && c1 > c2)) [r1, c1, r2, c2] = [r2, c2, r1, c1];
     const lines = r.mode === 2 || r.mode === 3 || r.mode === 4;
@@ -185,7 +192,6 @@ export function registerDocument(reg: Registry): void {
     d.rangeMode = 0;
     d.rangeStart = null;
     d.range = null;
-    d.rangeCancelled = false;
     d.keisenStart = null;
     d.keisenEnd = null;
     return null;
@@ -197,13 +203,11 @@ export function registerDocument(reg: Registry): void {
     d.rangeMode = int(a, 0, 1);
     d.rangeStart = null;
     d.range = null;
-    d.rangeCancelled = false;
     return null;
   });
   // 文書のない位置 (最終行より下・行末より右) では範囲の始点・終点を置けない: エラー 2100 で範囲指定をやめる (np21nt)
   def(reg, ["RangeStart", "範囲始点"], (ip) => {
     const d = doc(ip);
-    d.rangeCancelled = false;
     if (d.outsideText()) {
       d.rangeMode = 0;
       d.rangeStart = null;
@@ -215,14 +219,17 @@ export function registerDocument(reg: Registry): void {
   });
   def(reg, ["RangeEnd", "範囲終点"], (ip, a) => {
     const d = doc(ip);
-    d.rangeCancelled = false;
-    if (int(a, 1, 1) === 0) {
-      d.range = null;
-      d.rangeCancelled = true;
-    } else if (!d.rangeStart) {
-      // 範囲指定中でない (np21nt: 始点が 2100 で失敗したあとの RangeEnd は 107)
+    if (!d.rangeStart) {
+      // 範囲指定中でない (np21nt: 始点が 2100 で失敗したあとの RangeEnd は 107。実機: 始点なしの RangeEnd 1, 0 も 107 (PROBE6 K53))
       d.rangeMode = 0;
       throw new PRError(107);
+    }
+    d.rangeCancelled = false;
+    if (int(a, 1, 1) === 0) {
+      // 解除。次の GetString は 2102 になる。RangeMode・CancelMode・RangeStart では消えない (実機: PROBE6 K49〜K52)
+      d.range = null;
+      d.rangeStart = null;
+      d.rangeCancelled = true;
     } else if (d.outsideText()) {
       d.range = null;
       d.rangeMode = 0;

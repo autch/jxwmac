@@ -1,0 +1,142 @@
+START | 2000/01/31 00:08:44
+V01 | NIL = "" | B:TRUE
+V02 | NIL = 0 | B:TRUE
+V03 | NIL = FALSE | B:TRUE
+V04 | NIL = "a" | B:FALSE
+V06 | IsBlank(未定義の変数) | B:TRUE
+V10 | "10" < "9" | B:TRUE
+V11 | "a" = "A" | B:FALSE
+V12 | "a" = "ａ" | B:FALSE
+V13 | "あ" < "ア" | B:TRUE
+V14 | "abc" = "abc " | B:FALSE
+V17 | 1 & 2 | S:[12]
+V18 | 2 ^ 3 ^ 2 | N:64
+V19 | -2 ^ 2 | N:-4
+V22 | TRUE + 0 | N:1
+V23 | TRUE = 1 | B:TRUE
+V24 | TRUE = -1 | B:TRUE
+V25 | NOT 0 | B:TRUE
+V26 | NOT 5 | B:FALSE
+V27 | -7 MOD 3 | N:-1
+V28 | 7 MOD -3 | N:1
+V30 | -7 DIV 2 | N:-3
+V32 | 7 / 2 | N:3.5
+V33 | 1 / 3 & "" | S:[0.333333333333333]
+V34 | 0.1 + 0.2 & "" | S:[0.3]
+V37 | 1 / 1024 / 1024 & "" | S:[9.5367431640625e-007]
+V38 | 10 / 4 * 4 & "" | S:[10]
+V39 | FALSE AND f() で f を呼ぶか | N:0
+V40 | TRUE OR f() で f を呼ぶか | N:0
+V41 | "" = 0 | B:TRUE
+V42 | "" & 0 | S:[0]
+V43 | 1 = TRUE | B:TRUE
+V44 | 0 = FALSE | B:TRUE
+V45 | "TRUE" = TRUE | B:TRUE
+A01 | %b = %a のあと %b(1) を変えたときの %a | {N:1=N:1, N:2=N:2}
+A03 | %h("ABC") を %h("abc") で引けるか | B:TRUE
+A04 | %h("ABC") を %h("ＡＢＣ") で引けるか | B:TRUE
+A05 | %k("ｱ") を %k("ア") で引けるか | B:TRUE
+A06 | %n("1") を %n(1) で引けるか | B:FALSE
+A07 | %h("ABC") の添字の表記 | {N:1=S:[ABC]}
+A08 | FOREACH の順 (b,a,2,1 の順に代入) | S:[1234]
+A09 | ArrayIndex の順 | {N:1=S:[b], N:2=S:[a], N:3=N:2, N:4=N:1}
+A10 | Size (1 と 5 だけ代入) | N:2
+A11 | 未定義の変数に %z(3) = 7 で配列になるか | B:TRUE
+A12 | Exist(%a(99)) | B:FALSE
+A13 | Exist(未定義の単純変数) | B:TRUE
+A14 | %m(1, 2) = 3 のあとの Size | N:1
+A15 | %m(1, 2) = 3 のあとの MaxSize | N:1
+A16 | %m(1, 2) = 3 のあとの Exist(%m(1)) | B:TRUE
+A17 | %m(1, 2) = 3 のあとの IsArray(%m(1)) | B:TRUE
+A18 | Remove(%q(2)) の返す値 | NIL
+A19 | Remove のあとの添字 | {N:1=N:1, N:2=N:3}
+P01 | 変数を渡したときの IsReference | B:TRUE
+P02 | 配列要素を渡したときの IsReference | B:TRUE
+P03 | 式を渡したときの IsReference | B:FALSE
+P04 | かっこで囲んだ変数を渡したときの IsReference | B:TRUE
+P05 | 定数を渡したときの IsReference | B:FALSE
+P06 | グローバル変数を渡したときの IsReference | B:TRUE
+P07 | 配列要素を渡して代入したあとの要素 | N:42
+P08 | ない要素を渡して代入しなかったとき、要素ができるか | B:FALSE
+P09 | ない要素を渡して代入したとき、要素ができるか | B:TRUE
+P10 | グローバル変数を渡して代入 | N:42
+P11 | 変数を渡して代入 | N:42
+P12 | ローカル変数は呼ぶたびに消えるか (2 回目の値) | N:1
+P14 | メインのローカル変数がサブから見えるか | NIL
+P15 | 配列を渡して要素を変えたときの元の配列 | {N:1=N:99, N:2=N:42, N:3=N:3}
+B01 | Code("") | N:0
+B02 | Decimal("zz") のあとの ErrorCode | N:214
+B03 | その後に Len を呼んだあとの ErrorCode | N:0
+B04 | その後に IF を呼んだあとの ErrorCode | N:0
+B05 | その後に組込関数を呼ばない文のあとの ErrorCode | N:214
+B06 | ないファイルを Open したあとの ErrorCode | N:0
+B44 | ないファイルを Open したあとの Missing | NIL err=214
+B07 | Left("abc", 0) | S:[]
+B08 | Left("abc", 5) | S:[abc]
+B09 | Mid("abc", 5, 1) | S:[]
+B10 | Mid("abc", 0, 1) | NIL err=214
+B11 | Len("あa") | N:2
+B12 | LenB("あa") | N:3
+B13 | Find("z", "abc") | N:0
+B14 | Decimal("12") | N:18
+B15 | Decimal("ff") | N:255
+B16 | Decimal("ffffffff") | N:-1
+B17 | Decimal("12z") | NIL err=214
+B18 | Int(-1.5) | N:-2
+B19 | Round(2.5) | N:3
+B20 | Round(-2.5) | N:-3
+B21 | Round(1.25, 1) | N:1.3
+B22 | Hex(-1) | S:[FFFFFFFF]
+B23 | Zen("ab1ｱｶﾞ") | S:[ａｂ１アガ]
+B24 | Han("ＡＢ１アガ") | S:[AB1ｱｶﾞ]
+B25 | Upper("aｂ") | S:[AＢ]
+B26 | Exact("a", "A") | B:FALSE
+B27 | Trim("  a  b  ") | S:[a b]
+B28 | Trim("　a　") (全角空白) | S:[a]
+B29 | Replace("abcdef", 2, 3, "X") | S:[aXef]
+B30 | Repeat("ab", 3) | S:[ababab]
+B31 | Char(65) | S:[A]
+B32 | Code("あ") | N:33440
+B33 | Code("abc") | N:97
+B34 | Ip(-1.5) | N:-1
+B35 | Fp(-1.5) | N:-0.5
+B36 | ThisDate() | S:[2000/01/31]
+B37 | DayOfWeek(2026, 12, 14) | N:2
+B38 | GetOptionFile()("マクロ") | S:[A:\TARO5\MACRO\JXW_SMP.MAC]
+B39 | Rand() 500 回の最小 | N:0.001251220703125
+B40 | Rand() 500 回の最大 | N:0.999664306640625
+B41 | IsNumber("1") | B:FALSE
+B42 | Size("abc") | N:0
+B43 | Clean(a BEL b) | S:[ab]
+D01 | GetPageLineLength() | {S:[ｽﾀｲﾙ名]=S:[], S:[一行文字数]=N:72, S:[一ﾍﾟｰｼﾞ行数]=N:30, S:[二段組文字数]=N:34, S:[三段組文字数]=N:22}
+D02 | 80 字書いたあとの行と桁 | S:[2,9]
+D03 | 80 字書いたあとの 1～3 行 | NIL
+D04 | 全角 40 字書いたあとの 4～6 行 | NIL
+D05 | 空行の 11 桁目に X を書いた 8 行目 | {N:1=S:[          X]}
+D06 | そのあとの行と桁 | S:[8,12]
+D07 | 全角文字の 2 桁目へ移ったときの桁 | N:1
+D08 | そのときの GetCharacter | S:[あ]
+D09 | そのときの GetCharacterType | N:21
+D10 | 上書きで全角の 1 桁目に半角を書いた 10 行目 | {N:1=S:[c いう]}
+D11 | 上書きで半角の 2 桁目に全角を書いた 11 行目 | NIL
+D12 | 全角の 2 桁目で Delete した 12 行目 | {N:1=S:[あう]}
+D13 | 挿入で半角の間に全角を書いた 13 行目 | {N:1=S:[aあbc]}
+D14 | 枠を描いた 15～19 行 | {N:1=S:[                                                              ], N:2=S:[                                                                    ], N:3=S:[                                                                    ], N:4=S:[                                                                    ], N:5=S:[                                                              ]}
+D15 | 横線と縦線を重ねた 15～19 行 | {N:1=S:[                                                              ], N:2=S:[                                                                  ], N:3=S:[                                                              ], N:4=S:[                                                                  ], N:5=S:[                                                              ]}
+D16 | 左の辺と横線の交点の GetCharacterType | N:30
+D17 | そのときの GetCharacter | NIL
+D18 | 中央の交点の GetCharacterType | N:30
+D19 | 枠の中の空白の GetCharacterType | N:20
+D20 | 横線を消した 15～19 行 | {N:1=S:[                                                              ], N:2=S:[                                                                  ], N:3=S:[                                                                  ], N:4=S:[                                                                  ], N:5=S:[                                                              ]}
+D21 | 枠の中に挿入で ab を書いた 16 行目 | {N:1=S:[ab                                                                ]}
+D22 | Clear 1 (左上の 4 桁 x 2 行) のあとの 15～19 行 | {N:1=S:[                                                                  ], N:2=S:[                                                                    ], N:3=S:[                                                                  ], N:4=S:[                                                                  ], N:5=S:[                                                              ]}
+D23 | Clear 2 で abcdefgh の 3～5 桁を消した 21 行目 | {N:1=S:[ab   fgh]}
+D24 | ブロック 2～7 桁の GetString | {N:1=S:[b   fg]}
+D25 | 文字単位で全角 1 字 (3～4 桁) の GetString | {N:1=S:[い]}
+D26 | 文字単位で全角の 2 桁目だけの GetString | {N:1=S:[い]}
+D27 | 挿入モードで行頭に xy を書いた 23 行目 | {N:1=S:[xyabc]}
+D28 | 最終行より下の (30, 30) へ移ったときの行と桁 | S:[30,30]
+S01 | Wait 2 の前と後の ThisTime | S:[00:08:52 - 00:08:54]
+S02 | ThisTime を 300 回呼んだ前後の時刻と、値が変わった回数 | S:[00:08:54 - 00:08:55 1]
+S03 | 時刻が 1 回目に変わってから 6 回目に変わるまで (5 秒) のループ回数 (1 回 4 文。上限 30000) | S:[2375 秒数=6]
+END

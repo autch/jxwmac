@@ -68,6 +68,17 @@ export class TextDocument {
   /** RangeEnd の確定モード 0 (解除) で範囲をやめたところ。GetString は 2101 でなく 2102 になる (np21nt: PROBE4 K36)。 */
   rangeCancelled = false;
 
+  /** 改行で終わる行か (最後の行には改行マークがない)。 */
+  hasReturn(r: number): boolean {
+    return r < this.lines.length - 1;
+  }
+
+  /** カーソルが改行マーク (行末の全角 2 桁) の上にあるか。 */
+  onReturnMark(): boolean {
+    const n = this.contentLength(this.row);
+    return this.hasReturn(this.row) && (this.col === n || this.col === n + 1);
+  }
+
   /** 文書のない位置か: 最終行より下か、行末より右 (np21nt: PROBE3 G 項目、PROBE4 K35)。 */
   outsideText(): boolean {
     return this.row >= this.lines.length || this.col > this.contentLength(this.row);
@@ -171,6 +182,9 @@ export class TextDocument {
     if (!this.insertMode && this.row >= this.lines.length) return;
     // 行末より右にも書けない (np21nt: PROBE4 K27・K28。"abc" の行の 10 桁目に上書きした Z は残らず、カーソルも動かない)
     if (!this.insertMode && this.col > this.contentLength(this.row)) return;
+    // 改行マークの上にも書けない (実機: PROBE6 K41。"abc" の行の 4 桁目に上書きした Z は残らない)。
+    // 改行マークのない最後の行の行末には書ける (確かめていない)
+    if (!this.insertMode && this.onReturnMark()) return;
     if (this.col + w > this.lineWidth && this.col > 0) {
       if (!this.insertMode && this.row + 1 >= this.lines.length) return;
       this.row++;
@@ -281,6 +295,8 @@ export class TextDocument {
     // 全角の 2 桁目に来たら 1 桁目へ
     const ln = this.lines[this.row];
     if (ln && ln[this.col]?.cont) this.col--;
+    // 改行マークも全角で、その 2 桁目に来たら 1 桁目 (行末) へ (実機: PROBE6 K42)
+    if (this.hasReturn(this.row) && this.col === this.contentLength(this.row) + 1) this.col--;
     this.dirty = true;
   }
 

@@ -1,0 +1,132 @@
+START | 2000/01/31 00:11:02
+E01 | 2 ^ 3 | N:8
+E02 | 2 ^ 3 ^ 2 | N:64
+E03 | (2 ^ 3) ^ 2 | N:64
+E04 | 2 ^ (3 ^ 2) | N:512
+E05 | 3 ^ 2 ^ 2 | N:81
+E06 | 2 ^ 2 ^ 2 | N:16
+E07 | 2 ^ 1 ^ 1 | N:2
+E08 | 2 ^ 3 ^ 1 | N:8
+E09 | 2 ^ 1 ^ 3 | N:8
+E10 | 10 ^ 2 | N:100
+E11 | 2 * 2 ^ 3 | N:16
+E12 | 2 ^ 3 * 2 | N:16
+E13 | 4 ^ 0.5 | N:2
+E14 | 2 ^ -1 | N:0.5
+E15 | -2 ^ 3 | N:-8
+E16 | 2 ^ %x ^ %y (%x = 3, %y = 2) | N:64
+E17 | %p = 2 ^ 3 のあとの %p ^ 2 | N:64
+R01 | Round(1.25, 1) | N:1.3
+R02 | Round(1.35, 1) | N:1.4
+R03 | Round(1.2, 1) | N:1.2
+R04 | Round(1.26, 1) | N:1.3
+R05 | Round(1.24, 1) | N:1.2
+R06 | Round(1.234, 2) | N:1.23
+R07 | Round(1.25, 0) | N:1
+R08 | Round(1.25) | N:1
+R09 | Round(12.5, 0) | N:13
+R10 | Round(125, -1) | N:130
+R11 | Round(-1.25, 1) | N:-1.3
+R12 | Round(1.25, 2) | N:1.25
+R13 | Round(3.14159, 3) | N:3.142
+R14 | Round(0.5) | N:1
+R15 | Round(1.5) | N:2
+R16 | Round(2.675, 2) | N:2.67
+R17 | Round(1.05, 1) | N:1.1
+R18 | Round(1.15, 1) | N:1.1
+R19 | Round(10.25, 1) | N:10.3
+R20 | Round(1.25, 1) * 100 | N:130
+Q01 | "" = FALSE | B:TRUE
+Q02 | "" < 1 | B:TRUE
+Q03 | "" < "a" | B:TRUE
+Q04 | "" = " " | B:FALSE
+Q05 | 0 = "0" | B:TRUE
+Q06 | "0" = FALSE | B:FALSE
+Q07 | "" <> 0 | B:FALSE
+Q08 | " " = 0 | B:TRUE
+Q09 | "" = NIL | B:TRUE
+Q10 | 0 = NIL | B:TRUE
+Q11 | "" > -1 | B:TRUE
+Q12 | IsBlank("") | B:FALSE
+Q13 | IsString("") | B:TRUE
+Q14 | IsNumber("") | B:FALSE
+Q15 | Len("") | N:0
+Q16 | IsString(Left("abc", 0)) | B:TRUE
+Q17 | IsBlank(Left("abc", 0)) | B:FALSE
+F01 | 1000000000000000 & "" | S:[1e+015]
+F02 | 123456789012345 & "" | S:[123456789012345]
+F03 | 100000 * 100000 * 100000 & "" | S:[1e+015]
+F04 | 0.00001 & "" | S:[1e-005]
+F05 | 0.0001 & "" | S:[0.0001]
+F06 | -0.5 & "" | S:[-0.5]
+F07 | 1 / 7 & "" | S:[0.142857142857143]
+F08 | 2 / 3 & "" | S:[0.666666666666667]
+F09 | 100000 * 100000 * 100000 * 1.5 & "" | S:[1.5e+015]
+F10 | 99999999999999.9 & "" | S:[99999999999999.9]
+F11 | 0.1 * 3 & "" | S:[0.3]
+C01 | エラーのあとに組込関数を使わない関数を呼んだあとの ErrorCode | N:0
+C02 | エラーのあと、組込関数を使わない代入をしたあとの ErrorCode | N:214
+C03 | ないファイルを Open 6 した直後の Missing(6) | B:TRUE
+C04 | ないファイルを Open 7 したあとの ErrorCode, Missing(7), その ErrorCode | S:[0,B:TRUE,0]
+C05 | 一度も Open していない番号の Missing(5) | NIL err=214
+C06 | あるファイルを Open 3 したあとの Missing(3) | B:FALSE
+C07 | Close 3 のあとの Missing(3) | NIL err=214
+C08 | あるファイルを Create 4 "NEW" したあとの ErrorCode | N:0
+C09 | そのあとの Missing(4) | NIL err=214
+C10 | Mid("abc", 1, 0) | S:[]
+C11 | Mid("abc", 4, 1) | S:[]
+C12 | Mid("abc", -1, 1) | NIL err=214
+C13 | Left("abc", -1) | NIL err=214
+C14 | Mid("abc", 2, 5) | S:[bc]
+C15 | MidB("abc", 0, 1) | NIL err=214
+G01 | 80 字書いたあとの 1～3 行 (D03 と同じ) | NIL
+G01c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,0,0,2100,2101]
+G02 | その 1～1 行 | {N:1=S:[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]}
+G02c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,0,0,0,0]
+G03 | その 2～2 行 | {N:1=S:[aaaaaaaa]}
+G03c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,0,0,0,0]
+G04 | その 1～2 行 | {N:1=S:[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa], N:2=S:[aaaaaaaa]}
+G04c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,0,0,0,0]
+G05 | その 3～3 行 | NIL
+G05c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,2100,0,107,2101]
+G06 | その 3 行目へ移ったときの行と桁 | S:[3,1]
+G07 | その 4 行目へ移ったときの行と桁 | S:[4,1]
+G08 | 4 行目に全角 40 字書いたあとの行と桁 | S:[5,9]
+G09 | そのあとの 4～6 行 (D04 と同じ) | NIL
+G09c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,0,0,2100,2101]
+G10 | その 1～5 行 | {N:1=S:[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa], N:2=S:[aaaaaaaa], N:3=S:[], N:4=S:[ああああああああああああああああああああああああああああああああああああ], N:5=S:[ああああ]}
+G10c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,0,0,0,0]
+G11 | 空行の 11 桁目に X を書いた 8 行目 (D05 と同じ) | {N:1=S:[          X]}
+G11c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,0,0,0,0]
+G12 | その 1～8 行 | {N:1=S:[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa], N:2=S:[aaaaaaaa], N:3=S:[], N:4=S:[ああああああああああああああああああああああああああああああああああああ], N:5=S:[ああああ], N:6=S:[], N:7=S:[], N:8=S:[          X]}
+G12c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,0,0,0,0]
+G13 | 上書きモードで abcd を書いた 11 行目 | NIL
+G13c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,2100,0,107,2101]
+G14 | その 2 桁目に上書きで全角を書いたあとの行と桁 | S:[11,2]
+G15 | そのあとの 11 行目 (D11 と同じ) | NIL
+G15c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,2100,0,107,2101]
+G16 | 11 行目の 1～6 桁の GetCharacter | S:[[][][][][][]]
+G17 | 11 行目の 1～6 桁を文字単位で GetString | NIL err=2101
+G18 | 上書きで abcd の 2 桁目に x を書いた 13 行目 | NIL
+G18c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,2100,0,107,2101]
+G19 | 挿入で abcd の 2 桁目に全角を書いた 15 行目 | {N:1=S:[aあbcd]}
+G19c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,0,0,0,0]
+K01 | 文字 abcdefghij の 3～6 桁に横線を引いた 20 行目 | {N:1=S:[abghij                                                              ]}
+K01c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,0,0,0,0]
+K02 | その 1～6 桁の GetCharacter | S:[[a][b][][][][]]
+K03 | その 3 桁目の GetCharacterType | N:30
+K04 | その横線を消した 20 行目 (文字が戻るか) | {N:1=S:[ab    ghij                                                              ]}
+K04c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,0,0,0,0]
+K05 | 9 桁目の縦線 (22～24 行) の左に挿入で xy を書いたあとの、23 行目 9 桁と 11 桁の GetCharacterType | S:[30,20]
+K06 | そのときの 22 行目 9 桁の GetCharacterType | N:30
+K07 | その 23 行目 | {N:1=S:[xy                                                                    ]}
+K07c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,0,0,0,0]
+K08 | 24 行目の縦線の上に上書きで Z を書いたあとの 9 桁目の GetCharacter と GetCharacterType | S:[[],30]
+K09 | その 24 行目 | {N:1=S:[                                                                      ]}
+K09c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,0,0,0,0]
+K10 | 縦線を消したあとの 22～24 行 (Z が残るか) | {N:1=S:[                                                                        ], N:2=S:[xy                                                                      ], N:3=S:[                                                                        ]}
+K10c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,0,0,0,0]
+K11 | abcdefgh の右 (9 桁) に縦線がある 26 行目で 3 桁目を Delete したあとの 8 桁と 9 桁の GetCharacterType | S:[20,30]
+K12 | その 26 行目 | {N:1=S:[abdefgh                                                               ]}
+K12c | RangeMode,Jump,RangeStart,Jump,RangeEnd,GetString の ErrorCode | S:[0,0,0,0,0,0]
+END

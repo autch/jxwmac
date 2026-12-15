@@ -39,11 +39,33 @@ describe("確認用マクロ", () => {
     });
   }
 
-  it("PROBE5.TXT は、一太郎と同じく 22 行 (組込関数 Len と同じ名前の関数の定義) で読み込めない", () => {
-    const src = decodeSjisText(readFileSync(new URL("../probes/PROBE5.TXT", import.meta.url)));
-    assert.throws(
-      () => parse(src, parseOptions()),
-      (e) => e instanceof ParseError && e.line === 22,
-    );
-  });
+  // 実機 (PC-9801NS/A、i486SX) のログ (probes/*-real.LOG) と違うのは、環境で変わる項目 (日付・時刻・乱数・オプションファイル) だけ
+  for (const [name, known] of [
+    ["PROBE", "B36 B38 B39 B40 S01 S02 S03"],
+    ["PROBE2", ""],
+    ["PROBE3", ""],
+    ["PROBE4", ""],
+    ["PROBE6", ""],
+    ["PROBE8", "W08"],
+  ] as const) {
+    it(`${name}.TXT の結果は、実機のログと既知の項目を除いて一致する`, async () => {
+      const theirs = parseLog(readText(fileURLToPath(new URL(`../probes/${name}-real.LOG`, import.meta.url))));
+      const mine = parseLog(await runProbe(name));
+      assert.deepEqual(differing(theirs, mine), known ? known.split(" ") : []);
+    });
+  }
+
+  for (const [name, line] of [
+    ["PROBE5", 22],
+    ["PROBE7", 18],
+  ] as const) {
+    it(`${name}.TXT は、実機と同じく ${line} 行 (組込関数と同じ名前の手続きの定義) で読み込めない`, () => {
+      const src = decodeSjisText(readFileSync(new URL(`../probes/${name}.TXT`, import.meta.url)));
+      assert.throws(
+        () => parse(src, parseOptions()),
+        (e) => e instanceof ParseError && e.line === line,
+      );
+    });
+  }
+
 });

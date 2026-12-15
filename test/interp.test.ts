@@ -65,15 +65,20 @@ $m = $o("ﾏｸﾛ")
     assert.equal(g(r, "m"), "A:\\JXW.MAC");
   });
 
-  it("数字だけの文字列の添字で、数値の添字の要素を読める。逆は引けない", async () => {
+  it("{…} で作った配列は、数字の文字列の添字で数値の添字の要素を読める (実機: PROBE8)", async () => {
     const r = await runSource(`
 $a = {10, 20, 30}
 $v = $a(Mid("2026/12/14", 1, 1)) + $a("３")
+$w = $a(" 2")
 $n("1") = 5
 $e = Exist($n(1))
+$m(2) = 5
+$f = Exist($m("2"))
 `);
     assert.equal(g(r, "v"), 50);
-    assert.equal(g(r, "e"), false);
+    assert.equal(g(r, "w"), 20);
+    assert.equal(g(r, "e"), false, "文字列の添字で書いた要素は数値では引けない");
+    assert.equal(g(r, "f"), false, "代入で作った配列は文字列の添字で引けない");
   });
 
   it("参照渡しと関数の戻り値", async () => {

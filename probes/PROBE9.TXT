@@ -1,0 +1,40 @@
+!!マクロ名（PROBE9）
+!!見出し（斜線の位置とカーソル）
+!!ファイル名（PROBE9.TXT）
+!! PROBE9.TXT  PlayRite の動作を確かめるマクロ (jxwmac) その 9
+!! 画面を見て確かめる。ログは書かない。
+!! 1～10 行目に「n行目」と書き、その右 (12～42 桁) に横の斜線を 2 本引く。
+!!   赤: 4 行目、行位置「行間」。線が 4 行目の文字の上にあるか下にあるか
+!!   青: 7 行目、行位置「通常」。線が 7 行目の文字の高さの中ほどにあるか
+!! そのあと、斜線モードの中と、抜けたあとでキーを待つ。それぞれカーソルが見えるかを見る。
+	NewDocument
+	InsertMode 1
+	for %r = 1 to 10
+		Insert(%r & "行目", 1)
+	next
+
+	DiagonalMode 2, 2
+	Jump 1, 4, 1
+	CursorRight 11
+	DiagonalStart
+	CursorRight 30
+	DiagonalEnd
+	Diagonal 1, 1, 3, 0, 0
+
+	DiagonalMode 2, 1
+	Jump 1, 7, 1
+	CursorRight 11
+	DiagonalStart
+	CursorRight 30
+	DiagonalEnd
+	Diagonal 1, 1, 2, 0, 0
+
+	Guidance "斜線モード中。赤と青の線の位置、カーソルが見えるかを見て、何かキーを押す"
+	%k = GetKey(2)
+	CancelMode
+	RedisplayScreen 2
+	Guidance "斜線モードを抜けた。カーソルが見えるかを見て、何かキーを押す"
+	%k = GetKey(2)
+	Guidance
+	Message("終わりです。この文書は保存せずに閉じてください", 1)
+end

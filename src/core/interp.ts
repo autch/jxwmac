@@ -470,6 +470,7 @@ export class Interp {
         return this.binary(e);
       case "array": {
         const a = new PRArray();
+        a.literal = true;
         let i = 1;
         for (const it of e.items) {
           a.set(i++, it ? copyValue(await this.eval(it)) : null);

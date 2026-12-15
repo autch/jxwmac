@@ -16,6 +16,8 @@ export type Key = number | string;
 export class PRArray {
   /** 正規化した添字 -> [元の添字, 値] */
   readonly m = new Map<Key, [Key, Value]>();
+  /** {…} で作った配列。数字の文字列の添字で数値の添字の要素を読める (readElement) */
+  literal = false;
 
   static from(items: Value[]): PRArray {
     const a = new PRArray();
@@ -66,6 +68,7 @@ export class PRArray {
 
   clone(): PRArray {
     const a = new PRArray();
+    a.literal = this.literal;
     for (const [nk, [k, v]] of this.m) a.m.set(nk, [k, copyValue(v)]);
     return a;
   }
@@ -89,15 +92,16 @@ function normKey(k: Key): Key {
 }
 
 /**
- * 配列の要素を読む。数字だけの文字列の添字で見つからなければ、数値の添字でも引く
- * (BIORHYTH: `{…}` で作った配列を `Mid(ThisDate(),6,2)` の結果で引く。確かめていない)。
- * 逆に、文字列の添字で書いた要素は数値では引けない (np21nt: A06)。
+ * 配列の要素を読む。{…} で作った配列は、文字列の添字で見つからなければ、先頭の数字 (前の空白は読み飛ばす。
+ * 全角も) を数値の添字として引く (実機: PROBE8 W01〜W06。"2" "２" "02" " 2" で 2 番目を読める)。
+ * 要素の代入で作った配列では引けない (W04: %n(2) = 5 のあとの %n("2") は 216)。
+ * 文字列の添字で書いた要素は、数値の添字とは別になる (W07、np21nt: A06)。数字のあとに文字が続く場合は確かめていない。
  */
 export function readElement(arr: PRArray, k: Key): Value | undefined {
   const v = arr.get(k);
-  if (v !== undefined || typeof k !== "string") return v;
-  const n = k.normalize("NFKC");
-  return /^[0-9]+$/.test(n) ? arr.get(Number(n)) : undefined;
+  if (v !== undefined || typeof k !== "string" || !arr.literal) return v;
+  const m = /^\s*([0-9]+)/.exec(k.normalize("NFKC"));
+  return m ? arr.get(Number(m[1])) : undefined;
 }
 
 export function toKey(v: Value): Key {

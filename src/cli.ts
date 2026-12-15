@@ -32,7 +32,7 @@ const USAGE = `使い方: jxwmac [オプション] <マクロファイル | 登�
                      (省略時は $XDG_DATA_HOME/jxwmac/A)
   --ambiguous-wide   幅が曖昧な文字 (○ □ │ など) を端末が 2 桁で描く場合に指定
   --no-color         色を使わない
-  --speed N          1 秒あたりに実行する文の数の上限 (既定 2000、0 で無制限)。
+  --speed N          1 秒あたりに実行する文の数の上限 (既定 1900、0 で無制限)。
                      待ち時間なしで画面を動かすマクロ (BUGS・LOGO など) の速さが変わる
   --line-chars N     文書の一行文字数 (全角の字数、既定 36)。これを越えると次の行へ折り返す
   --list             MACNAME.LST の一覧を表示する
@@ -116,7 +116,7 @@ async function main(): Promise<number> {
     loadMacro: loader,
     macroList: () => readMacroList(macroDir),
     lineChars: values["line-chars"] ? Number(values["line-chars"]) : undefined,
-    speed: values.speed !== undefined ? Number(values.speed) : 2000,
+    speed: values.speed !== undefined ? Number(values.speed) : 1900,
   });
   session.title = macro.name;
   const ip = new Interp(macro.program, session, { name: macro.name });

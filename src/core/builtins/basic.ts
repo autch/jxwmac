@@ -304,16 +304,25 @@ export function registerBasic(reg: Registry): void {
   // 数値
   // 文字列は演算子と同じく先頭の数値部分を読む (np21nt: PROBE4 T12 `Int("abc") = 0`、T13 `Int("12z") = 12`)
   def(reg, "Int", (_ip, a) => Math.floor(arithNumber(req(a, 0))));
-  def(reg, "Ip", (_ip, a) => Math.trunc(num(a, 0)));
+  // Abs・Ip・Fp は文字列を + と同じ規則で数値として読む (実機: PROBE6 U09〜U12。Abs("-12z") = 12)
+  def(reg, "Ip", (_ip, a) => Math.trunc(arithNumber(req(a, 0))));
   def(reg, "Fp", (_ip, a) => {
-    const x = num(a, 0);
+    const x = arithNumber(req(a, 0));
     return x - Math.trunc(x);
   });
-  def(reg, "Abs", (_ip, a) => Math.abs(num(a, 0)));
+  def(reg, "Abs", (_ip, a) => Math.abs(arithNumber(req(a, 0))));
+  // double が持つ正確な値で四捨五入し、ちょうど半分なら 0 から遠い方へ (実機 PC-9801NS/A: PROBE3 の R 項目。
+  // 2.675 は 2.67499… なので Round(2.675, 2) = 2.67、1.15 は 1.1499… なので Round(1.15, 1) = 1.1)。
+  // toFixed は正確な値で丸め、ちょうど半分なら大きい方をとる
   def(reg, "Round", (_ip, a) => {
-    const p = 10 ** int(a, 1, 0);
+    const d = int(a, 1, 0);
     const x = num(a, 0);
-    return (Math.sign(x) * Math.round(Math.abs(x) * p)) / p;
+    const ax = Math.abs(x);
+    let r: number;
+    if (d >= 0 && d <= 100 && ax < 1e21) r = Number(ax.toFixed(d));
+    else if (d < 0) r = Math.round(ax / 10 ** -d) * 10 ** -d;
+    else r = ax;
+    return x < 0 ? -r : r;
   });
   def(reg, "Sqrt", (_ip, a) => {
     const x = num(a, 0);
