@@ -158,7 +158,14 @@ export class TextDocument {
 
   // ---- 入力 ----
 
+  /**
+   * 直前の insert で、文書のない位置 (最終行より下・行末より右・改行マークの上) へ上書きしようとして書けなかった文字があるか。
+   * Insert はエラー 2001 を返す (実機: PROBE10 L05。最後の行の行末より右。ほかの位置で 2001 になるかは確かめていない)
+   */
+  refusedOutside = false;
+
   insert(text: string, attr: Attr = {}): void {
+    this.refusedOutside = false;
     for (const ch of Array.from(text)) {
       if (ch === "\n") {
         this.insertReturn();
@@ -179,12 +186,16 @@ export class TextDocument {
   private putChar(ch: string, attr: Attr): void {
     const w = charWidth(ch);
     // 上書きモードでは、最終行より下 (文書のない位置) には書けない。カーソルも動かない (np21nt)
-    if (!this.insertMode && this.row >= this.lines.length) return;
     // 行末より右にも書けない (np21nt: PROBE4 K27・K28。"abc" の行の 10 桁目に上書きした Z は残らず、カーソルも動かない)
-    if (!this.insertMode && this.col > this.contentLength(this.row)) return;
     // 改行マークの上にも書けない (実機: PROBE6 K41。"abc" の行の 4 桁目に上書きした Z は残らない)。
-    // 改行マークのない最後の行の行末には書ける (確かめていない)
-    if (!this.insertMode && this.onReturnMark()) return;
+    // 改行マークのない最後の行の行末には書ける (実機: PROBE10 L01・L04・L06・L07)
+    if (
+      !this.insertMode &&
+      (this.row >= this.lines.length || this.col > this.contentLength(this.row) || this.onReturnMark())
+    ) {
+      this.refusedOutside = true;
+      return;
+    }
     if (this.col + w > this.lineWidth && this.col > 0) {
       if (!this.insertMode && this.row + 1 >= this.lines.length) return;
       this.row++;

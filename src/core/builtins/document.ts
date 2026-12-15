@@ -20,6 +20,11 @@ export function registerDocument(reg: Registry): void {
   def(reg, ["Insert", "挿入"], (ip, a) => {
     const d = doc(ip);
     d.insert(str(a, 0, ""));
+    // 上書きで文書のない位置に書こうとした (実機: PROBE10 L05。カーソルは動かない)
+    if (d.refusedOutside) {
+      touched(ip);
+      throw new PRError(2001);
+    }
     const after = int(a, 1, 0);
     if (after === 1 || after === 2) d.insertReturn(1);
     return touched(ip);

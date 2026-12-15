@@ -1,0 +1,40 @@
+START | 2000/01/31 00:46:28
+TRY 1 L01
+L01 | 空の文書の 1 行 1 桁に上書きで Z を書いたあとの行・桁・ErrorCode | S:[1,2,0]
+L01r | その 1 行目 | {N:1=S:[Z]}
+TRY 2 L02
+L02 | 空の文書の 1 行 1・2 桁の GetCharacterType | S:[0,0]
+TRY 3 L03
+L03 | abc だけの文書 (最後の行) の 3・4・5・6 桁の GetCharacterType | S:[21,0,0,0]
+L03j | その 5 桁目へ Jump したあとの GetColumn | N:5
+TRY 4 L04
+L04 | abc だけの文書の 4 桁目 (最後の行の行末) に上書きで Z を書いたあとの行・桁・ErrorCode | S:[1,5,0]
+L04r | その 1 行目 | {N:1=S:[abcZ]}
+TRY 5 L05
+L05 | abc だけの文書の 6 桁目 (最後の行の行末より右) に上書きで Z を書いたあとの行・桁・ErrorCode | S:[1,6,2001]
+L05r | その 1 行目 | {N:1=S:[abc]}
+TRY 6 L06
+L06 | abc・def の 2 行の文書で、2 行目 (最後の行) の 4 桁目に上書きで Z を書いたあとの行・桁・ErrorCode | S:[2,5,0]
+L06r | その 1～2 行目 | {N:1=S:[abc], N:2=S:[defZ]}
+TRY 7 L07
+L07 | abc と改行だけの文書で、2 行目 (空の最後の行) の 1 桁目に上書きで Z を書いたあとの行・桁・ErrorCode | S:[2,2,0]
+L07r | その 1～2 行目 | {N:1=S:[abc], N:2=S:[Z]}
+TRY 8 W09
+W09e | Exist(%a("2z"))  (%a = {10,20,30}) | B:TRUE
+W09 | %a("2z") | N:20
+TRY 9 W10
+W10e | Exist(%a("2 "))  (%a = {10,20,30}) | B:TRUE
+W10 | %a("2 ") | N:20
+TRY 10 W11
+W11e | Exist(%a("2.0"))  (%a = {10,20,30}) | B:TRUE
+W11 | %a("2.0") | N:20
+TRY 11 W12
+W12e | Exist(%a("2.9"))  (%a = {10,20,30}) | B:TRUE
+W12 | %a("2.9") | N:20
+TRY 12 W13
+W13e | Exist(%a("+2"))  (%a = {10,20,30}) | B:FALSE
+RESUME | 2000/01/31 00:46:55
+TRY 13 W14
+W14e | Exist(%a(""))  (%a = {10,20,30}) | B:FALSE
+RESUME | 2000/01/31 00:47:08
+END

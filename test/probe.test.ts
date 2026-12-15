@@ -15,6 +15,7 @@ describe("確認用マクロ", () => {
     ["PROBE4", 45],
     ["PROBE6", 40],
     ["PROBE8", 8],
+    ["PROBE10", 25],
   ] as const) {
     it(`${name}.TXT が最後まで動き、全項目の結果を書き出す`, async () => {
       const log = await runProbe(name);
@@ -47,6 +48,7 @@ describe("確認用マクロ", () => {
     ["PROBE4", ""],
     ["PROBE6", ""],
     ["PROBE8", "W08"],
+    ["PROBE10", ""],
   ] as const) {
     it(`${name}.TXT の結果は、実機のログと既知の項目を除いて一致する`, async () => {
       const theirs = parseLog(readText(fileURLToPath(new URL(`../probes/${name}-real.LOG`, import.meta.url))));

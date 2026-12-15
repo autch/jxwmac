@@ -75,7 +75,7 @@ export function readText(path: string): string {
 async function main(): Promise<void> {
   const real = process.argv.slice(2);
   // PROBE5・PROBE7 は読み込みでエラーになるかを確かめるマクロで、ログは出ない
-  const names = ["PROBE", "PROBE2", "PROBE3", "PROBE4", "PROBE6", "PROBE8"];
+  const names = ["PROBE", "PROBE2", "PROBE3", "PROBE4", "PROBE6", "PROBE8", "PROBE10"];
   if (real.length === 0) {
     for (const n of names) process.stdout.write(await runProbe(n));
     return;
