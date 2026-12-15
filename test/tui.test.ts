@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { Grid, diff } from "../src/tui/grid.ts";
 import { parseKeys } from "../src/tui/keys.ts";
-import { DialogUI } from "../src/tui/host.ts";
+import { PassThrough } from "node:stream";
+import { DialogUI, TuiHost } from "../src/tui/host.ts";
+import type { ScreenView } from "../src/core/host.ts";
 
 describe("キー入力の解析", () => {
   it("文字・機能キー・エスケープシーケンス", () => {
@@ -63,5 +65,31 @@ describe("ダイアログの描画", () => {
     const row = g.cells.find((r) => r[1].ch === "─" && r[0].ch === "│");
     assert.ok(row, "線の行がある");
     assert.equal(row.slice(1, 12).map((c) => (c.wide ? "W" : c.ch)).join(""), "─".repeat(10) + " ");
+  });
+});
+
+describe("文書のカーソル", () => {
+  const view: ScreenView = { cols: 80, lines: [], cursor: { row: 2, col: 5 }, title: "T", guidance: "", commandGuidance: "" };
+  function host() {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    let out = "";
+    output.on("data", (d) => (out += d.toString()));
+    const h = new TuiHost({ input: input as unknown as NodeJS.ReadStream, output: output as unknown as NodeJS.WriteStream });
+    return { h, input, take: () => [out, (out = "")][0] };
+  }
+
+  it("マクロの実行中は出さず、MoveCursor? の間だけ出す", async () => {
+    const { h, input, take } = host();
+    h.start();
+    h.render(view);
+    assert.match(take(), /\x1b\[\?25l$/);
+    const done = h.moveCursor(() => view, () => {});
+    await new Promise((r) => setImmediate(r));
+    assert.match(take(), /\x1b\[4;6H\x1b\[\?25h$/);
+    input.write("\r");
+    assert.equal(await done, true);
+    assert.match(take(), /\x1b\[\?25l$/);
+    h.stop();
   });
 });

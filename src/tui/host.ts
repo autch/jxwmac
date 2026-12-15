@@ -95,6 +95,9 @@ export class TuiHost implements Host {
     this.paint();
   }
 
+  /** 文書のカーソルを出すか (MoveCursor? の間だけ) */
+  private docCursorVisible = false;
+
   private compose(): { grid: Grid; cursor: { row: number; col: number } | null } {
     const g = new Grid(this.cols, this.rows);
     const v = this.view;
@@ -108,7 +111,9 @@ export class TuiHost implements Host {
       g.text(GUIDE_ROW, 0, v.guidance);
       g.fill(CMD_ROW, 0, this.cols, { reverse: true });
       g.text(CMD_ROW, 1, v.commandGuidance, { reverse: true });
-      if (v.cursor && v.cursor.row >= 0 && v.cursor.row < this.docRows && v.cursor.col < this.cols) {
+      // 文書のカーソルは、マクロの実行中は出さない (実機: PROBE9。斜線モードの中でも外でもキー待ちで見えない)。
+      // MoveCursor? で利用者にカーソルを動かしてもらう間だけ出す
+      if (this.docCursorVisible && v.cursor && v.cursor.row >= 0 && v.cursor.row < this.docRows && v.cursor.col < this.cols) {
         cursor = { row: DOC_TOP + v.cursor.row, col: v.cursor.col };
       }
     }
@@ -285,12 +290,19 @@ export class TuiHost implements Host {
   }
 
   async moveCursor(view: () => ScreenView, onKey: (k: KeyEvent) => void): Promise<boolean> {
-    for (;;) {
-      const k = await this.nextKey();
-      if (k.key === "{ENTER}") return true;
-      if (k.key === "{ESC}") return false;
-      onKey(k);
-      this.render(view());
+    this.docCursorVisible = true;
+    this.render(view());
+    try {
+      for (;;) {
+        const k = await this.nextKey();
+        if (k.key === "{ENTER}") return true;
+        if (k.key === "{ESC}") return false;
+        onKey(k);
+        this.render(view());
+      }
+    } finally {
+      this.docCursorVisible = false;
+      this.paint();
     }
   }
 }

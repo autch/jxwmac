@@ -425,7 +425,7 @@ export class TextDocument {
 
   /**
    * カーソル位置 (行・桁) を斜線の座標にする。半角は桁の中央、全角は全角 1 字 (偶数桁から 2 桁) の中央。
-   * 通常は行の中央、行間はその行と次の行の間 (確かめていない)。
+   * 通常は行の中央、行間はその行と次の行の間 (実機: PROBE9)。
    */
   private diagonalPoint(p: { row: number; col: number }): { x: number; y: number } {
     const x = this.diagonalHalf ? p.col + 0.5 : p.col - (p.col % 2) + 1;
