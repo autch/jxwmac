@@ -112,8 +112,9 @@ export class Session {
 
   view(): ScreenView {
     const doc = this.doc;
-    const lines = doc.view(this.host.docRows);
-    return {
+    const vector = this.host.drawsDiagonals === true;
+    const lines = doc.view(this.host.docRows, !vector);
+    const v: ScreenView = {
       cols: this.host.cols,
       lines,
       cursor: { row: doc.row - doc.top, col: doc.col },
@@ -121,6 +122,9 @@ export class Session {
       guidance: this.guidance,
       commandGuidance: this.commandGuidance,
     };
+    // view() で表示位置 (top) が決まってから取る
+    if (vector) v.diagonals = doc.viewDiagonals();
+    return v;
   }
 
   /** 画面を描き直す。 */

@@ -80,6 +80,7 @@ export abstract class ScreenHost implements Host {
       v.lines.forEach((ln, r) => {
         ln.forEach((cell, c) => g.putCore(DOC_TOP + r, c, cell));
       });
+      g.lines = (v.diagonals ?? []).map((l) => ({ ...l, y1: l.y1 + DOC_TOP, y2: l.y2 + DOC_TOP }));
       g.text(GUIDE_ROW, 0, v.guidance);
       g.fill(CMD_ROW, 0, this.cols, { reverse: true });
       g.text(CMD_ROW, 1, v.commandGuidance, { reverse: true });

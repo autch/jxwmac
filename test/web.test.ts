@@ -7,6 +7,7 @@ import { type FileStore, PersistentDrive, type StoredEntry } from "../src/web/st
 import { driveFiles, stamp, zipFiles } from "../src/web/drive.ts";
 import { KeyboardBridge } from "../src/web/input.ts";
 import { crc32, makeZip } from "../src/web/zip.ts";
+import { cellLines } from "../src/web/lines.ts";
 import { type KeyboardLike, toKeyEvent } from "../src/web/keys.ts";
 
 function ev(key: string, mods: Partial<KeyboardLike> = {}): KeyboardLike {
@@ -316,5 +317,33 @@ describe("A: の一覧", () => {
 
   it("ZIP の名前に使う日時", () => {
     assert.equal(stamp(new Date(2026, 0, 5, 9, 7)), "20260105-0907");
+  });
+});
+
+describe("斜線を描くセル", () => {
+  const all = () => true;
+  const cells = (m: Map<number, unknown>, cols: number) =>
+    [...m.keys()].sort((a, b) => a - b).map((k) => [Math.floor(k / cols), k % cols]);
+
+  it("線が通るセルと、太さの分だけはみ出すセルを選ぶ", () => {
+    // 桁 0.5〜3.5、行 0.5〜1.5 の右下がり
+    const m = cellLines([{ x1: 0.5, y1: 0.5, x2: 3.5, y2: 1.5, color: 1 }], 10, 5, 0.1, 0.05, all);
+    assert.deepEqual(cells(m, 10), [[0, 0], [0, 1], [0, 2], [1, 1], [1, 2], [1, 3]]);
+  });
+
+  it("水平・垂直の線は、その行・桁のセルだけ。境目の上なら両側", () => {
+    const h = cellLines([{ x1: 1.5, y1: 2.5, x2: 4.5, y2: 2.5, color: 1 }], 10, 5, 0.1, 0.05, all);
+    assert.deepEqual(cells(h, 10), [[2, 1], [2, 2], [2, 3], [2, 4]]);
+    const v = cellLines([{ x1: 3, y1: 1, x2: 3, y2: 2, color: 1 }], 10, 5, 0.1, 0.05, all);
+    assert.deepEqual(cells(v, 10), [[0, 2], [0, 3], [1, 2], [1, 3], [2, 2], [2, 3]]);
+  });
+
+  it("画面の外は切り捨て、文書のセルでないところには描かない。重なった線は key に並ぶ", () => {
+    const a = { x1: -5, y1: 0.5, x2: 2.5, y2: 0.5, color: 1 };
+    const b = { x1: 1.5, y1: 0.5, x2: 1.5, y2: 9, color: 3 };
+    const m = cellLines([a, b], 4, 3, 0.1, 0.05, (r, c) => !(r === 0 && c === 0));
+    assert.deepEqual(cells(m, 4), [[0, 1], [0, 2], [1, 1], [2, 1]]);
+    assert.deepEqual(m.get(1)!.lines, [a, b]);
+    assert.equal(m.get(1)!.key, "-5,0.5,2.5,0.5,1;1.5,0.5,1.5,9,3");
   });
 });

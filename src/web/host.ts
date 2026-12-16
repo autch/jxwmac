@@ -1,5 +1,5 @@
 // ブラウザで動くホスト。画面の組み立てやダイアログは ScreenHost が行い、
-// ここでは Canvas への描画・カーソル・キーボードと IME・音だけを受け持つ。
+// ここでは Canvas への描画 (斜線も線で描く)・カーソル・キーボードと IME・音だけを受け持つ。
 
 import { strWidth } from "../core/sjis.ts";
 import type { Grid } from "../screen/grid.ts";
@@ -22,6 +22,8 @@ export type WebHostOptions = {
 };
 
 export class WebHost extends ScreenHost {
+  /** 斜線は点字にせず、Canvas に線で描く */
+  readonly drawsDiagonals = true;
   private screen: CanvasScreen;
   private canvas: HTMLCanvasElement;
   private cursorEl: HTMLElement;

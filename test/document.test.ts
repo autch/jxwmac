@@ -171,6 +171,35 @@ describe("文字画面の斜線", () => {
     assert.equal(row[5].color, 3);
   });
 
+  it("点字にしないときは、セルはそのままで、線を表示の座標で返す", () => {
+    const d = new TextDocument();
+    d.diagonalHalf = true;
+    d.drawDiagonal({ row: 5, col: 0 }, { row: 7, col: 4 }, 2);
+    d.row = 7;
+    d.view(3, false);
+    assert.equal(d.top, 5);
+    assert.ok(d.view(3, false).every((row) => row.every((c) => c.ch === " ")));
+    assert.deepEqual(d.viewDiagonals(), [{ x1: 0.5, y1: 0.5, x2: 4.5, y2: 2.5, color: 2 }]);
+  });
+
+  it("ホストが線を描けるなら、画面に点字を入れず線を渡す", async () => {
+    const src = `
+DiagonalMode 2, 1
+DiagonalStart
+CursorRight 4
+DiagonalEnd
+Diagonal 1, 1, 5, 0, 0
+`;
+    const r = await runSource(src, (h) => (h.drawsDiagonals = true));
+    const v = r.session.view();
+    assert.deepEqual(v.diagonals, [{ x1: 0.5, y1: 0.5, x2: 4.5, y2: 0.5, color: 5 }]);
+    assert.equal(v.lines[0].map((c) => c.ch).join("").trim(), "");
+    // 端末のホストは点字で受け取る
+    const t = (await runSource(src)).session.view();
+    assert.equal(t.diagonals, undefined);
+    assert.ok(isBraille(t.lines[0].map((c) => c.ch).join("").trim()));
+  });
+
   it("始点・終点が同じ線は向きを問わず消える。DeleteAll ですべて消える", () => {
     const d = new TextDocument();
     d.drawDiagonal({ row: 1, col: 0 }, { row: 3, col: 6 }, 1);

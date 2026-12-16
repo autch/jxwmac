@@ -563,8 +563,13 @@ export class TextDocument {
     return { text, cols };
   }
 
-  /** 表示用に、top 行目から rows 行分のセルを返す。 */
-  view(rows: number): Cell[][] {
+  /** 斜線を、表示の座標 (top 行目を 0 とする) で返す。view() の後に呼ぶ。 */
+  viewDiagonals(): DiagonalLine[] {
+    return this.diagonals.map((l) => ({ ...l, y1: l.y1 - this.top, y2: l.y2 - this.top }));
+  }
+
+  /** 表示用に、top 行目から rows 行分のセルを返す。braille なら斜線を点字で重ねる。 */
+  view(rows: number, braille = true): Cell[][] {
     // カーソルが見えるように表示位置を動かす
     if (this.row < this.top) this.top = this.row;
     if (this.row >= this.top + rows) this.top = this.row - rows + 1;
@@ -578,7 +583,7 @@ export class TextDocument {
       out.push(row);
     }
     // 斜線は空白のセルにだけ点字で重ねる。文字・罫線のあるセルは文字を見せる
-    if (this.diagonals.length) {
+    if (braille && this.diagonals.length) {
       for (const [k, { bits, color }] of this.rasterDiagonals(rows)) {
         const [r, c] = k.split(",").map(Number);
         const row = out[r];

@@ -2,11 +2,12 @@
 //
 // 1 セルは PC-98 の文字画面と同じ 8×16 ドット (80×25 で 640×400) を単位にして、表示の大きさに合わせて拡大する。
 // 文字はフォントで描き、セルの幅に収まらなければ横に縮める。
-// 罫線 (U+2500..U+254B) と点字 (U+2800..U+28FF、斜線を描くのに使う) はフォントに頼らず線と点で描く。
-// こうするとフォントによらず隣のセルと途切れずにつながる。
+// 罫線 (U+2500..U+254B) はフォントに頼らず線で描く。こうするとフォントによらず隣のセルと途切れずにつながる。
+// 斜線 (Grid.lines) は、それが重なる文書のセルを描くときに、背景と文字の間に引く (lines.ts)。
 
 import { pc98HalfGlyph } from "../core/sjis.ts";
-import type { Grid, TCell } from "../screen/grid.ts";
+import type { Grid, GridLine, TCell } from "../screen/grid.ts";
+import { type CellLines, cellLines } from "./lines.ts";
 
 export const CELL_W = 8;
 export const CELL_H = 16;
@@ -43,7 +44,8 @@ function same(a: TCell, b: TCell): boolean {
     a.reverse === b.reverse &&
     a.underline === b.underline &&
     a.bold === b.bold &&
-    a.keisen === b.keisen
+    a.keisen === b.keisen &&
+    a.doc === b.doc
   );
 }
 
@@ -56,6 +58,8 @@ export class CanvasScreen {
   private scale = 1;
   private front: Grid | null = null;
   private last: Grid | null = null;
+  /** front に描いた斜線 (セルごと) */
+  private frontLines = new Map<number, CellLines>();
 
   constructor(canvas: HTMLCanvasElement, cols: number, rows: number) {
     this.canvas = canvas;
@@ -87,20 +91,33 @@ export class CanvasScreen {
   /** 前回との差分だけ描く。 */
   draw(next: Grid): void {
     const prev = this.front;
+    // 線の太さの半分と、にじむ 1 画素ぶん (1 ドット以下) を見込む
+    const lines = cellLines(next.lines, next.cols, next.rows, 1.5 / CELL_W, 1.5 / CELL_H, (r, c) => !!next.cells[r][c].doc);
+    const oldLines = this.frontLines;
+    const key = (m: Map<number, CellLines>, r: number, c: number) => m.get(r * next.cols + c)?.key ?? "";
     for (let r = 0; r < next.rows; r++) {
       const row = next.cells[r];
       for (let c = 0; c < next.cols; c++) {
         const cell = row[c];
         if (cell.cont) continue;
+        const span = cell.wide ? 2 : 1;
         if (prev) {
-          const old = prev.cells[r][c];
-          if (same(old, cell) && (!cell.wide || same(prev.cells[r][c + 1], row[c + 1]))) continue;
+          let unchanged = true;
+          for (let i = c; i < c + span && unchanged; i++) {
+            unchanged = same(prev.cells[r][i], row[i]) && key(oldLines, r, i) === key(lines, r, i);
+          }
+          if (unchanged) continue;
         }
-        this.drawCell(r, c, cell, cell.wide ? 2 : 1);
+        const over: GridLine[] = [];
+        for (let i = c; i < c + span; i++) {
+          for (const l of lines.get(r * next.cols + i)?.lines ?? []) if (!over.includes(l)) over.push(l);
+        }
+        this.drawCell(r, c, cell, span, over);
       }
     }
     this.front = next;
     this.last = next;
+    this.frontLines = lines;
   }
 
   private x(c: number): number {
@@ -111,7 +128,7 @@ export class CanvasScreen {
     return Math.round(r * CELL_H * this.scale);
   }
 
-  private drawCell(r: number, c: number, cell: TCell, span: number): void {
+  private drawCell(r: number, c: number, cell: TCell, span: number, lines: GridLine[]): void {
     const ctx = this.ctx;
     const x = this.x(c);
     const y = this.y(r);
@@ -122,6 +139,7 @@ export class CanvasScreen {
     if (cell.reverse) [fg, bg] = [bg, fg];
     ctx.fillStyle = bg;
     ctx.fillRect(x, y, w, h);
+    if (lines.length) this.drawLines(lines, x, y, w, h);
     ctx.fillStyle = fg;
 
     let ch = cell.ch;
@@ -129,7 +147,6 @@ export class CanvasScreen {
     if (glyph) ch = glyph;
     const cp = ch.codePointAt(0) ?? 0;
     if (cp >= 0x2500 && cp < 0x2500 + BOX.length) this.drawBox(BOX[cp - 0x2500], x, y, w, h);
-    else if (cp >= 0x2800 && cp <= 0x28ff) this.drawBraille(cp - 0x2800, x, y, w, h);
     else if (cp > 0x20) this.drawGlyph(ch, x, y, w, h, cell.bold);
     if (cell.underline) {
       const t = Math.max(1, Math.round(this.scale));
@@ -185,16 +202,24 @@ export class CanvasScreen {
     if (down) vline(cy - Math.floor(vw / 2), y + h, down);
   }
 
-  /** 点字の 8 点 (左列 1,2,3,7、右列 4,5,6,8) を、セルを 2×4 に分けた升目として塗る。 */
-  private drawBraille(bits: number, x: number, y: number, w: number, h: number): void {
-    const dots: [number, number][] = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [0, 3], [1, 3]];
-    dots.forEach(([dc, dr], i) => {
-      if (!(bits & (1 << i))) return;
-      const x0 = x + Math.round((w * dc) / 2);
-      const x1 = x + Math.round((w * (dc + 1)) / 2);
-      const y0 = y + Math.round((h * dr) / 4);
-      const y1 = y + Math.round((h * (dr + 1)) / 4);
-      this.ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-    });
+  /** セルの矩形 (x, y, w, h) の中だけに斜線を引く。太さは 1 ドット。 */
+  private drawLines(lines: GridLine[], x: number, y: number, w: number, h: number): void {
+    const ctx = this.ctx;
+    const sx = CELL_W * this.scale;
+    const sy = CELL_H * this.scale;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.lineWidth = this.scale;
+    ctx.lineCap = "square";
+    for (const l of lines) {
+      ctx.strokeStyle = PALETTE[l.color] ?? PALETTE[0];
+      ctx.beginPath();
+      ctx.moveTo(l.x1 * sx, l.y1 * sy);
+      ctx.lineTo(l.x2 * sx, l.y2 * sy);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 }

@@ -15,7 +15,12 @@ export type TCell = {
   underline: boolean;
   bold: boolean;
   keisen: boolean;
+  /** 文書のセル (斜線を重ねてよい)。ダイアログなどで上書きしたセルは false になる。 */
+  doc?: boolean;
 };
+
+/** 画面に重ねる線。座標は画面の左上を 0 とする桁・行の単位 (小数)。 */
+export type GridLine = { x1: number; y1: number; x2: number; y2: number; color: number };
 
 const BLANK: TCell = { ch: " ", wide: false, cont: false, fg: 0, reverse: false, underline: false, bold: false, keisen: false };
 
@@ -27,6 +32,8 @@ export class Grid {
   readonly cols: number;
   readonly rows: number;
   cells: TCell[][];
+  /** 文書のセル (doc) の上にだけ見える線 (斜線)。描くのはホスト。 */
+  lines: GridLine[] = [];
 
   constructor(cols: number, rows: number) {
     this.cols = cols;
@@ -36,6 +43,7 @@ export class Grid {
 
   clear(): void {
     for (const r of this.cells) for (let c = 0; c < r.length; c++) r[c] = blankCell();
+    this.lines = [];
   }
 
   /** c 桁に 1 セル置く。全角の途中を壊す場合は空白にする。 */
@@ -72,7 +80,7 @@ export class Grid {
     for (let c = c1; c < c2; c++) this.set(r, c, { ...BLANK, ...attr });
   }
 
-  /** 中核の Cell を置く。 */
+  /** 中核の Cell を文書のセルとして置く。 */
   putCore(r: number, c: number, cell: Cell): void {
     if (cell.cont) return;
     this.set(r, c, {
@@ -84,6 +92,7 @@ export class Grid {
       underline: !!cell.underline,
       bold: !!cell.bold,
       keisen: !!cell.keisen,
+      doc: true,
     });
   }
 

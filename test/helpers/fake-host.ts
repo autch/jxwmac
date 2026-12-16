@@ -11,6 +11,8 @@ export class FakeHost implements Host {
   readonly cols = 80;
   readonly rows = 25;
   readonly docRows = 22;
+  /** true にすると、斜線を点字でなく ScreenView.diagonals で受け取る (ブラウザのホストと同じ)。 */
+  drawsDiagonals = false;
   readonly log: string[] = [];
   readonly dialogs: DialogSpec[] = [];
   readonly menus: MenuSpec[] = [];

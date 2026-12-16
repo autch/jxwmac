@@ -26,6 +26,11 @@ export type ScreenView = {
   title: string;
   guidance: string;
   commandGuidance: string;
+  /**
+   * 斜線。Host.drawsDiagonals のときだけ渡し、lines には点字で入れない。
+   * 座標は文書領域の左上を 0 とする半角桁・行の単位で、小数をとる (桁 c の中央は c + 0.5)。
+   */
+  diagonals?: { x1: number; y1: number; x2: number; y2: number; color: number }[];
 };
 
 export type KeyEvent = {
@@ -82,6 +87,8 @@ export interface Host {
   readonly rows: number;
   /** 文書領域の行数。 */
   readonly docRows: number;
+  /** 斜線を自分で線として描くか。false なら斜線は文書の空白のセルに点字で入る。 */
+  readonly drawsDiagonals?: boolean;
 
   render(view: ScreenView): void;
   /** Message。timeoutMs が null ならキー入力を待つ。 */

@@ -9,7 +9,7 @@ import { TerminalKeyDecoder } from "../src/tui/keys.ts";
 
 /** 端末を使わない ScreenHost。描いた画面とベルを記録する。 */
 class RecordingHost extends ScreenHost {
-  frames: { text: string[]; cursor: CursorPos | null }[] = [];
+  frames: { text: string[]; cursor: CursorPos | null; grid: Grid }[] = [];
   bells = 0;
   tones: [number, number][] = [];
 
@@ -27,7 +27,7 @@ class RecordingHost extends ScreenHost {
   }
 
   protected present(grid: Grid, cursor: CursorPos | null): void {
-    this.frames.push({ text: grid.cells.map((r) => r.map((c) => c.ch).join("")), cursor });
+    this.frames.push({ text: grid.cells.map((r) => r.map((c) => c.ch).join("")), cursor, grid });
   }
 
   protected bell(): void {
@@ -61,6 +61,31 @@ describe("ScreenHost", () => {
     assert.match(h.screen[0], /^ PlayRite TEST/);
     assert.match(h.screen[1], /^あ/);
     assert.match(h.screen[23], /^案内/);
+  });
+
+  it("斜線は画面の座標にずらして渡し、重ねたダイアログなどのセルは文書のセルにしない", async () => {
+    const h = new RecordingHost();
+    const blank = Array.from({ length: 80 }, () => ({ ch: " ", wide: false }));
+    h.render({
+      cols: 80,
+      lines: Array.from({ length: 22 }, () => blank),
+      cursor: null,
+      title: "",
+      guidance: "",
+      commandGuidance: "",
+      diagonals: [{ x1: 0.5, y1: 0.5, x2: 70.5, y2: 20.5, color: 1 }],
+    });
+    const g = h.frames.at(-1)!.grid;
+    assert.deepEqual(g.lines, [{ x1: 0.5, y1: 1.5, x2: 70.5, y2: 21.5, color: 1 }]);
+    assert.equal(g.cells[0][0].doc, undefined, "タイトル");
+    assert.equal(g.cells[12][40].doc, true);
+    const p = h.message("おしらせ", null);
+    await tick();
+    const m = h.frames.at(-1)!.grid;
+    assert.equal(m.cells[12][40].doc, undefined, "メッセージの枠の中");
+    assert.equal(m.cells[3][3].doc, true);
+    h.press("{ENTER}");
+    await p;
   });
 
   it("メッセージを重ねて描き、キーで閉じる", async () => {

@@ -334,7 +334,7 @@ export function registerDocument(reg: Registry): void {
     d.keisenEnd = null;
     return touched(ip);
   });
-  // 斜線。文字の上に重ねる線として持ち、表示では点字で描く。線種・矢印は描き分けない
+  // 斜線。文字の上に重ねる線として持ち、表示では線 (ブラウザ) か点字 (端末) で描く。線種・矢印は描き分けない
   def(reg, ["DiagonalMode", "斜線ﾓｰﾄﾞ"], (ip, a) => {
     const d = doc(ip);
     if (a[0] !== undefined) d.diagonalHalf = int(a, 0) === 2;
