@@ -1,6 +1,6 @@
 // ブラウザ版のページ。利用者が読み込んだファイルをドライブ A: に置き、マクロを選んで実行する。
 //
-// マクロ (.TXT と MACNAME.LST) もデータ (JELIZA.DAT など) も同じ A: に置く。
+// マクロ (.TXT) もデータ (JELIZA.DAT など) も同じ A: に置く。マクロの一覧は A: の直下の .TXT の先頭のマクロ名・見出しから作る。
 // A: の中身 (読み込んだファイルとマクロが書いたファイル) は IndexedDB に残し、次に開いたときに戻す。
 // 開発用サーバ (tools/web.ts) から開いたときは、サーバの --macros・--data のファイルを最初から読み込む
 // (マクロが書き換えたファイルは上書きしない)。
@@ -8,11 +8,10 @@
 import { createBuiltins } from "../core/builtins/index.ts";
 import { PRError } from "../core/errors.ts";
 import { Interp } from "../core/interp.ts";
-import { type MacroEntry, macroLoader, parseMacroList } from "../core/macrolist.ts";
+import { MacroCatalog, type MacroEntry, macroLoader } from "../core/macrolist.ts";
 import { MemoryFileSystem } from "../core/memfs.ts";
 import { ParseError } from "../core/parser.ts";
 import { Session } from "../core/session.ts";
-import { decodeSjisText } from "../core/sjis.ts";
 import { driveFiles, stamp, zipFiles } from "./drive.ts";
 import { WebHost } from "./host.ts";
 import { IndexedDbStore, PersistentDrive } from "./storage.ts";
@@ -73,12 +72,15 @@ function readFile(name: string): Uint8Array | null {
   return fs.get(`A:\\${name}`) ?? null;
 }
 
+const catalog = new MacroCatalog();
+
+/** A: の直下の .TXT のうち、マクロ名の書かれたもの。ヘッダはファイルが変わるまで読み直さない。 */
 function macroList(): MacroEntry[] {
-  const lst = readFile("MACNAME.LST");
-  return lst ? parseMacroList(decodeSjisText(lst)) : [];
+  const files = fs.list("A:\\").filter((e) => !e.isDir);
+  return catalog.list(files.map((e) => ({ file: e.name, stamp: `${e.mtime.getTime()}:${e.size}`, read: () => readFile(e.name) })));
 }
 
-/** 選べるマクロ: MACNAME.LST に載っているものと、A: の直下にある .TXT。 */
+/** 選べるマクロ: マクロ名の書かれた .TXT (マクロ名と見出しを添える) と、そのほかの .TXT。 */
 function refreshMacros(): void {
   const listed = macroList();
   const files = fs.list("A:\\").filter((e) => !e.isDir);
@@ -86,7 +88,6 @@ function refreshMacros(): void {
   const prev = macroSelect.value;
   macroSelect.replaceChildren();
   for (const m of listed) {
-    if (!readFile(m.file)) continue;
     macroSelect.append(new Option(`${m.name}  (${m.file})  ${m.caption}`, m.file));
   }
   for (const f of files) {

@@ -13,11 +13,11 @@ export type SessionOptions = {
   host: Host;
   builtins: Map<string, Builtin>;
   fs?: FileSystem;
-  /** マクロ名 (MACNAME.LST の見出し) かファイル名から、マクロを読み込む。 */
+  /** マクロ名 (ソースの先頭に書かれたもの) かファイル名から、マクロを読み込む。 */
   loadMacro?: (name: string) => Promise<MacroSource | null>;
   clock?: () => Date;
   seed?: number;
-  /** 登録されているシステムマクロの一覧 (CountMacros・GetMacroTag)。 */
+  /** システムマクロの一覧 (CountMacros・GetMacroTag) の代わりにする、マクロ (*.TXT) の一覧。 */
   macroList?: () => { name: string; caption: string }[];
   /** GetOptionFile の "マクロ" に返すパス。 */
   macroFile?: string;

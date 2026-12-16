@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // PlayRite マクロを端末で実行する。
 //
-//   node src/cli.ts [オプション] <マクロファイル | 登録マクロ名>
+//   node src/cli.ts [オプション] <マクロファイル | マクロ名>
 //
 // ファイルは DOS のドライブ A: として見せる。A: の中身は 2 層になっている:
 //   --data DIR   読み取り専用の層 (マクロが読むデータファイルの置き場所)
@@ -17,15 +17,17 @@ import { PRError } from "./core/errors.ts";
 import { Interp } from "./core/interp.ts";
 import { ParseError } from "./core/parser.ts";
 import { Session } from "./core/session.ts";
-import { macroLoader, loadMacroFile, readMacroList } from "./node/macros.ts";
+import { loadMacroFile, macroLister, macroLoader } from "./node/macros.ts";
 import { NodeFileSystem } from "./node/nodefs.ts";
 import { TuiHost } from "./tui/host.ts";
 
-const USAGE = `使い方: jxwmac [オプション] <マクロファイル | 登録マクロ名>
+const USAGE = `使い方: jxwmac [オプション] <マクロファイル | マクロ名>
 
 オプション:
-  --macros DIR       マクロのソースと MACNAME.LST のあるディレクトリ
-                     (省略時はマクロファイルのあるディレクトリ)
+  --macros DIR       マクロのソース (*.TXT) のあるディレクトリ
+                     (省略時はマクロファイルのあるディレクトリ)。
+                     ソースの先頭に書かれたマクロ名でも起動でき、
+                     CountMacros・GetMacroTag はここのマクロの一覧を返す
   --data DIR         ドライブ A: の読み取り専用の層 (マクロが読むデータファイル)
                      環境変数 JXWMAC_DATA でも指定できます
   --work DIR         ドライブ A: の書き込む層
@@ -35,7 +37,7 @@ const USAGE = `使い方: jxwmac [オプション] <マクロファイル | 登�
   --speed N          1 秒あたりに実行する文の数の上限 (既定 1900、0 で無制限)。
                      待ち時間なしで画面を動かすマクロ (BUGS・LOGO など) の速さが変わる
   --line-chars N     文書の一行文字数 (全角の字数、既定 36)。これを越えると次の行へ折り返す
-  --list             MACNAME.LST の一覧を表示する
+  --list             マクロの一覧 (ファイル名・マクロ名・見出し) を表示する
   -h, --help         この説明を表示する
 `;
 
@@ -71,8 +73,9 @@ async function main(): Promise<number> {
   }
   macroDir ??= process.cwd();
 
+  const macroList = macroLister(macroDir);
   if (values.list) {
-    for (const m of readMacroList(macroDir)) process.stdout.write(`${m.file.padEnd(13)} ${m.name}  ${m.caption}\n`);
+    for (const m of macroList()) process.stdout.write(`${m.file.padEnd(13)} ${m.name}  ${m.caption}\n`);
     return 0;
   }
   if (!target) {
@@ -80,7 +83,7 @@ async function main(): Promise<number> {
     return 2;
   }
 
-  const loader = macroLoader(macroDir);
+  const loader = macroLoader(macroDir, macroList);
   let macro;
   try {
     macro = macroPath ? loadMacroFile(macroPath) : await loader(target);
@@ -114,7 +117,7 @@ async function main(): Promise<number> {
     builtins: createBuiltins(),
     fs,
     loadMacro: loader,
-    macroList: () => readMacroList(macroDir),
+    macroList,
     lineChars: values["line-chars"] ? Number(values["line-chars"]) : undefined,
     speed: values.speed !== undefined ? Number(values.speed) : 1900,
   });

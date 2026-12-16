@@ -79,7 +79,8 @@ export function registerEnv(reg: Registry): void {
   def(reg, "CRTTextHeight", (ip) => ip.host.rows);
   def(reg, "GetInsertMode", (ip) => (ip.session.doc.insertMode ? 1 : 2));
 
-  // 登録マクロの一覧。システムマクロ (種別 1) は MACNAME.LST のもの。文書マクロ (2) と標準機能 (10) はない
+  // 登録マクロの一覧。システムマクロ (種別 1) の代わりに、テキストに書き出したマクロ (*.TXT) の一覧を返す
+  // (core/macrolist.ts)。文書マクロ (2) と標準機能 (10) はない
   def(reg, "CountMacros", (ip, a) => (int(a, 0, 1) === 1 ? ip.session.macroList().length : 0));
   def(reg, "GetMacroTag", (ip, a) => {
     const list = int(a, 0, 1) === 1 ? ip.session.macroList() : [];
