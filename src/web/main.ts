@@ -13,6 +13,7 @@ import { MemoryFileSystem } from "../core/memfs.ts";
 import { ParseError } from "../core/parser.ts";
 import { Session } from "../core/session.ts";
 import { decodeSjisText } from "../core/sjis.ts";
+import { driveFiles, stamp, zipFiles } from "./drive.ts";
 import { WebHost } from "./host.ts";
 import { IndexedDbStore, PersistentDrive } from "./storage.ts";
 
@@ -26,6 +27,12 @@ const stopButton = $<HTMLButtonElement>("stop");
 const statusEl = $<HTMLElement>("status");
 const filesEl = $<HTMLElement>("files");
 const clearButton = $<HTMLButtonElement>("clear");
+const driveDetails = $<HTMLDetailsElement>("drive");
+const driveSummary = $<HTMLElement>("drive-summary");
+const driveBody = $<HTMLTableSectionElement>("drive-body");
+const zipAllButton = $<HTMLButtonElement>("zip-all");
+const zipMacroButton = $<HTMLButtonElement>("zip-macro");
+const onlyMacroCheck = $<HTMLInputElement>("only-macro");
 
 const fs = new MemoryFileSystem(["A"]);
 /** init() で作る。ファイルを扱う操作は ready を待ってから使う。 */
@@ -46,14 +53,16 @@ function drivePath(relPath: string): string | null {
   return parts.length ? `A:\\${parts.join("\\")}` : null;
 }
 
+type LoadedFile = { path: string; data: Uint8Array; mtime?: Date };
+
 /** 読み込んだファイルを A: に置く。置いた数を返す。 */
-function putFiles(files: { path: string; data: Uint8Array }[]): number {
+function putFiles(files: LoadedFile[]): number {
   return drive.loadFiles(() => {
     let n = 0;
     for (const f of files) {
       const p = drivePath(f.path);
       if (!p) continue;
-      fs.put(p, f.data);
+      fs.put(p, f.data, f.mtime);
       n++;
     }
     return n;
@@ -87,15 +96,80 @@ function refreshMacros(): void {
   if (prev && [...macroSelect.options].some((o) => o.value === prev)) macroSelect.value = prev;
   filesEl.textContent = `A: に ${files.length} 個のファイル`;
   runButton.disabled = running !== null || macroSelect.options.length === 0;
+  renderDrive();
 }
+
+// ---- A: のファイルの一覧とダウンロード ----
+
+function download(name: string, data: Uint8Array, type = "application/octet-stream"): void {
+  const url = URL.createObjectURL(new Blob([data as Uint8Array<ArrayBuffer>], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+function currentFiles() {
+  return driveFiles(fs.entries(), (k) => drive.writtenByMacro(k));
+}
+
+function formatTime(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** 一覧を描き直す。閉じているときは見出しの数だけ。 */
+function renderDrive(): void {
+  const all = drive ? currentFiles() : [];
+  const files = all.filter((f) => !f.entry.isDir);
+  const byMacro = files.filter((f) => f.byMacro);
+  driveSummary.textContent = `A: のファイル (${files.length} 個、うちマクロが書いたもの ${byMacro.length} 個)`;
+  zipAllButton.disabled = files.length === 0;
+  zipMacroButton.disabled = byMacro.length === 0;
+  if (!driveDetails.open) return;
+  const shown = onlyMacroCheck.checked ? byMacro : files;
+  const rows = shown.map((f) => {
+    const tr = document.createElement("tr");
+    const cell = (text: string, cls?: string) => {
+      const td = document.createElement("td");
+      td.textContent = text;
+      if (cls) td.className = cls;
+      tr.append(td);
+    };
+    cell(f.path, "name");
+    cell(f.entry.data.length.toLocaleString(), "size");
+    cell(formatTime(f.entry.mtime));
+    cell(f.byMacro ? "マクロが書いた" : "読み込んだ", f.byMacro ? "macro" : "");
+    const td = document.createElement("td");
+    const b = document.createElement("button");
+    b.textContent = "保存";
+    b.addEventListener("click", () => download(f.entry.name, f.entry.data));
+    td.append(b);
+    tr.append(td);
+    return tr;
+  });
+  driveBody.replaceChildren(...rows);
+}
+
+driveDetails.addEventListener("toggle", renderDrive);
+onlyMacroCheck.addEventListener("change", renderDrive);
+zipAllButton.addEventListener("click", async () => {
+  await ready;
+  download(`A-${stamp(new Date())}.zip`, zipFiles(currentFiles()), "application/zip");
+});
+zipMacroButton.addEventListener("click", async () => {
+  await ready;
+  download(`A-macro-${stamp(new Date())}.zip`, zipFiles(currentFiles().filter((f) => f.byMacro)), "application/zip");
+});
 
 async function loadFileList(list: Iterable<File>): Promise<void> {
   await ready;
-  const files: { path: string; data: Uint8Array }[] = [];
+  const files: LoadedFile[] = [];
   for (const f of list) {
     // フォルダを選んだときは webkitRelativePath が "フォルダ/…" になる。いちばん上のフォルダは外す
     const path = f.webkitRelativePath ? f.webkitRelativePath.split("/").slice(1).join("/") : f.name;
-    files.push({ path, data: new Uint8Array(await f.arrayBuffer()) });
+    files.push({ path, data: new Uint8Array(await f.arrayBuffer()), mtime: new Date(f.lastModified) });
   }
   const n = putFiles(files);
   refreshMacros();
@@ -122,7 +196,9 @@ async function loadDropped(items: DataTransferItemList): Promise<void> {
     }
   };
   for (const e of entries) await walk(e, e.isDirectory ? "" : e.name);
-  const loaded = await Promise.all(files.map(async ({ path, file }) => ({ path, data: new Uint8Array(await file.arrayBuffer()) })));
+  const loaded = await Promise.all(
+    files.map(async ({ path, file }) => ({ path, data: new Uint8Array(await file.arrayBuffer()), mtime: new Date(file.lastModified) })),
+  );
   const n = putFiles(loaded);
   refreshMacros();
   status(`${n} 個のファイルを読み込みました`);
@@ -147,7 +223,9 @@ async function loadLocal(): Promise<{ loaded: number; kept: number } | null> {
       .filter((p) => !keep.includes(p))
       .map(async (p) => {
         const r = await fetch(`local/files/${p.split("/").map(encodeURIComponent).join("/")}`);
-        return r.ok ? { path: p, data: new Uint8Array(await r.arrayBuffer()) } : null;
+        if (!r.ok) return null;
+        const lm = r.headers.get("last-modified");
+        return { path: p, data: new Uint8Array(await r.arrayBuffer()), mtime: lm ? new Date(lm) : undefined };
       }),
   );
   const loaded = putFiles(files.filter((f) => f !== null));

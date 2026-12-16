@@ -66,8 +66,8 @@ async function serve(): Promise<void> {
   const hasLocal = !!(values.macros || values.data);
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
-    const send = (status: number, type: string, body: string | Uint8Array) => {
-      res.writeHead(status, { "content-type": type, "cache-control": "no-store" });
+    const send = (status: number, type: string, body: string | Uint8Array, headers: Record<string, string> = {}) => {
+      res.writeHead(status, { "content-type": type, "cache-control": "no-store", ...headers });
       res.end(body);
     };
     try {
@@ -85,7 +85,11 @@ async function serve(): Promise<void> {
         // 一覧にあるパスだけを返す (ディレクトリの外は読ませない)
         const rel = url.pathname.slice("/local/files/".length).split("/").map(decodeURIComponent).join("/");
         const p = localFiles().get(rel);
-        if (p) return send(200, "application/octet-stream", nfs.readFileSync(p));
+        if (p) {
+          // 更新日時を A: のファイルに残せるように返す
+          const mtime = nfs.statSync(p).mtime.toUTCString();
+          return send(200, "application/octet-stream", nfs.readFileSync(p), { "last-modified": mtime });
+        }
       }
       send(404, "text/plain; charset=utf-8", "not found");
     } catch (e) {

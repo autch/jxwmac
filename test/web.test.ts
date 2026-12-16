@@ -4,7 +4,9 @@ import { describe, it } from "node:test";
 import type { KeyEvent } from "../src/core/host.ts";
 import { MemoryFileSystem } from "../src/core/memfs.ts";
 import { type FileStore, PersistentDrive, type StoredEntry } from "../src/web/storage.ts";
+import { driveFiles, stamp, zipFiles } from "../src/web/drive.ts";
 import { KeyboardBridge } from "../src/web/input.ts";
+import { crc32, makeZip } from "../src/web/zip.ts";
 import { type KeyboardLike, toKeyEvent } from "../src/web/keys.ts";
 
 function ev(key: string, mods: Partial<KeyboardLike> = {}): KeyboardLike {
@@ -237,5 +239,82 @@ describe("A: の保存 (PersistentDrive)", () => {
     assert.equal(await drive.restore(), 0);
     assert.equal(drive.persistent, false);
     assert.equal(text(fs.get("A:\\X.TXT")), "x");
+  });
+});
+
+/** テスト用の小さな ZIP の読み取り (中央ディレクトリから、stored だけ)。 */
+function readZip(zip: Uint8Array) {
+  const v = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  const end = zip.length - 22;
+  assert.equal(v.getUint32(end, true), 0x06054b50);
+  const count = v.getUint16(end + 10, true);
+  let p = v.getUint32(end + 16, true);
+  const out: { name: string; data: Uint8Array; crc: number; flags: number; attr: number; date: number; time: number }[] = [];
+  for (let i = 0; i < count; i++) {
+    assert.equal(v.getUint32(p, true), 0x02014b50);
+    const flags = v.getUint16(p + 8, true);
+    const time = v.getUint16(p + 12, true);
+    const date = v.getUint16(p + 14, true);
+    const crc = v.getUint32(p + 16, true);
+    const size = v.getUint32(p + 24, true);
+    const nameLen = v.getUint16(p + 28, true);
+    const attr = v.getUint32(p + 38, true);
+    const off = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(zip.subarray(p + 46, p + 46 + nameLen));
+    assert.equal(v.getUint32(off, true), 0x04034b50);
+    const dataStart = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true);
+    out.push({ name, data: zip.subarray(dataStart, dataStart + size), crc, flags, attr, date, time });
+    p += 46 + nameLen;
+  }
+  return out;
+}
+
+describe("ZIP", () => {
+  it("CRC-32", () => {
+    assert.equal(crc32(new TextEncoder().encode("hello")), 0x3610a686);
+    assert.equal(crc32(new Uint8Array(0)), 0);
+  });
+
+  it("ファイルとディレクトリを、名前 (UTF-8)・中身・日時ごと書く", () => {
+    const mtime = new Date(2026, 11, 16, 14, 30, 42);
+    const sjis = Uint8Array.from([0x82, 0xa0, 0x0d, 0x0a]);
+    const zip = makeZip([
+      { path: "DIR", mtime, dir: true },
+      { path: "DIR/日記.TXT", data: sjis, mtime },
+      { path: "EMPTY.DAT", data: new Uint8Array(0), mtime },
+    ]);
+    const r = readZip(zip);
+    assert.deepEqual(r.map((e) => e.name), ["DIR/", "DIR/日記.TXT", "EMPTY.DAT"]);
+    assert.deepEqual([...r[1].data], [...sjis]);
+    assert.equal(r[1].crc, crc32(sjis));
+    assert.ok(r.every((e) => e.flags & 0x0800), "名前は UTF-8");
+    assert.equal(r[0].attr, 0x10);
+    assert.equal(r[1].date, ((2026 - 1980) << 9) | (12 << 5) | 16);
+    assert.equal(r[1].time, (14 << 11) | (30 << 5) | 21);
+  });
+});
+
+describe("A: の一覧", () => {
+  it("パスを置いたときの名前で組み立て、パスの順に並べ、マクロが書いたものに印を付ける", () => {
+    const fs = new MemoryFileSystem();
+    fs.put("A:\\Data\\jeliza.dat", "x");
+    fs.write("A:\\Diary.txt", new TextEncoder().encode("y"));
+    fs.put("A:\\BJACK.TXT", "z");
+    const files = driveFiles(fs.entries(), (k) => k === "A:\\DIARY.TXT");
+    assert.deepEqual(
+      files.map((f) => [f.path, f.entry.isDir, f.byMacro]),
+      [
+        ["BJACK.TXT", false, false],
+        ["Data", true, false],
+        ["Data\\jeliza.dat", false, false],
+        ["Diary.txt", false, true],
+      ],
+    );
+    const names = readZip(zipFiles(files)).map((e) => e.name);
+    assert.deepEqual(names, ["BJACK.TXT", "Data/", "Data/jeliza.dat", "Diary.txt"]);
+  });
+
+  it("ZIP の名前に使う日時", () => {
+    assert.equal(stamp(new Date(2026, 0, 5, 9, 7)), "20260105-0907");
   });
 });

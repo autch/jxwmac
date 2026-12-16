@@ -29,6 +29,15 @@
   @keyframes blink { 50% { opacity: 0; } }
   #status { min-height: 1.5em; margin-top: 8px; color: var(--dim); white-space: pre-wrap; }
   #status.error { color: #ff8080; }
+  #drive { margin-top: 12px; }
+  #drive summary { cursor: pointer; color: var(--dim); }
+  #drive .actions { display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  #drive table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  #drive th, #drive td { text-align: left; padding: 2px 12px 2px 0; border-bottom: 1px solid var(--line); }
+  #drive th { color: var(--dim); font-weight: normal; }
+  #drive td.size { text-align: right; }
+  #drive td.macro { color: var(--accent); }
+  #drive td button { padding: 0 8px; }
   body.dragging main { outline: 2px dashed var(--accent); outline-offset: -8px; }
 </style>
 </head>
@@ -51,6 +60,18 @@
     <input id="ime" aria-label="キー入力" autocomplete="off" autocapitalize="off" spellcheck="false">
   </div>
   <div id="status">マクロ (.TXT・MACNAME.LST) とデータのファイルを読み込んでください。ページにドロップしても読み込めます。</div>
+  <details id="drive">
+    <summary id="drive-summary">A: のファイル</summary>
+    <div class="actions">
+      <button id="zip-all" disabled>すべて ZIP で保存</button>
+      <button id="zip-macro" disabled>マクロが書いたものを ZIP で保存</button>
+      <label><input id="only-macro" type="checkbox"> マクロが書いたものだけ表示</label>
+    </div>
+    <table>
+      <thead><tr><th>名前</th><th>大きさ</th><th>更新</th><th>由来</th><th></th></tr></thead>
+      <tbody id="drive-body"></tbody>
+    </table>
+  </details>
  </div>
 </main>
 <script type="module" src="main.js"></script>

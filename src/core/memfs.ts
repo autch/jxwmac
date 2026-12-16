@@ -62,17 +62,19 @@ export class MemoryFileSystem implements FileSystem {
     return i <= 2 ? k.slice(0, 3) : k.slice(0, i);
   }
 
-  /** ファイルを置く (親ディレクトリも作る)。 */
-  put(path: string, data: Uint8Array | string): void {
+  /** ファイルを置く (親ディレクトリも作る)。mtime は省略すると今。 */
+  put(path: string, data: Uint8Array | string, mtime: Date = new Date()): void {
     const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
     const k = this.key(path);
     const parts = k.split("\\");
+    // 途中のディレクトリの名前は、渡されたパスの大文字小文字のままにする
+    const names = path.replace(/\\+$/, "").split("\\");
     for (let i = 2; i < parts.length; i++) {
       const dk = parts.slice(0, i).join("\\");
-      if (!this.nodes.has(dk)) this.setNode(dk, { name: parts[i - 1], isDir: true, data: new Uint8Array(), mtime: new Date() });
+      if (!this.nodes.has(dk)) this.setNode(dk, { name: names[i - 1], isDir: true, data: new Uint8Array(), mtime: new Date() });
     }
     const name = path.replace(/\\+$/, "").split("\\").pop()!;
-    this.setNode(k, { name, isDir: false, data: bytes, mtime: new Date() });
+    this.setNode(k, { name, isDir: false, data: bytes, mtime });
   }
 
   get(path: string): Uint8Array | undefined {
