@@ -4,6 +4,10 @@
 TypeScript で書いており、いまは端末 (TUI) で動く。一太郎そのもの (文書の編集モデル) は再現せず、
 ダイアログ・ファイル・文字画面だけで動くマクロ (JELIZA・しりとり・辞書・ゲームなど) を対象にする。
 
+![TAISOU10.TXT (体操１０) を動かしたところ](docs/media/taisou10.gif)
+
+`JSDOC/TAISOU10.TXT` (体操１０: 10 人が同時に体操するアニメーション) を動かしたところ。
+
 対象の範囲は [docs/research/scope.md](docs/research/scope.md)、調査の結果は [docs/research/README.md](docs/research/README.md)、
 仕様が決まらず推測で決めた動作は [docs/semantics.md](docs/semantics.md) にまとめている。
 
