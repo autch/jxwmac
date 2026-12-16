@@ -9,14 +9,15 @@
 //
 // 画面の組み立て・ダイアログ・メニュー・キー待ち・時間・中断はここで行う。
 // 派生クラスが受け持つのは、組み上がった画面を描くこと (present)、ベル (bell)、
-// 入出力に処理を譲ること (macrotask)、キーを keys へ入れることだけ。
+// 入出力に処理を譲ること (macrotask)、キーを keys へ入れること、クリックを click() へ渡すことだけ。
+// クリックはダイアログ・メニュー・メッセージを出している間だけ受け付ける (その間 mouseMode(true) になる)。
 
 import { PRError } from "../core/errors.ts";
 import type { DialogResult, DialogSpec, Host, KeyEvent, MenuSpec, ScreenView } from "../core/host.ts";
 import { strWidth } from "../core/sjis.ts";
 import { DialogUI, accelChar, accelMatch, wrap } from "./dialog.ts";
 import { Grid, type TCell } from "./grid.ts";
-import { KeyQueue } from "./keys.ts";
+import { type Input, isClick, KeyQueue } from "./keys.ts";
 
 export type CursorPos = { row: number; col: number };
 
@@ -47,6 +48,15 @@ export abstract class ScreenHost implements Host {
   protected abstract bell(): void;
   /** 入出力のイベントを処理させてから戻る (マイクロタスクではなく、次のマクロタスクまで待つ)。 */
   protected abstract macrotask(): Promise<void>;
+
+  /** クリックを受け付ける間 true になる。端末はこの間だけマウスの報告を頼む。 */
+  protected mouseMode(_on: boolean): void {}
+
+  /** 画面の (row, col) をクリックした。ダイアログ・メニュー・メッセージを出していなければ捨てる。 */
+  click(row: number, col: number): void {
+    if (this.overlays.length === 0) return;
+    this.keys.pushClick({ row, col });
+  }
 
   /** Beep の音。既定はベル (周波数と長さは使わない)。 */
   protected tone(_seconds: number, _freq: number): void {
@@ -105,11 +115,13 @@ export abstract class ScreenHost implements Host {
 
   private async withOverlay<T>(o: Overlay, f: (repaint: () => void) => Promise<T>): Promise<T> {
     this.overlays.push(o);
+    if (this.overlays.length === 1) this.mouseMode(true);
     this.paint();
     try {
       return await f(() => this.paint());
     } finally {
       this.overlays.splice(this.overlays.indexOf(o), 1);
+      if (this.overlays.length === 0) this.mouseMode(false);
       this.paint();
     }
   }
@@ -117,6 +129,11 @@ export abstract class ScreenHost implements Host {
   private async nextKey(): Promise<KeyEvent> {
     this.checkAbort();
     return this.keys.next();
+  }
+
+  private async nextInput(): Promise<Input> {
+    this.checkAbort();
+    return this.keys.nextInput();
   }
 
   // ---- メッセージ ----
@@ -133,8 +150,9 @@ export abstract class ScreenHost implements Host {
       return null;
     };
     await this.withOverlay(overlay, async () => {
+      // キーかクリックで閉じる
       if (timeoutMs === null) {
-        await this.nextKey();
+        await this.nextInput();
         return;
       }
       await Promise.race([this.sleepRaw(timeoutMs), this.waitKeyOrNever(timeoutMs)]);
@@ -144,8 +162,8 @@ export abstract class ScreenHost implements Host {
   private async waitKeyOrNever(ms: number): Promise<void> {
     const end = Date.now() + ms;
     while (Date.now() < end) {
-      if (this.keys.available()) {
-        this.keys.take();
+      if (this.keys.inputAvailable()) {
+        await this.keys.nextInput();
         return;
       }
       await this.sleepRaw(30);
@@ -161,8 +179,8 @@ export abstract class ScreenHost implements Host {
       (g) => d.draw(g),
       async (repaint) => {
         for (;;) {
-          const k = await this.nextKey();
-          const r = d.key(k);
+          const i = await this.nextInput();
+          const r = isClick(i) ? d.click(i.click.row, i.click.col) : d.key(i);
           if (r === "cancel") return null;
           if (r === "beep") this.bell();
           if (r instanceof Map) return r;
@@ -200,7 +218,14 @@ export abstract class ScreenHost implements Host {
     };
     return this.withOverlay(overlay, async (repaint) => {
       for (;;) {
-        const k = await this.nextKey();
+        const k = await this.nextInput();
+        if (isClick(k)) {
+          // 項目をクリックしたら、それを選んで確定する
+          const { row, col } = k.click;
+          const i = row - top - 1;
+          if (i >= 0 && i < h && col > left && col <= left + w) return items[i].number;
+          continue;
+        }
         if (k.key === "{ESC}") return null;
         if (k.key === "{ENTER}") return items[sel].number;
         if (k.key === "{UP}" || (k.key === "{TAB}" && k.shift)) sel = (sel + h - 1) % h;

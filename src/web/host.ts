@@ -1,5 +1,5 @@
 // ブラウザで動くホスト。画面の組み立てやダイアログは ScreenHost が行い、
-// ここでは Canvas への描画 (斜線も線で描く)・カーソル・キーボードと IME・音だけを受け持つ。
+// ここでは Canvas への描画 (斜線も線で描く)・カーソル・キーボードと IME・マウス・音だけを受け持つ。
 
 import { strWidth } from "../core/sjis.ts";
 import type { Grid } from "../screen/grid.ts";
@@ -49,10 +49,16 @@ export class WebHost extends ScreenHost {
     this.bridge.input((e as InputEvent).isComposing);
     this.fitInput();
   };
-  private onCanvasDown = (e: Event) => {
-    // 画面を押したら入力欄にフォーカスを戻す
+  private onCanvasDown = (e: MouseEvent) => {
+    // 画面を押したら入力欄にフォーカスを戻す。左ボタンならその位置のセルをクリックしたことにする
     e.preventDefault();
     this.inputEl.focus();
+    if (e.button !== 0) return;
+    const r = this.canvas.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;
+    const col = Math.floor(((e.clientX - r.left) / r.width) * this.cols);
+    const row = Math.floor(((e.clientY - r.top) / r.height) * this.rows);
+    if (row >= 0 && row < this.rows && col >= 0 && col < this.cols) this.click(row, col);
   };
 
   constructor(o: WebHostOptions) {

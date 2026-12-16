@@ -25,29 +25,73 @@ export function charKey(ch: string): KeyEvent {
   return { key: ch, code: sjisCode(ch) ?? 0, kind: 0, shift: false, ctrl: false };
 }
 
-/** 受け取った KeyEvent をためて、マクロの側へ渡す。 */
+/** 画面のクリック。位置は 80×25 の画面の 0 始まりの行・桁。 */
+export type Click = { row: number; col: number };
+
+/** キーかクリック。クリックを受け付けるのはダイアログ・メニュー・メッセージを出している間だけ。 */
+export type Input = KeyEvent | { click: Click };
+
+export function isClick(i: Input): i is { click: Click } {
+  return "click" in i;
+}
+
+/**
+ * 受け取ったキーとクリックをためて、マクロの側へ渡す。
+ * キーだけを読む側 (next・take・available) には、クリックは見せずに捨てる。
+ */
 export class KeyQueue {
-  private q: KeyEvent[] = [];
-  private waiters: { res: (k: KeyEvent) => void; rej: (e: unknown) => void }[] = [];
+  private q: Input[] = [];
+  private waiters: { res: (i: Input) => void; rej: (e: unknown) => void; clicks: boolean }[] = [];
 
   push(k: KeyEvent): void {
-    const w = this.waiters.shift();
-    if (w) w.res(k);
-    else this.q.push(k);
+    this.deliver(k);
+  }
+
+  pushClick(c: Click): void {
+    this.deliver({ click: c });
+  }
+
+  private deliver(i: Input): void {
+    const w = this.waiters[0];
+    if (w && (w.clicks || !isClick(i))) {
+      this.waiters.shift();
+      w.res(i);
+    } else if (!w || !isClick(i)) this.q.push(i);
+    // キーだけを待っているところへのクリックは捨てる
+  }
+
+  private dropClicks(): void {
+    while (this.q.length && isClick(this.q[0])) this.q.shift();
   }
 
   available(): boolean {
+    this.dropClicks();
+    return this.q.length > 0;
+  }
+
+  /** キーかクリックがたまっているか。 */
+  inputAvailable(): boolean {
     return this.q.length > 0;
   }
 
   take(): KeyEvent | null {
-    return this.q.shift() ?? null;
+    this.dropClicks();
+    return (this.q.shift() as KeyEvent | undefined) ?? null;
   }
 
+  /** 次のキー。 */
   next(): Promise<KeyEvent> {
-    const k = this.q.shift();
+    this.dropClicks();
+    const k = this.q.shift() as KeyEvent | undefined;
     if (k) return Promise.resolve(k);
-    return new Promise((res, rej) => this.waiters.push({ res, rej }));
+    return new Promise((res, rej) => this.waiters.push({ res: res as (i: Input) => void, rej, clicks: false }));
+  }
+
+  /** 次のキーかクリック。 */
+  nextInput(): Promise<Input> {
+    const i = this.q.shift();
+    if (i) return Promise.resolve(i);
+    return new Promise((res, rej) => this.waiters.push({ res, rej, clicks: true }));
   }
 
   /** 待っている next() をすべて拒否する (中断時)。 */

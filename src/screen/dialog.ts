@@ -36,6 +36,9 @@ export function wrap(text: string, width: number): string[] {
 
 type Field = { text: string; pos: number; scroll: number };
 
+/** クリックで反応する所。draw で描いた位置を覚える。item はラジオボタン・リストの項目 (1 始まり)。 */
+type Hit = { row: number; c1: number; c2: number; control: number; item?: number };
+
 export class DialogUI {
   private spec: DialogSpec;
   private top: number;
@@ -48,6 +51,7 @@ export class DialogUI {
   private sel = new Map<string, number>();
   private listTop = new Map<string, number>();
   private checks = new Map<string, number>();
+  private hits: Hit[] = [];
 
   constructor(spec: DialogSpec, cols: number, rows: number) {
     this.spec = spec;
@@ -104,6 +108,10 @@ export class DialogUI {
     g.box(this.top, this.left, this.innerTop + this.h, this.innerLeft + this.w);
     const maxCol = this.innerLeft + this.w;
     let cursor: { row: number; col: number } | null = null;
+    this.hits = [];
+    const hit = (row: number, c1: number, c2: number, control: number, item?: number) => {
+      if (this.focusable.includes(control)) this.hits.push({ row, c1, c2: Math.min(c2, maxCol), control, item });
+    };
     this.spec.controls.forEach((c, i) => {
       const focused = this.focusable[this.focus] === i;
       if ("title" in c && c.title) {
@@ -141,6 +149,7 @@ export class DialogUI {
           const shown = chars.slice(f.scroll).join("");
           g.fill(r, col, Math.min(col + width, maxCol), { underline: true });
           g.text(r, col, shown, { underline: true }, Math.min(col + width, maxCol));
+          hit(r, col, col + width, i);
           if (focused) cursor = { row: r, col: col + strWidth(chars.slice(f.scroll, f.pos).join("")) };
           break;
         }
@@ -151,6 +160,7 @@ export class DialogUI {
             const label = `(${k + 1 === s ? "*" : " "})${it.label}`;
             const attr: Partial<TCell> = focused && k + 1 === s ? { reverse: true } : {};
             const end = g.text(r, col, label, attr, maxCol);
+            hit(r, col, end, i, k + 1);
             if (c.vertical) r++;
             else col = end + 2;
           });
@@ -159,7 +169,8 @@ export class DialogUI {
         case "check": {
           const [r, col] = this.at(c.x, c.y);
           const on = this.checks.get(c.name);
-          g.text(r, col, `[${on ? "x" : " "}]${c.label}`, focused ? { reverse: true } : {}, maxCol);
+          const end = g.text(r, col, `[${on ? "x" : " "}]${c.label}`, focused ? { reverse: true } : {}, maxCol);
+          hit(r, col, end, i);
           break;
         }
         case "list": {
@@ -174,13 +185,15 @@ export class DialogUI {
             const attr: Partial<TCell> = topIdx + k + 1 === s ? (focused ? { reverse: true } : { underline: true }) : {};
             g.fill(r + k, col, Math.min(col + c.width, maxCol), attr);
             if (it) g.text(r + k, col, it.label, attr, Math.min(col + c.width, maxCol));
+            if (it) hit(r + k, col, col + c.width, i, topIdx + k + 1);
           }
           break;
         }
         case "button": {
           const [r, col] = this.at(c.x, c.y);
           const a = accelChar(c.accel);
-          g.text(r, col, `[${a ? a + " " : ""}${c.label}]`, focused ? { reverse: true } : {}, maxCol);
+          const end = g.text(r, col, `[${a ? a + " " : ""}${c.label}]`, focused ? { reverse: true } : {}, maxCol);
+          hit(r, col, end, i);
           break;
         }
       }
@@ -336,6 +349,45 @@ export class DialogUI {
       return null;
     }
     return this.common(k);
+  }
+
+  /**
+   * 画面の (row, col) をクリックしたとき。そのコントロールにフォーカスを移し、
+   * 文字の欄ならカーソルをそこへ、ラジオボタン・リストならその項目を選び、チェックボックスは切り替え、
+   * ボタンは押したことにする。コントロールのない所は何もしない。
+   */
+  click(row: number, col: number): DialogResult | "beep" | null {
+    const h = this.hits.find((x) => x.row === row && col >= x.c1 && col < x.c2);
+    if (!h) return null;
+    this.focus = this.focusable.indexOf(h.control);
+    const c = this.spec.controls[h.control];
+    switch (c.type) {
+      case "text":
+      case "number":
+      case "float": {
+        const f = this.fields.get(c.name)!;
+        const chars = Array.from(f.text);
+        // クリックした桁にかかる文字の前へ。文字より右なら末尾へ
+        let pos = f.scroll;
+        let x = h.c1;
+        while (pos < chars.length && x + strWidth(chars[pos]) <= col) x += strWidth(chars[pos++]);
+        f.pos = pos;
+        return null;
+      }
+      case "radio":
+        this.sel.set(c.name, h.item!);
+        return null;
+      case "list":
+        this.sel.set(c.name, h.item!);
+        this.syncLink(c);
+        return null;
+      case "check":
+        this.checks.set(c.name, this.checks.get(c.name) ? 0 : 1);
+        return null;
+      case "button":
+        return this.result(c.name);
+    }
+    return null;
   }
 
   /** 移動と頭文字。 */

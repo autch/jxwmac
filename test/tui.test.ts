@@ -5,12 +5,14 @@ import { DialogUI } from "../src/screen/dialog.ts";
 import { Grid } from "../src/screen/grid.ts";
 import { diff } from "../src/tui/ansi.ts";
 import { TuiHost } from "../src/tui/host.ts";
-import { parseKeys } from "../src/tui/keys.ts";
-import type { ScreenView } from "../src/core/host.ts";
+import { charKey, isClick } from "../src/screen/keys.ts";
+import { MOUSE_OFF, MOUSE_ON, parseKeys } from "../src/tui/keys.ts";
+import type { KeyEvent, ScreenView } from "../src/core/host.ts";
 
 describe("キー入力の解析", () => {
   it("文字・機能キー・エスケープシーケンス", () => {
-    const { keys, pending } = parseKeys("a\r\x1b[A\x1b[3~\x7fあ\x1b[Z");
+    const { keys: events, pending } = parseKeys("a\r\x1b[A\x1b[3~\x7fあ\x1b[Z");
+    const keys = events.filter((k): k is KeyEvent => !isClick(k));
     assert.deepEqual(
       keys.map((k) => k.key),
       ["a", "{ENTER}", "{UP}", "{DEL}", "{BS}", "あ", "{TAB}"],
@@ -18,6 +20,13 @@ describe("キー入力の解析", () => {
     assert.equal(keys[5].code, 0x82a0);
     assert.equal(keys[6].shift, true);
     assert.equal(pending, "");
+  });
+
+  it("SGR のマウス報告は、左ボタンを押したときだけクリックにする", () => {
+    // 左を押す (桁 10・行 5)、離す、ホイール、右ボタン、Shift+左
+    const { keys, pending } = parseKeys("\x1b[<0;10;5Mx\x1b[<0;10;5m\x1b[<64;1;1M\x1b[<2;3;3M\x1b[<4;2;7M\x1b[<0;1");
+    assert.deepEqual(keys, [{ click: { row: 4, col: 9 } }, charKey("x"), { click: { row: 6, col: 1 } }]);
+    assert.equal(pending, "\x1b[<0;1");
   });
 
   it("末尾の ESC は続きを待つ", () => {
@@ -92,6 +101,28 @@ describe("文書のカーソル", () => {
     input.write("\r");
     assert.equal(await done, true);
     assert.match(take(), /\x1b\[\?25l$/);
+    h.stop();
+  });
+  it("マウスの報告は、ダイアログを出している間だけ頼み、端末のクリックを受け取る", async () => {
+    const { h, input, take } = host();
+    h.start();
+    h.render(view);
+    take();
+    const done = h.showDialog({
+      x: 1,
+      y: 1,
+      w: 20,
+      h: 1,
+      controls: [{ type: "button", name: "ok", x: 1, y: 1, label: "OK", accel: "", number: 7 }],
+      disabled: new Set(),
+    });
+    await new Promise((r) => setImmediate(r));
+    assert.ok(take().startsWith(MOUSE_ON));
+    // ダイアログの左下は画面の下から 2 行目。ボタンは枠の中の 1 行目・1 桁目 (画面の 23 行目・2 桁目、1 始まり)
+    input.write("\x1b[<0;3;23M\x1b[<0;3;23m");
+    const r = await done;
+    assert.equal(r?.get("ok"), 7);
+    assert.ok(take().includes(MOUSE_OFF));
     h.stop();
   });
 });

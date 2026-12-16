@@ -24,6 +24,8 @@
   /* キーと IME の入力欄。ふだんは見えず、変換中だけ変換中の文字を出す。セルの高さは 100cqw / 40 */
   #ime { position: absolute; margin: 0; padding: 0; border: 0; outline: none; background: transparent; color: transparent; caret-color: transparent;
          font-size: calc(100cqw / 40 * 0.94); line-height: calc(100cqw / 40); opacity: 0; }
+  /* 変換中でなければクリックを下の画面 (Canvas) へ通す */
+  #ime:not(.composing) { pointer-events: none; }
   #ime.composing { opacity: 1; background: #000; color: #fff; text-decoration: underline; z-index: 1; }
   #cursor { position: absolute; pointer-events: none; background: linear-gradient(to top, #fff 0 12.5%, transparent 12.5%); animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }

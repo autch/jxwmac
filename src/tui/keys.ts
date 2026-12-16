@@ -1,7 +1,8 @@
-// 端末の raw モード入力を KeyEvent に変換する。
+// 端末の raw モード入力を KeyEvent とクリックに変換する。
+// クリックは xterm の SGR 形式のマウス報告 (ESC [ < ボタン ; 桁 ; 行 M) で受ける。
 
 import type { KeyEvent } from "../core/host.ts";
-import { charKey, funcKey } from "../screen/keys.ts";
+import { type Click, charKey, funcKey, type Input, isClick } from "../screen/keys.ts";
 
 const CSI_KEYS: Record<string, string> = {
   A: "{UP}",
@@ -38,9 +39,13 @@ const TILDE_KEYS: Record<string, string> = {
   "21": "{F10}",
 };
 
-/** 端末から読んだ文字列を KeyEvent に分ける。ESC で終わる断片は pending として返す。 */
-export function parseKeys(input: string): { keys: KeyEvent[]; pending: string } {
-  const keys: KeyEvent[] = [];
+/** マウスの報告を頼む (ボタンを押した・離した、SGR 形式) / やめる。 */
+export const MOUSE_ON = "\x1b[?1000h\x1b[?1006h";
+export const MOUSE_OFF = "\x1b[?1006l\x1b[?1000l";
+
+/** 端末から読んだ文字列を、キーとクリックに分ける。ESC で終わる断片は pending として返す。 */
+export function parseKeys(input: string): { keys: Input[]; pending: string } {
+  const keys: Input[] = [];
   let i = 0;
   const s = input;
   while (i < s.length) {
@@ -48,6 +53,19 @@ export function parseKeys(input: string): { keys: KeyEvent[]; pending: string } 
     if (c === "\x1b") {
       if (i + 1 >= s.length) return { keys, pending: s.slice(i) };
       const n = s[i + 1];
+      if (n === "[" && s[i + 2] === "<") {
+        // SGR のマウス報告。左ボタンを押したときだけクリックにする (離した・ホイール・ドラッグは捨てる)
+        const m = /^\x1b\[<(\d+);(\d+);(\d+)([Mm])/.exec(s.slice(i));
+        if (!m) {
+          if (/^\x1b\[<[0-9;]*$/.test(s.slice(i))) return { keys, pending: s.slice(i) };
+          i += 3;
+          continue;
+        }
+        const b = Number(m[1]);
+        if (m[4] === "M" && (b & ~(4 | 8 | 16)) === 0) keys.push({ click: { row: Number(m[3]) - 1, col: Number(m[2]) - 1 } });
+        i += m[0].length;
+        continue;
+      }
       if (n === "[" || n === "O") {
         // CSI / SS3
         let j = i + 2;
@@ -90,17 +108,19 @@ export function parseKeys(input: string): { keys: KeyEvent[]; pending: string } 
   return { keys, pending: "" };
 }
 
-/** 端末から読んだ文字列を KeyEvent に分けて渡す。ESC 単独か続きがあるかは少し待って決める。 */
+/** 端末から読んだ文字列を KeyEvent とクリックに分けて渡す。ESC 単独か続きがあるかは少し待って決める。 */
 export class TerminalKeyDecoder {
   private pending = "";
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly onKey: (k: KeyEvent) => void;
   private readonly onInterrupt: () => void;
+  private readonly onClick: (c: Click) => void;
 
-  constructor(onKey: (k: KeyEvent) => void, onInterrupt: () => void) {
+  constructor(onKey: (k: KeyEvent) => void, onInterrupt: () => void, onClick: (c: Click) => void = () => {}) {
     this.onKey = onKey;
     this.onInterrupt = onInterrupt;
+    this.onClick = onClick;
   }
 
   feed(data: string): void {
@@ -116,13 +136,15 @@ export class TerminalKeyDecoder {
         const p = this.pending;
         this.pending = "";
         this.timer = null;
-        if (p.startsWith("\x1b")) this.emit(funcKey("{ESC}"));
+        // 途中で切れたマウスの報告は捨てる
+        if (p.startsWith("\x1b") && !p.startsWith("\x1b[<")) this.emit(funcKey("{ESC}"));
       }, 40);
     }
   }
 
-  private emit(k: KeyEvent): void {
-    if (k.ctrl && k.key === "^C") this.onInterrupt();
+  private emit(k: Input): void {
+    if (isClick(k)) this.onClick(k.click);
+    else if (k.ctrl && k.key === "^C") this.onInterrupt();
     else this.onKey(k);
   }
 }
