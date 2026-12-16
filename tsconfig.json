@@ -14,5 +14,7 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["src", "test"]
+  "include": ["src", "test", "tools/web.ts"],
+  // ブラウザ版は DOM の型で検査する (tsconfig.web.json)
+  "exclude": ["src/web"]
 }

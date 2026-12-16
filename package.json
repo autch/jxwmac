@@ -13,10 +13,13 @@
   "scripts": {
     "typecheck": "tsc --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test": "node --test 'test/**/*.test.ts'",
-    "start": "node src/cli.ts"
+    "start": "node src/cli.ts",
+    "web": "node tools/web.ts",
+    "web:build": "node tools/web.ts build"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
+    "esbuild": "^0.28.2",
     "typescript": "^5.9.3"
   }
 }

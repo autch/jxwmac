@@ -1,9 +1,10 @@
 {
-  // ブラウザでも動く部分 (core・screen) が Node の API に頼っていないかを確かめる。
+  // ブラウザで動く部分 (core・screen・web) を、Node の型なしで検査する。
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "lib": ["es2023", "dom"],
+    "lib": ["es2023", "dom", "dom.iterable"],
     "types": []
   },
-  "include": ["src/core", "src/screen"]
+  "include": ["src/core", "src/screen", "src/web"],
+  "exclude": []
 }

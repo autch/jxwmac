@@ -13,3 +13,6 @@ node_modules/
 /JSDOC/*.JAW
 /JSDOC.LZH
 /docs/research/help/
+
+# ブラウザ版のビルド結果
+/dist/
