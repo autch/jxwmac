@@ -1,7 +1,7 @@
 // 端末の raw モード入力を KeyEvent に変換する。
 
 import type { KeyEvent } from "../core/host.ts";
-import { sjisCode } from "../core/sjis.ts";
+import { charKey, funcKey } from "../screen/keys.ts";
 
 const CSI_KEYS: Record<string, string> = {
   A: "{UP}",
@@ -37,27 +37,6 @@ const TILDE_KEYS: Record<string, string> = {
   "20": "{F9}",
   "21": "{F10}",
 };
-
-/** 機能キーの文字コード (GetKey の形式 1 用)。PC-98 のカーソルキーのコードに合わせる。 */
-const FUNC_CODES: Record<string, number> = {
-  "{ESC}": 0x1b,
-  "{ENTER}": 0x0d,
-  "{TAB}": 0x09,
-  "{BS}": 0x08,
-  "{DEL}": 0x7f,
-  "{UP}": 0x1e,
-  "{DOWN}": 0x1f,
-  "{LEFT}": 0x1d,
-  "{RIGHT}": 0x1c,
-};
-
-export function funcKey(key: string, mods: { shift?: boolean; ctrl?: boolean } = {}): KeyEvent {
-  return { key, code: FUNC_CODES[key] ?? 0, kind: 1, shift: !!mods.shift, ctrl: !!mods.ctrl };
-}
-
-export function charKey(ch: string): KeyEvent {
-  return { key: ch, code: sjisCode(ch) ?? 0, kind: 0, shift: false, ctrl: false };
-}
 
 /** 端末から読んだ文字列を KeyEvent に分ける。ESC で終わる断片は pending として返す。 */
 export function parseKeys(input: string): { keys: KeyEvent[]; pending: string } {
@@ -111,13 +90,18 @@ export function parseKeys(input: string): { keys: KeyEvent[]; pending: string } 
   return { keys, pending: "" };
 }
 
-/** stdin から KeyEvent を受け取ってためる。 */
-export class KeyQueue {
-  private q: KeyEvent[] = [];
-  private waiters: { res: (k: KeyEvent) => void; rej: (e: unknown) => void }[] = [];
+/** 端末から読んだ文字列を KeyEvent に分けて渡す。ESC 単独か続きがあるかは少し待って決める。 */
+export class TerminalKeyDecoder {
   private pending = "";
-  private timer: NodeJS.Timeout | null = null;
-  onInterrupt: () => void = () => {};
+  private timer: ReturnType<typeof setTimeout> | null = null;
+
+  private readonly onKey: (k: KeyEvent) => void;
+  private readonly onInterrupt: () => void;
+
+  constructor(onKey: (k: KeyEvent) => void, onInterrupt: () => void) {
+    this.onKey = onKey;
+    this.onInterrupt = onInterrupt;
+  }
 
   feed(data: string): void {
     if (this.timer) {
@@ -126,50 +110,19 @@ export class KeyQueue {
     }
     const { keys, pending } = parseKeys(this.pending + data);
     this.pending = pending;
-    for (const k of keys) this.push(k);
+    for (const k of keys) this.emit(k);
     if (this.pending) {
-      // ESC 単独か、続きが来るのかを少し待って判断する
       this.timer = setTimeout(() => {
         const p = this.pending;
         this.pending = "";
         this.timer = null;
-        if (p.startsWith("\x1b")) this.push(funcKey("{ESC}"));
+        if (p.startsWith("\x1b")) this.emit(funcKey("{ESC}"));
       }, 40);
     }
   }
 
-  private push(k: KeyEvent): void {
-    if (k.ctrl && k.key === "^C") {
-      this.onInterrupt();
-      return;
-    }
-    const w = this.waiters.shift();
-    if (w) w.res(k);
-    else this.q.push(k);
-  }
-
-  available(): boolean {
-    return this.q.length > 0;
-  }
-
-  take(): KeyEvent | null {
-    return this.q.shift() ?? null;
-  }
-
-  next(): Promise<KeyEvent> {
-    const k = this.q.shift();
-    if (k) return Promise.resolve(k);
-    return new Promise((res, rej) => this.waiters.push({ res, rej }));
-  }
-
-  /** 待っている next() をすべて拒否する (中断時)。 */
-  rejectAll(err: unknown): void {
-    const ws = this.waiters;
-    this.waiters = [];
-    for (const w of ws) w.rej(err);
-  }
-
-  flush(): void {
-    this.q = [];
+  private emit(k: KeyEvent): void {
+    if (k.ctrl && k.key === "^C") this.onInterrupt();
+    else this.onKey(k);
   }
 }

@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { Grid, diff } from "../src/tui/grid.ts";
-import { parseKeys } from "../src/tui/keys.ts";
 import { PassThrough } from "node:stream";
-import { DialogUI, TuiHost } from "../src/tui/host.ts";
+import { DialogUI } from "../src/screen/dialog.ts";
+import { Grid } from "../src/screen/grid.ts";
+import { diff } from "../src/tui/ansi.ts";
+import { TuiHost } from "../src/tui/host.ts";
+import { parseKeys } from "../src/tui/keys.ts";
 import type { ScreenView } from "../src/core/host.ts";
 
 describe("キー入力の解析", () => {

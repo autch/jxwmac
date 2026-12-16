@@ -1,29 +1,11 @@
-// 端末に描く 80×25 のセルバッファと差分描画。
+// セルバッファ (screen/grid.ts) を端末へ差分で描く。
 //
 // PC-98 では SJIS の全角文字は常に 2 桁だったが、端末では Unicode の「幅が曖昧な文字」(○ □ │ など) が
 // 1 桁で描かれることがある。レイアウトが崩れないよう、セルごとにカーソル位置を絶対指定して描き、
 // 曖昧な文字を 1 桁で描く端末では右側に空白を補う。全角の罫線は 2 桁ぶんの罫線文字に展開する。
 
-import type { Cell } from "../core/host.ts";
-import { charWidth, pc98HalfGlyph } from "../core/sjis.ts";
-
-export type TCell = {
-  ch: string;
-  /** 2 桁ぶんの文字 (次のセルは cont) */
-  wide: boolean;
-  cont: boolean;
-  fg: number; // 0:既定 1-7: 一太郎の色番号
-  reverse: boolean;
-  underline: boolean;
-  bold: boolean;
-  keisen: boolean;
-};
-
-const BLANK: TCell = { ch: " ", wide: false, cont: false, fg: 0, reverse: false, underline: false, bold: false, keisen: false };
-
-export function blankCell(): TCell {
-  return { ...BLANK };
-}
+import { pc98HalfGlyph } from "../core/sjis.ts";
+import type { Grid, TCell } from "../screen/grid.ts";
 
 /** East Asian Width が A (曖昧) の主な範囲。 */
 const AMBIGUOUS: [number, number][] = [
@@ -64,87 +46,6 @@ function keisenRight(ch: string): string {
   if (heavy.includes(ch)) return "━";
   if (light.includes(ch)) return "─";
   return " ";
-}
-
-export class Grid {
-  readonly cols: number;
-  readonly rows: number;
-  cells: TCell[][];
-
-  constructor(cols: number, rows: number) {
-    this.cols = cols;
-    this.rows = rows;
-    this.cells = Array.from({ length: rows }, () => Array.from({ length: cols }, blankCell));
-  }
-
-  clear(): void {
-    for (const r of this.cells) for (let c = 0; c < r.length; c++) r[c] = blankCell();
-  }
-
-  /** c 桁に 1 セル置く。全角の途中を壊す場合は空白にする。 */
-  set(r: number, c: number, cell: TCell): void {
-    if (r < 0 || r >= this.rows || c < 0 || c >= this.cols) return;
-    const row = this.cells[r];
-    if (row[c].cont && c > 0) row[c - 1] = blankCell();
-    if (row[c].wide && c + 1 < this.cols) row[c + 1] = blankCell();
-    if (cell.wide) {
-      if (c + 1 >= this.cols) {
-        row[c] = blankCell();
-        return;
-      }
-      if (row[c + 1].wide && c + 2 < this.cols) row[c + 2] = blankCell();
-      row[c] = cell;
-      row[c + 1] = { ...cell, ch: "", wide: false, cont: true };
-    } else {
-      row[c] = cell;
-    }
-  }
-
-  /** 文字列を書く。書き終えた桁を返す。maxCol を越える部分は書かない。 */
-  text(r: number, c: number, s: string, attr: Partial<TCell> = {}, maxCol = this.cols): number {
-    for (const ch of Array.from(s)) {
-      const w = charWidth(ch);
-      if (c + w > maxCol) break;
-      this.set(r, c, { ...BLANK, ...attr, ch, wide: w === 2, cont: false });
-      c += w;
-    }
-    return c;
-  }
-
-  fill(r: number, c1: number, c2: number, attr: Partial<TCell> = {}): void {
-    for (let c = c1; c < c2; c++) this.set(r, c, { ...BLANK, ...attr });
-  }
-
-  /** 中核の Cell を置く。 */
-  putCore(r: number, c: number, cell: Cell): void {
-    if (cell.cont) return;
-    this.set(r, c, {
-      ch: cell.ch,
-      wide: cell.wide,
-      cont: false,
-      fg: cell.color ?? 0,
-      reverse: !!cell.reverse,
-      underline: !!cell.underline,
-      bold: !!cell.bold,
-      keisen: !!cell.keisen,
-    });
-  }
-
-  /** 箱を描く (外枠の座標)。中は空白で塗る。 */
-  box(top: number, left: number, bottom: number, right: number, attr: Partial<TCell> = {}): void {
-    for (let r = top; r <= bottom; r++) {
-      for (let c = left; c <= right; c++) {
-        let ch = " ";
-        if (r === top || r === bottom) ch = "─";
-        if (c === left || c === right) ch = "│";
-        if (r === top && c === left) ch = "┌";
-        if (r === top && c === right) ch = "┐";
-        if (r === bottom && c === left) ch = "└";
-        if (r === bottom && c === right) ch = "┘";
-        this.set(r, c, { ...BLANK, ...attr, ch });
-      }
-    }
-  }
 }
 
 export type RenderOptions = {

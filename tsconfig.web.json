@@ -1,0 +1,9 @@
+{
+  // ブラウザでも動く部分 (core・screen) が Node の API に頼っていないかを確かめる。
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom"],
+    "types": []
+  },
+  "include": ["src/core", "src/screen"]
+}

@@ -43,13 +43,14 @@ node src/cli.ts --macros JSDOC --list
 
 ```sh
 npm test            # node:test
-npm run typecheck   # tsc --noEmit
+npm run typecheck   # tsc --noEmit (core・screen は Node の型なしでも検査する)
 ```
 
 | ディレクトリ | 中身 |
 |---|---|
 | `src/core/` | 字句解析・構文解析・インタプリタ・組込関数・文字画面 (UI に依存しない) |
-| `src/tui/` | 端末のホスト (セルバッファの差分描画、ダイアログ、キー入力) |
+| `src/screen/` | 80×25 の文字画面のホストの共通部分 (セルバッファ、ダイアログ、メニュー、キー待ち)。端末にもブラウザにも依存しない |
+| `src/tui/` | 端末のホスト (raw モード、ANSI の差分描画、エスケープシーケンスの解析) |
 | `src/node/` | Node 用のファイルシステムとマクロの読み込み |
 | `test/` | テスト。`JSDOC/` のマクロを実際に動かすものもある (データはテスト用に作ったもの) |
 | `tools/` | 調査用のスクリプト。`extract_tables.py` は手元の一太郎 5 から関数表などを抽出する |
