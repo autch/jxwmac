@@ -1,16 +1,22 @@
 // ブラウザで動くホスト。画面の組み立てやダイアログは ScreenHost が行い、
-// ここでは Canvas への描画・カーソル・キーボード・音だけを受け持つ。
+// ここでは Canvas への描画・カーソル・キーボードと IME・音だけを受け持つ。
 
+import { strWidth } from "../core/sjis.ts";
 import type { Grid } from "../screen/grid.ts";
 import { type CursorPos, ScreenHost } from "../screen/host.ts";
-import { toKeyEvent } from "./keys.ts";
-import { CanvasScreen } from "./render.ts";
+import { KeyboardBridge } from "./input.ts";
+import { CanvasScreen, FONT_FAMILY } from "./render.ts";
 
 export type WebHostOptions = {
-  /** 文字画面を描く Canvas。キー入力もここで受ける (tabIndex を持たせておく)。 */
+  /** 文字画面を描く Canvas */
   canvas: HTMLCanvasElement;
   /** カーソル。Canvas と同じ大きさの親要素の中に置き、位置と大きさを % で決める。 */
   cursor: HTMLElement;
+  /**
+   * キーと IME の入力を受ける欄。cursor と同じ親要素の中に置く。カーソルの位置へ動かし、
+   * IME で変換している間だけ見えるようにする (class "composing" を付ける)。
+   */
+  input: HTMLInputElement;
   /** Beep を鳴らす。利用者の操作の中で作ったもの (自動再生の制限があるため)。 */
   audio?: AudioContext | null;
 };
@@ -19,24 +25,41 @@ export class WebHost extends ScreenHost {
   private screen: CanvasScreen;
   private canvas: HTMLCanvasElement;
   private cursorEl: HTMLElement;
+  private inputEl: HTMLInputElement;
+  private bridge: KeyboardBridge;
   private audio: AudioContext | null;
   private lastGrid: Grid | null = null;
   private channel = new MessageChannel();
   private ticks: (() => void)[] = [];
   private resizeObserver: ResizeObserver;
 
-  private onKeyDown = (e: KeyboardEvent) => {
-    const k = toKeyEvent(e);
-    if (k === null) return;
+  private onKeyDown = (e: KeyboardEvent) => this.bridge.keydown(e);
+  private onCompositionStart = () => {
+    this.bridge.compositionStart();
+    this.inputEl.classList.add("composing");
+  };
+  private onCompositionEnd = () => {
+    this.bridge.compositionEnd();
+    this.inputEl.classList.remove("composing");
+    this.fitInput();
+  };
+  private onInput = (e: Event) => {
+    this.bridge.input((e as InputEvent).isComposing);
+    this.fitInput();
+  };
+  private onCanvasDown = (e: Event) => {
+    // 画面を押したら入力欄にフォーカスを戻す
     e.preventDefault();
-    if (k === "abort") this.abort();
-    else this.keys.push(k);
+    this.inputEl.focus();
   };
 
   constructor(o: WebHostOptions) {
     super();
     this.canvas = o.canvas;
     this.cursorEl = o.cursor;
+    this.inputEl = o.input;
+    this.inputEl.style.fontFamily = FONT_FAMILY;
+    this.bridge = new KeyboardBridge(o.input, { key: (k) => this.keys.push(k), abort: () => this.abort() });
     this.audio = o.audio ?? null;
     this.screen = new CanvasScreen(o.canvas, this.cols, this.rows);
     this.channel.port1.onmessage = () => {
@@ -50,17 +73,32 @@ export class WebHost extends ScreenHost {
   start(): void {
     if (this.active) return;
     this.active = true;
-    this.canvas.addEventListener("keydown", this.onKeyDown);
+    const el = this.inputEl;
+    el.value = "";
+    el.classList.remove("composing");
+    el.addEventListener("keydown", this.onKeyDown);
+    el.addEventListener("compositionstart", this.onCompositionStart);
+    el.addEventListener("compositionend", this.onCompositionEnd);
+    el.addEventListener("input", this.onInput);
+    this.canvas.addEventListener("mousedown", this.onCanvasDown);
     this.resizeObserver.observe(this.canvas);
-    this.canvas.focus();
     this.paint();
+    el.focus();
   }
 
   /** キー入力の受け付けをやめる。画面はそのまま残す。 */
   stop(): void {
     if (!this.active) return;
     this.active = false;
-    this.canvas.removeEventListener("keydown", this.onKeyDown);
+    const el = this.inputEl;
+    el.removeEventListener("keydown", this.onKeyDown);
+    el.removeEventListener("compositionstart", this.onCompositionStart);
+    el.removeEventListener("compositionend", this.onCompositionEnd);
+    el.removeEventListener("input", this.onInput);
+    this.canvas.removeEventListener("mousedown", this.onCanvasDown);
+    el.blur();
+    el.value = "";
+    el.classList.remove("composing");
     this.resizeObserver.disconnect();
     this.cursorEl.hidden = true;
     this.channel.port1.close();
@@ -73,6 +111,7 @@ export class WebHost extends ScreenHost {
   }
 
   private placeCursor(cursor: CursorPos | null): void {
+    this.placeInput(cursor);
     const el = this.cursorEl;
     if (!cursor) {
       el.hidden = true;
@@ -88,6 +127,28 @@ export class WebHost extends ScreenHost {
     el.style.animation = "none";
     void el.offsetWidth;
     el.style.animation = "";
+  }
+
+  /**
+   * 入力欄をカーソルの位置へ動かす (変換中の文字と変換候補の窓がそこに出る)。
+   * カーソルが無いときはガイダンスラインの左端に置く。
+   */
+  private placeInput(cursor: CursorPos | null): void {
+    const pos = cursor ?? { row: this.rows - 2, col: 0 };
+    this.inputCol = pos.col;
+    const el = this.inputEl;
+    el.style.left = `${(pos.col / this.cols) * 100}%`;
+    el.style.top = `${(pos.row / this.rows) * 100}%`;
+    el.style.height = `${(1 / this.rows) * 100}%`;
+    this.fitInput();
+  }
+
+  private inputCol = 0;
+
+  /** 入力欄の幅を、変換中の文字列の幅 (と次の 1 桁) にする。右端は越えない。下の画面を隠しすぎないため。 */
+  private fitInput(): void {
+    const w = Math.min(this.cols - this.inputCol, strWidth(this.inputEl.value) + 1);
+    this.inputEl.style.width = `${(Math.max(1, w) / this.cols) * 100}%`;
   }
 
   protected bell(): void {

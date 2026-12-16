@@ -18,9 +18,13 @@
   #files { color: var(--dim); }
   main { padding: 16px; }
   #column { width: min(100%, 1280px, calc((100vh - 140px) * 1.6)); margin: 0 auto; }
-  #frame { position: relative; width: 100%; aspect-ratio: 640 / 400; background: #000; }
+  #frame { position: relative; width: 100%; aspect-ratio: 640 / 400; background: #000; container-type: inline-size; }
   #screen { display: block; width: 100%; height: 100%; outline: none; image-rendering: pixelated; }
   #frame:focus-within { box-shadow: 0 0 0 1px #2a4a5a; }
+  /* キーと IME の入力欄。ふだんは見えず、変換中だけ変換中の文字を出す。セルの高さは 100cqw / 40 */
+  #ime { position: absolute; margin: 0; padding: 0; border: 0; outline: none; background: transparent; color: transparent; caret-color: transparent;
+         font-size: calc(100cqw / 40 * 0.94); line-height: calc(100cqw / 40); opacity: 0; }
+  #ime.composing { opacity: 1; background: #000; color: #fff; text-decoration: underline; z-index: 1; }
   #cursor { position: absolute; pointer-events: none; background: linear-gradient(to top, #fff 0 12.5%, transparent 12.5%); animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
   #status { min-height: 1.5em; margin-top: 8px; color: var(--dim); white-space: pre-wrap; }
@@ -41,8 +45,9 @@
 <main>
  <div id="column">
   <div id="frame">
-    <canvas id="screen" tabindex="0" aria-label="マクロの画面"></canvas>
+    <canvas id="screen" aria-label="マクロの画面"></canvas>
     <div id="cursor" hidden></div>
+    <input id="ime" aria-label="キー入力" autocomplete="off" autocapitalize="off" spellcheck="false">
   </div>
   <div id="status">マクロ (.TXT・MACNAME.LST) とデータのファイルを読み込んでください。ページにドロップしても読み込めます。</div>
  </div>

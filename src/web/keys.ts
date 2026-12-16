@@ -39,6 +39,8 @@ export type KeyboardLike = {
   metaKey: boolean;
   ctrlKey: boolean;
   shiftKey: boolean;
+  /** IME が受け取ったキーは 229 になる (Safari では確定の Enter も) */
+  keyCode?: number;
 };
 
 /**
@@ -46,7 +48,7 @@ export type KeyboardLike = {
  * (IME の変換中、修飾キーだけ、Alt や Meta との組み合わせなど。ブラウザの操作に任せる)。
  */
 export function toKeyEvent(e: KeyboardLike): KeyEvent | "abort" | null {
-  if (e.isComposing || e.key === "Process" || e.key === "Unidentified") return null;
+  if (e.isComposing || e.keyCode === 229 || e.key === "Process" || e.key === "Unidentified") return null;
   if (e.altKey || e.metaKey) return null;
   if (e.key === "Pause" || (e.ctrlKey && (e.key === "c" || e.key === "C"))) return "abort";
   const f = FUNC[e.key];

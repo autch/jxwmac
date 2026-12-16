@@ -17,6 +17,7 @@ import { WebHost } from "./host.ts";
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("screen");
 const cursorEl = $<HTMLElement>("cursor");
+const inputEl = $<HTMLInputElement>("ime");
 const macroSelect = $<HTMLSelectElement>("macros");
 const runButton = $<HTMLButtonElement>("run");
 const stopButton = $<HTMLButtonElement>("stop");
@@ -144,7 +145,7 @@ async function run(file: string): Promise<void> {
     return;
   }
 
-  const host = new WebHost({ canvas, cursor: cursorEl, audio });
+  const host = new WebHost({ canvas, cursor: cursorEl, input: inputEl, audio });
   running = host;
   runButton.disabled = true;
   stopButton.disabled = false;
@@ -195,7 +196,6 @@ runButton.addEventListener("click", () => {
 });
 stopButton.addEventListener("click", () => {
   running?.abort();
-  canvas.focus();
 });
 macroSelect.addEventListener("dblclick", () => runButton.click());
 for (const id of ["pick-dir", "pick-files"]) {
