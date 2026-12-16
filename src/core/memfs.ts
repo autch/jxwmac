@@ -6,9 +6,45 @@ import type { DirEntry, FileSystem } from "./fs.ts";
 
 type Node = { name: string; isDir: boolean; data: Uint8Array; mtime: Date };
 
+/** ファイルかディレクトリ 1 つ。key は大文字にした絶対パス ("A:\DIR\FILE")。 */
+export type MemEntry = Node & { key: string };
+
 export class MemoryFileSystem implements FileSystem {
   private nodes = new Map<string, Node>();
   private driveList: string[];
+  /**
+   * 中身が変わったときに呼ぶ (ブラウザ版の保存に使う)。entry が null なら消えた。
+   * ドライブのルートは知らせない。
+   */
+  onChange: ((key: string, entry: MemEntry | null) => void) | null = null;
+
+  private setNode(k: string, n: Node): void {
+    this.nodes.set(k, n);
+    this.onChange?.(k, { ...n, key: k });
+  }
+
+  private deleteNode(k: string): void {
+    if (this.nodes.delete(k)) this.onChange?.(k, null);
+  }
+
+  /** ドライブのルートを除く、すべてのファイルとディレクトリ。 */
+  entries(): MemEntry[] {
+    return [...this.nodes].filter(([k]) => !k.endsWith("\\")).map(([key, n]) => ({ ...n, key }));
+  }
+
+  /** entries() で書き出したものを戻す。onChange は呼ばない。 */
+  restore(entries: Iterable<MemEntry>): void {
+    for (const e of entries) {
+      const k = this.key(e.key);
+      if (k.endsWith("\\")) continue;
+      this.nodes.set(k, { name: e.name, isDir: e.isDir, data: e.data, mtime: e.mtime });
+    }
+  }
+
+  /** ドライブのルートだけにする。onChange は呼ばない。 */
+  clear(): void {
+    for (const k of [...this.nodes.keys()]) if (!k.endsWith("\\")) this.nodes.delete(k);
+  }
 
   constructor(drives: string[] = ["A"]) {
     this.driveList = drives.map((d) => d.toUpperCase());
@@ -33,10 +69,10 @@ export class MemoryFileSystem implements FileSystem {
     const parts = k.split("\\");
     for (let i = 2; i < parts.length; i++) {
       const dk = parts.slice(0, i).join("\\");
-      if (!this.nodes.has(dk)) this.nodes.set(dk, { name: parts[i - 1], isDir: true, data: new Uint8Array(), mtime: new Date() });
+      if (!this.nodes.has(dk)) this.setNode(dk, { name: parts[i - 1], isDir: true, data: new Uint8Array(), mtime: new Date() });
     }
     const name = path.replace(/\\+$/, "").split("\\").pop()!;
-    this.nodes.set(k, { name, isDir: false, data: bytes, mtime: new Date() });
+    this.setNode(k, { name, isDir: false, data: bytes, mtime: new Date() });
   }
 
   get(path: string): Uint8Array | undefined {
@@ -64,31 +100,31 @@ export class MemoryFileSystem implements FileSystem {
     const name = path.split("\\").pop()!;
     const old = this.nodes.get(this.key(path));
     if (old?.isDir) throw new PRError(314, path);
-    this.nodes.set(this.key(path), { name: old?.name ?? name, isDir: false, data: Uint8Array.from(data), mtime: new Date() });
+    this.setNode(this.key(path), { name: old?.name ?? name, isDir: false, data: Uint8Array.from(data), mtime: new Date() });
   }
 
   remove(path: string): void {
     const n = this.nodes.get(this.key(path));
     if (!n || n.isDir) throw new PRError(306, path);
-    this.nodes.delete(this.key(path));
+    this.deleteNode(this.key(path));
   }
 
   rename(from: string, to: string): void {
     const n = this.nodes.get(this.key(from));
     if (!n) throw new PRError(306, from);
-    this.nodes.delete(this.key(from));
-    this.nodes.set(this.key(to), { ...n, name: to.split("\\").pop()! });
+    this.deleteNode(this.key(from));
+    this.setNode(this.key(to), { ...n, name: to.split("\\").pop()! });
   }
 
   mkdir(path: string): void {
     if (this.nodes.has(this.key(path))) throw new PRError(314, path);
-    this.nodes.set(this.key(path), { name: path.split("\\").pop()!, isDir: true, data: new Uint8Array(), mtime: new Date() });
+    this.setNode(this.key(path), { name: path.split("\\").pop()!, isDir: true, data: new Uint8Array(), mtime: new Date() });
   }
 
   rmdir(path: string): void {
     const k = this.key(path);
     if ([...this.nodes.keys()].some((x) => x.startsWith(k + "\\"))) throw new PRError(305, path);
-    this.nodes.delete(k);
+    this.deleteNode(k);
   }
 
   list(dir: string): DirEntry[] {

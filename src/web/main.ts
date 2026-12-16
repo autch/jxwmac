@@ -1,8 +1,9 @@
 // ブラウザ版のページ。利用者が読み込んだファイルをドライブ A: に置き、マクロを選んで実行する。
 //
 // マクロ (.TXT と MACNAME.LST) もデータ (JELIZA.DAT など) も同じ A: に置く。
-// マクロが書いたファイルはページを開いている間だけ残る。
-// 開発用サーバ (tools/web.ts) から開いたときは、サーバの --macros・--data のファイルを最初から読み込む。
+// A: の中身 (読み込んだファイルとマクロが書いたファイル) は IndexedDB に残し、次に開いたときに戻す。
+// 開発用サーバ (tools/web.ts) から開いたときは、サーバの --macros・--data のファイルを最初から読み込む
+// (マクロが書き換えたファイルは上書きしない)。
 
 import { createBuiltins } from "../core/builtins/index.ts";
 import { PRError } from "../core/errors.ts";
@@ -13,6 +14,7 @@ import { ParseError } from "../core/parser.ts";
 import { Session } from "../core/session.ts";
 import { decodeSjisText } from "../core/sjis.ts";
 import { WebHost } from "./host.ts";
+import { IndexedDbStore, PersistentDrive } from "./storage.ts";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("screen");
@@ -23,8 +25,11 @@ const runButton = $<HTMLButtonElement>("run");
 const stopButton = $<HTMLButtonElement>("stop");
 const statusEl = $<HTMLElement>("status");
 const filesEl = $<HTMLElement>("files");
+const clearButton = $<HTMLButtonElement>("clear");
 
 const fs = new MemoryFileSystem(["A"]);
+/** init() で作る。ファイルを扱う操作は ready を待ってから使う。 */
+let drive!: PersistentDrive;
 let audio: AudioContext | null = null;
 let running: WebHost | null = null;
 
@@ -35,11 +40,24 @@ function status(text: string, error = false): void {
 
 // ---- ファイル ----
 
-/** パスの区切りを DOS の形にして A: に置く。 */
-function putFile(relPath: string, data: Uint8Array): void {
+/** 相対パス ("DIR/FILE" や "DIR\\FILE") を A: の絶対パスにする。 */
+function drivePath(relPath: string): string | null {
   const parts = relPath.split(/[\\/]/).filter(Boolean);
-  if (parts.length === 0) return;
-  fs.put(`A:\\${parts.join("\\")}`, data);
+  return parts.length ? `A:\\${parts.join("\\")}` : null;
+}
+
+/** 読み込んだファイルを A: に置く。置いた数を返す。 */
+function putFiles(files: { path: string; data: Uint8Array }[]): number {
+  return drive.loadFiles(() => {
+    let n = 0;
+    for (const f of files) {
+      const p = drivePath(f.path);
+      if (!p) continue;
+      fs.put(p, f.data);
+      n++;
+    }
+    return n;
+  });
 }
 
 function readFile(name: string): Uint8Array | null {
@@ -72,19 +90,23 @@ function refreshMacros(): void {
 }
 
 async function loadFileList(list: Iterable<File>): Promise<void> {
-  let n = 0;
+  await ready;
+  const files: { path: string; data: Uint8Array }[] = [];
   for (const f of list) {
     // フォルダを選んだときは webkitRelativePath が "フォルダ/…" になる。いちばん上のフォルダは外す
-    const rel = f.webkitRelativePath ? f.webkitRelativePath.split("/").slice(1).join("/") : f.name;
-    putFile(rel, new Uint8Array(await f.arrayBuffer()));
-    n++;
+    const path = f.webkitRelativePath ? f.webkitRelativePath.split("/").slice(1).join("/") : f.name;
+    files.push({ path, data: new Uint8Array(await f.arrayBuffer()) });
   }
+  const n = putFiles(files);
   refreshMacros();
   status(`${n} 個のファイルを読み込みました`);
 }
 
 /** ドロップされたもの。フォルダはその中身を (フォルダ名を外して) 置く。 */
 async function loadDropped(items: DataTransferItemList): Promise<void> {
+  // 項目は drop イベントの間しか読めないので、待つ前に取り出す
+  const entries = [...items].map((i) => i.webkitGetAsEntry()).filter((e): e is FileSystemEntry => !!e);
+  await ready;
   const files: { path: string; file: File }[] = [];
   const walk = async (entry: FileSystemEntry, path: string): Promise<void> => {
     if (entry.isFile) {
@@ -99,36 +121,44 @@ async function loadDropped(items: DataTransferItemList): Promise<void> {
       for (const e of batch) await walk(e, path ? `${path}/${e.name}` : e.name);
     }
   };
-  const entries = [...items].map((i) => i.webkitGetAsEntry()).filter((e): e is FileSystemEntry => !!e);
   for (const e of entries) await walk(e, e.isDirectory ? "" : e.name);
-  for (const { path, file } of files) putFile(path, new Uint8Array(await file.arrayBuffer()));
+  const loaded = await Promise.all(files.map(async ({ path, file }) => ({ path, data: new Uint8Array(await file.arrayBuffer()) })));
+  const n = putFiles(loaded);
   refreshMacros();
-  status(`${files.length} 個のファイルを読み込みました`);
+  status(`${n} 個のファイルを読み込みました`);
 }
 
-/** 開発用サーバのファイル。静的に置いたときは無い (404)。 */
-async function loadLocal(): Promise<void> {
+/**
+ * 開発用サーバのファイル。静的に置いたときは無い (404)。
+ * マクロが書き換えたファイルは上書きしない。読み込んだ数と、上書きしなかった数を返す。
+ */
+async function loadLocal(): Promise<{ loaded: number; kept: number } | null> {
   let manifest: string[];
   try {
     const r = await fetch("local/manifest.json");
-    if (!r.ok) return;
+    if (!r.ok) return null;
     manifest = await r.json();
   } catch {
-    return;
+    return null;
   }
-  await Promise.all(
-    manifest.map(async (p) => {
-      const r = await fetch(`local/files/${p.split("/").map(encodeURIComponent).join("/")}`);
-      if (r.ok) putFile(p, new Uint8Array(await r.arrayBuffer()));
-    }),
+  const keep = manifest.filter((p) => drive.writtenByMacro(drivePath(p) ?? ""));
+  const files = await Promise.all(
+    manifest
+      .filter((p) => !keep.includes(p))
+      .map(async (p) => {
+        const r = await fetch(`local/files/${p.split("/").map(encodeURIComponent).join("/")}`);
+        return r.ok ? { path: p, data: new Uint8Array(await r.arrayBuffer()) } : null;
+      }),
   );
+  const loaded = putFiles(files.filter((f) => f !== null));
   refreshMacros();
-  status(`開発用サーバから ${manifest.length} 個のファイルを読み込みました`);
+  return { loaded, kept: keep.length };
 }
 
 // ---- 実行 ----
 
 async function run(file: string): Promise<void> {
+  await ready;
   if (running) return;
   audio ??= new AudioContext();
   void audio.resume();
@@ -149,6 +179,7 @@ async function run(file: string): Promise<void> {
   running = host;
   runButton.disabled = true;
   stopButton.disabled = false;
+  clearButton.disabled = true;
   status(`${macro.name} を実行しています`);
   const session = new Session({
     host,
@@ -183,7 +214,9 @@ async function run(file: string): Promise<void> {
     host.stop();
     running = null;
     stopButton.disabled = true;
+    clearButton.disabled = false;
     refreshMacros();
+    await drive.flush();
   }
   if (failure) status(`マクロを中止しました: ${failure}`, true);
   else status(`${macro.name} が終了しました`);
@@ -218,5 +251,60 @@ document.addEventListener("drop", (e) => {
   if (e.dataTransfer) void loadDropped(e.dataTransfer.items);
 });
 
-refreshMacros();
-void loadLocal();
+// A: を空にする。押し間違えないよう、もう一度押したときに消す
+let clearArmed: ReturnType<typeof setTimeout> | null = null;
+const clearLabel = clearButton.textContent;
+clearButton.addEventListener("click", async () => {
+  await ready;
+  if (running) return;
+  if (!clearArmed) {
+    clearButton.textContent = "もう一度押すと消します";
+    clearArmed = setTimeout(() => {
+      clearArmed = null;
+      clearButton.textContent = clearLabel;
+    }, 4000);
+    return;
+  }
+  clearTimeout(clearArmed);
+  clearArmed = null;
+  clearButton.textContent = clearLabel;
+  await drive.clear();
+  refreshMacros();
+  status("A: を空にしました");
+});
+
+// ページを離れるときは、たまっている変化を書く
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") void (drive as PersistentDrive | undefined)?.flush();
+});
+addEventListener("pagehide", () => void (drive as PersistentDrive | undefined)?.flush());
+
+async function init(): Promise<void> {
+  const notes: string[] = [];
+  let store: IndexedDbStore | null = null;
+  try {
+    store = await IndexedDbStore.open();
+  } catch (e) {
+    notes.push(`A: の中身を保存できません (${e instanceof Error ? e.message : e})。ページを閉じると消えます。`);
+  }
+  drive = new PersistentDrive(fs, store, {
+    onError: (e) => status(`A: の中身を保存できませんでした: ${e instanceof Error ? e.message : e}`, true),
+  });
+  try {
+    const n = await drive.restore();
+    if (n > 0) notes.push(`保存してあった A: の ${n} 個のファイルを戻しました。`);
+  } catch (e) {
+    notes.push(`保存してあった A: を読めませんでした (${e instanceof Error ? e.message : e})。`);
+  }
+  const local = await loadLocal();
+  if (local) {
+    notes.push(
+      `開発用サーバから ${local.loaded} 個のファイルを読み込みました` +
+        (local.kept ? ` (マクロが書き換えた ${local.kept} 個はそのまま)。` : "。"),
+    );
+  }
+  refreshMacros();
+  if (notes.length) status(notes.join("\n"), !store);
+}
+
+const ready = init();

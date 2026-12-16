@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { KeyEvent } from "../src/core/host.ts";
+import { MemoryFileSystem } from "../src/core/memfs.ts";
+import { type FileStore, PersistentDrive, type StoredEntry } from "../src/web/storage.ts";
 import { KeyboardBridge } from "../src/web/input.ts";
 import { type KeyboardLike, toKeyEvent } from "../src/web/keys.ts";
 
@@ -113,5 +115,127 @@ describe("キーボードと IME の入力欄", () => {
     t.down("c", { ctrlKey: true });
     assert.equal(t.aborts(), 1);
     assert.deepEqual(t.names(), []);
+  });
+});
+
+/** メモリ上の保存先。 */
+class FakeStore implements FileStore {
+  rows = new Map<string, StoredEntry>();
+  applied = 0;
+  fail = false;
+  async loadAll() {
+    return [...this.rows.values()].map((e) => ({ ...e }));
+  }
+  async apply(puts: StoredEntry[], deletes: string[]) {
+    if (this.fail) throw new Error("quota");
+    this.applied++;
+    for (const k of deletes) this.rows.delete(k);
+    for (const e of puts) this.rows.set(e.key, { ...e, data: Uint8Array.from(e.data) });
+  }
+  async clear() {
+    this.rows.clear();
+  }
+}
+
+describe("A: の保存 (PersistentDrive)", () => {
+  const bytes = (s: string) => new TextEncoder().encode(s);
+  const text = (b: Uint8Array | undefined) => (b ? new TextDecoder().decode(b) : undefined);
+
+  it("読み込んだファイルとマクロが書いたファイルを書き、次に開いたときに戻す", async () => {
+    const store = new FakeStore();
+    const fs = new MemoryFileSystem();
+    const drive = new PersistentDrive(fs, store, { delayMs: 60_000 });
+    drive.loadFiles(() => fs.put("A:\\DATA\\JELIZA.DAT", bytes("loaded")));
+    fs.write("A:\\DIARY.TXT", bytes("by macro"));
+    fs.mkdir("A:\\WORK");
+    assert.equal(store.rows.size, 0, "flush までは書かない");
+    await drive.flush();
+    assert.deepEqual([...store.rows.keys()].sort(), ["A:\\DATA", "A:\\DATA\\JELIZA.DAT", "A:\\DIARY.TXT", "A:\\WORK"]);
+
+    const fs2 = new MemoryFileSystem();
+    const drive2 = new PersistentDrive(fs2, store);
+    assert.equal(await drive2.restore(), 2);
+    assert.equal(text(fs2.get("A:\\DATA\\JELIZA.DAT")), "loaded");
+    assert.equal(text(fs2.get("A:\\DIARY.TXT")), "by macro");
+    assert.ok(fs2.stat("A:\\WORK")?.isDir);
+    assert.deepEqual(fs2.list("A:\\").map((e) => e.name), ["DATA", "DIARY.TXT", "WORK"]);
+    assert.equal(drive2.writtenByMacro("a:\\diary.txt"), true);
+    assert.equal(drive2.writtenByMacro("A:\\DATA\\JELIZA.DAT"), false);
+  });
+
+  it("マクロが書き直したファイルは、マクロが書いたものになる", async () => {
+    const fs = new MemoryFileSystem();
+    const drive = new PersistentDrive(fs, new FakeStore(), { delayMs: 60_000 });
+    drive.loadFiles(() => fs.put("A:\\JELIZA.DAT", bytes("v1")));
+    assert.equal(drive.writtenByMacro("A:\\JELIZA.DAT"), false);
+    fs.write("A:\\JELIZA.DAT", bytes("learned"));
+    assert.equal(drive.writtenByMacro("A:\\JELIZA.DAT"), true);
+    // 利用者が読み込み直せば、読み込んだものに戻る
+    drive.loadFiles(() => fs.put("A:\\JELIZA.DAT", bytes("v2")));
+    assert.equal(drive.writtenByMacro("A:\\JELIZA.DAT"), false);
+  });
+
+  it("flush までの変化はまとめ、消したファイルは保存先からも消す", async () => {
+    const store = new FakeStore();
+    const fs = new MemoryFileSystem();
+    const drive = new PersistentDrive(fs, store, { delayMs: 60_000 });
+    fs.write("A:\\A.TXT", bytes("1"));
+    fs.write("A:\\A.TXT", bytes("2"));
+    fs.write("A:\\TMP.TXT", bytes("x"));
+    fs.rename("A:\\A.TXT", "A:\\B.TXT");
+    await drive.flush();
+    assert.equal(store.applied, 1);
+    assert.deepEqual([...store.rows.keys()].sort(), ["A:\\B.TXT", "A:\\TMP.TXT"]);
+    assert.equal(text(store.rows.get("A:\\B.TXT")?.data), "2");
+    fs.remove("A:\\TMP.TXT");
+    await drive.flush();
+    assert.deepEqual([...store.rows.keys()], ["A:\\B.TXT"]);
+  });
+
+  it("変化してから少し待つと、ひとりでに書く", async () => {
+    const store = new FakeStore();
+    const fs = new MemoryFileSystem();
+    new PersistentDrive(fs, store, { delayMs: 5 });
+    fs.write("A:\\X.TXT", bytes("x"));
+    await new Promise((r) => setTimeout(r, 30));
+    assert.ok(store.rows.has("A:\\X.TXT"));
+  });
+
+  it("空にすると、A: も保存先も空になる", async () => {
+    const store = new FakeStore();
+    const fs = new MemoryFileSystem();
+    const drive = new PersistentDrive(fs, store, { delayMs: 60_000 });
+    fs.write("A:\\X.TXT", bytes("x"));
+    await drive.flush();
+    fs.write("A:\\Y.TXT", bytes("y"));
+    await drive.clear();
+    await drive.flush();
+    assert.deepEqual(fs.list("A:\\"), []);
+    assert.equal(store.rows.size, 0);
+  });
+
+  it("書けなかったときは onError で知らせ、その後も書き続ける", async () => {
+    const store = new FakeStore();
+    const fs = new MemoryFileSystem();
+    const errors: unknown[] = [];
+    const drive = new PersistentDrive(fs, store, { delayMs: 60_000, onError: (e) => errors.push(e) });
+    store.fail = true;
+    fs.write("A:\\X.TXT", bytes("x"));
+    await drive.flush();
+    assert.equal(errors.length, 1);
+    store.fail = false;
+    fs.write("A:\\Y.TXT", bytes("y"));
+    await drive.flush();
+    assert.ok(store.rows.has("A:\\Y.TXT"));
+  });
+
+  it("保存先が無いときはメモリだけで動く", async () => {
+    const fs = new MemoryFileSystem();
+    const drive = new PersistentDrive(fs, null);
+    fs.write("A:\\X.TXT", bytes("x"));
+    await drive.flush();
+    assert.equal(await drive.restore(), 0);
+    assert.equal(drive.persistent, false);
+    assert.equal(text(fs.get("A:\\X.TXT")), "x");
   });
 });

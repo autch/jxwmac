@@ -14,7 +14,7 @@
   label.button:hover, button:hover:enabled { border-color: var(--accent); }
   button:disabled { opacity: 0.4; cursor: default; }
   input[type=file] { display: none; }
-  select { font: inherit; color: var(--fg); background: #222; border: 1px solid #444; border-radius: 4px; padding: 2px 4px; max-width: 32em; }
+  select { font: inherit; color: var(--fg); background: #222; border: 1px solid #444; border-radius: 4px; padding: 2px 4px; flex: 1 1 14em; max-width: 30em; min-width: 0; }
   #files { color: var(--dim); }
   main { padding: 16px; }
   #column { width: min(100%, 1280px, calc((100vh - 140px) * 1.6)); margin: 0 auto; }
@@ -38,6 +38,7 @@
   <label class="button">フォルダを読み込む<input id="pick-dir" type="file" webkitdirectory multiple></label>
   <label class="button">ファイルを読み込む<input id="pick-files" type="file" multiple></label>
   <span id="files"></span>
+  <button id="clear" title="読み込んだファイルとマクロが書いたファイルをすべて消す">A: を空にする</button>
   <select id="macros" aria-label="マクロ"></select>
   <button id="run" disabled>実行</button>
   <button id="stop" disabled>中断</button>
